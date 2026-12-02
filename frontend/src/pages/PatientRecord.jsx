@@ -856,6 +856,14 @@ export const PatientRecord = ({
           patientAPI.getById(pat.patientId).then((res) => {
             if (res?.success && res.patient) {
               setCurrentPatient(res.patient);
+              currentPatientRef.current = res.patient;
+              const fetchedHead = res.patient.family?.headName || (res.patient.isHead ? res.patient.name : '');
+              if (fetchedHead) setFamilyHeadName(fetchedHead);
+              if (res.patient.family || res.patient.familyId) {
+                setSelectedFamily(
+                  res.patient.family || { familyId: res.patient.familyId, headName: fetchedHead }
+                );
+              }
               if (res.patient.dob) setPatientDob(res.patient.dob);
               const recAt = res.patient.ageRecordedAt || res.patient.createdAt || res.patient.updatedAt || null;
               setPatientAgeRecordedAt(recAt);
@@ -901,6 +909,13 @@ export const PatientRecord = ({
             if (res?.success && res.patient) {
               setCurrentPatient(res.patient);
               currentPatientRef.current = res.patient;
+              const fetchedHead = res.patient.family?.headName || (res.patient.isHead ? res.patient.name : '');
+              if (fetchedHead) setFamilyHeadName(fetchedHead);
+              if (res.patient.family || res.patient.familyId) {
+                setSelectedFamily(
+                  res.patient.family || { familyId: res.patient.familyId, headName: fetchedHead }
+                );
+              }
               if (res.patient.dob) setPatientDob(res.patient.dob);
               const recAt = res.patient.ageRecordedAt || res.patient.createdAt || res.patient.updatedAt || null;
               setPatientAgeRecordedAt(recAt);
@@ -1158,12 +1173,26 @@ export const PatientRecord = ({
     if (!patient) return;
     if (!patient.isNewPatient) {
       addToRecentSearched(patient);
-      const existingHead = patient.family?.headName || (patient.isHead ? patient.name : '');
+      let resolvedFam = patient.family || null;
+      if (!resolvedFam?.headName && patient.familyId) {
+        const ramFam = searchFamiliesInMemory(patient.familyId, 10).find((f) => f.familyId === patient.familyId);
+        if (ramFam) resolvedFam = ramFam;
+      }
+      const existingHead = resolvedFam?.headName || (patient.isHead ? patient.name : '');
       setFamilyHeadName(existingHead);
       setSelectedFamily(
-        patient.family || (patient.familyId ? { familyId: patient.familyId, headName: existingHead } : null)
+        resolvedFam || (patient.familyId ? { familyId: patient.familyId, headName: existingHead } : null)
       );
       setShowFamilyHeadDropdown(false);
+      if (!existingHead && patient.familyId && patient.patientId && patient.patientId !== 'NEW') {
+        patientAPI.getById(patient.patientId).then((res) => {
+          if (res?.success && res.patient) {
+            const fetchedHead = res.patient.family?.headName || (res.patient.isHead ? res.patient.name : '');
+            if (fetchedHead) setFamilyHeadName(fetchedHead);
+            if (res.patient.family) setSelectedFamily(res.patient.family);
+          }
+        }).catch(() => {});
+      }
     }
     setCurrentPatient(patient);
     setPatientDob(patient.dob || '');
