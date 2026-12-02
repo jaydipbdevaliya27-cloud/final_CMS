@@ -370,7 +370,7 @@ export const PatientRecord = ({
     setPrintMode(mode);
     try {
       localStorage.setItem('cms_print_mode', mode);
-    } catch (e) {}
+    } catch (e) { }
   };
   const [printDietary, setPrintDietary] = useState('');
   const [masterDietaryList, setMasterDietaryList] = useState([]);
@@ -1191,7 +1191,7 @@ export const PatientRecord = ({
             if (fetchedHead) setFamilyHeadName(fetchedHead);
             if (res.patient.family) setSelectedFamily(res.patient.family);
           }
-        }).catch(() => {});
+        }).catch(() => { });
       }
     }
     setCurrentPatient(patient);
@@ -2001,22 +2001,22 @@ export const PatientRecord = ({
     const compList = Array.isArray(visit.complaintList) && visit.complaintList.length > 0
       ? visit.complaintList
       : (visit.complaint
-          ? visit.complaint.split(',').map((c) => c.trim().toUpperCase()).filter(Boolean)
-          : []);
+        ? visit.complaint.split(',').map((c) => c.trim().toUpperCase()).filter(Boolean)
+        : []);
     const invList = Array.isArray(visit.investigationList) && visit.investigationList.length > 0
       ? visit.investigationList
       : (visit.investigation
-          ? visit.investigation.split(',').map((i, idx) => ({
-            id: `${Date.now()}-${idx}`,
-            reportType: i.trim().toUpperCase(),
-            labName: 'CARE',
-          }))
-          : []);
+        ? visit.investigation.split(',').map((i, idx) => ({
+          id: `${Date.now()}-${idx}`,
+          reportType: i.trim().toUpperCase(),
+          labName: 'CARE',
+        }))
+        : []);
     const ipdList = Array.isArray(visit.ipdDetails)
       ? visit.ipdDetails.map((i) => (typeof i === 'string' ? i : i?.item || '')).filter(Boolean)
       : (typeof visit.ipdDetails === 'string' && visit.ipdDetails.trim()
-          ? visit.ipdDetails.split(',').map((s) => s.trim()).filter(Boolean)
-          : []);
+        ? visit.ipdDetails.split(',').map((s) => s.trim()).filter(Boolean)
+        : []);
     const algList = Array.isArray(visit.allergies) && visit.allergies.length > 0
       ? visit.allergies
       : Array.isArray(currentPatient?.allergies)
@@ -2382,18 +2382,18 @@ export const PatientRecord = ({
           area: patientArea || patient.area,
           family: selectedFamily
             ? {
-                ...selectedFamily,
-                familyDue: res.familyDue !== undefined ? res.familyDue : selectedFamily.familyDue,
-              }
+              ...selectedFamily,
+              familyDue: res.familyDue !== undefined ? res.familyDue : selectedFamily.familyDue,
+            }
             : {
-                familyId: res.visit?.familyId || resolvedFamilyId,
-                headName: resolvedHeadName,
-                society: patientSociety,
-                area: patientArea,
-                houseNo: patientHouseNo,
-                phone: patientPhone,
-                familyDue: res.familyDue !== undefined ? res.familyDue : 0,
-              },
+              familyId: res.visit?.familyId || resolvedFamilyId,
+              headName: resolvedHeadName,
+              society: patientSociety,
+              area: patientArea,
+              houseNo: patientHouseNo,
+              phone: patientPhone,
+              familyDue: res.familyDue !== undefined ? res.familyDue : 0,
+            },
           totalDue: res.totalDue !== undefined ? res.totalDue : patient.totalDue,
           deposit: res.deposit !== undefined ? res.deposit : (patient.deposit || 0),
         };
@@ -2547,7 +2547,7 @@ export const PatientRecord = ({
           const updated = prev.filter((item) => item.patientId !== deletedPid && item._id !== deletedMongoId);
           try {
             localStorage.setItem('cms_recent_patients_v1', JSON.stringify(updated));
-          } catch (e) {}
+          } catch (e) { }
           return updated;
         });
         setDropdownVisitsMap((prev) => {
@@ -2645,7 +2645,7 @@ export const PatientRecord = ({
                       EDITING RECORDED CASE
                     </span>
                     <span style={{ fontSize: '11.5px', fontWeight: 700, color: '#92400E' }}>
-                      Updating consultation of {visitForm.visitDate || 'past visit'} - Changes will directly update this case with EDITED label (no new case will be built)
+                      Updating consultation of {visitForm.visitDate || 'past visit'}
                     </span>
                   </div>
                   <button
@@ -2997,33 +2997,33 @@ export const PatientRecord = ({
                                             {/* Top Row: Date, Time, Edited Badge, Vitals (BP, Sugar), and Edit Action Pill */}
                                             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6, flexWrap: 'wrap' }}>
                                               <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                                              <span style={{ fontWeight: 700, color: '#0D5C4E', backgroundColor: '#E6F4F1', padding: '1px 7px', borderRadius: 4, border: '1px solid #B2DFDB', fontSize: 10 }}>
-                                                Date: {formattedDate}
-                                              </span>
-
-                                              {timeStr && (
-                                                <span style={{ fontSize: 9.5, color: '#0284C7', backgroundColor: '#F0F9FF', border: '1px solid #BAE6FD', padding: '1px 5px', borderRadius: 4, fontWeight: 700 }}>
-                                                  {timeStr}
+                                                <span style={{ fontWeight: 700, color: '#0D5C4E', backgroundColor: '#E6F4F1', padding: '1px 7px', borderRadius: 4, border: '1px solid #B2DFDB', fontSize: 10 }}>
+                                                  Date: {formattedDate}
                                                 </span>
-                                              )}
 
-                                              {isEdited && (
-                                                <span style={styles.editedBadge} title="Case Edited / Updated">
-                                                  EDITED
-                                                </span>
-                                              )}
+                                                {timeStr && (
+                                                  <span style={{ fontSize: 9.5, color: '#0284C7', backgroundColor: '#F0F9FF', border: '1px solid #BAE6FD', padding: '1px 5px', borderRadius: 4, fontWeight: 700 }}>
+                                                    {timeStr}
+                                                  </span>
+                                                )}
 
-                                              {v.bp && (
-                                                <span style={{ fontSize: 9.5, fontWeight: 700, color: '#0369A1', backgroundColor: '#F0F9FF', border: '1px solid #BAE6FD', padding: '1px 5px', borderRadius: 4 }}>
-                                                  BP: {v.bp}
-                                                </span>
-                                              )}
+                                                {isEdited && (
+                                                  <span style={styles.editedBadge} title="Case Edited / Updated">
+                                                    EDITED
+                                                  </span>
+                                                )}
 
-                                              {v.sugar && (
-                                                <span style={{ fontSize: 9.5, fontWeight: 700, color: '#B45309', backgroundColor: '#FFFBEB', border: '1px solid #FDE68A', padding: '1px 5px', borderRadius: 4 }}>
-                                                  Sugar: {v.sugar}
-                                                </span>
-                                              )}
+                                                {v.bp && (
+                                                  <span style={{ fontSize: 9.5, fontWeight: 700, color: '#0369A1', backgroundColor: '#F0F9FF', border: '1px solid #BAE6FD', padding: '1px 5px', borderRadius: 4 }}>
+                                                    BP: {v.bp}
+                                                  </span>
+                                                )}
+
+                                                {v.sugar && (
+                                                  <span style={{ fontSize: 9.5, fontWeight: 700, color: '#B45309', backgroundColor: '#FFFBEB', border: '1px solid #FDE68A', padding: '1px 5px', borderRadius: 4 }}>
+                                                    Sugar: {v.sugar}
+                                                  </span>
+                                                )}
                                               </div>
 
                                               <span style={{ fontSize: 10, fontWeight: 700, color: '#D97706', backgroundColor: '#FEF3C7', border: '1px solid #FDE68A', padding: '1px 6px', borderRadius: 4, display: 'inline-flex', alignItems: 'center', gap: 3 }}>
@@ -3959,41 +3959,41 @@ export const PatientRecord = ({
                         .map((tr, idx) => {
                           const isEditingRow = editingTreatmentId !== null && (tr.id || idx) === editingTreatmentId;
                           return (
-                          <tr key={tr.id || idx} style={{ ...styles.photoTableTr, backgroundColor: isEditingRow ? '#FEF3C7' : undefined }}>
-                            <td style={styles.photoTdBold}>{tr.item}</td>
-                            <td style={{ ...styles.photoTd, textAlign: 'center' }}>{tr.qty || '1'}</td>
-                            <td style={{ ...styles.photoTd, textAlign: 'center' }}>
-                              {tr.morning || '1'}-{tr.noon || '0'}-{tr.evening || '1'}
-                            </td>
-                            <td style={{ ...styles.photoTd, textAlign: 'center' }}>
-                              <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                                <button
-                                  type="button"
-                                  tabIndex={-1}
-                                  onClick={() => handleEditClinicMedicine(tr, idx)}
-                                  style={styles.photoRowDeleteBtn}
-                                  title="Edit / Update medicine"
-                                >
-                                  <Edit3 size={12} color="#D97706" />
-                                </button>
-                                <button
-                                  type="button"
-                                  tabIndex={-1}
-                                  onClick={() => {
-                                    if (isEditingRow) {
-                                      setEditingTreatmentId(null);
-                                      setClinicMedForm({ medicine: '', qty: '1', morning: '1', noon: '0', evening: '1' });
-                                    }
-                                    handleRemoveTreatment(tr.id, idx);
-                                  }}
-                                  style={styles.photoRowDeleteBtn}
-                                  title="Delete medicine"
-                                >
-                                  <Trash2 size={12} color="#DC2626" />
-                                </button>
-                              </div>
-                            </td>
-                          </tr>
+                            <tr key={tr.id || idx} style={{ ...styles.photoTableTr, backgroundColor: isEditingRow ? '#FEF3C7' : undefined }}>
+                              <td style={styles.photoTdBold}>{tr.item}</td>
+                              <td style={{ ...styles.photoTd, textAlign: 'center' }}>{tr.qty || '1'}</td>
+                              <td style={{ ...styles.photoTd, textAlign: 'center' }}>
+                                {tr.morning || '1'}-{tr.noon || '0'}-{tr.evening || '1'}
+                              </td>
+                              <td style={{ ...styles.photoTd, textAlign: 'center' }}>
+                                <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                                  <button
+                                    type="button"
+                                    tabIndex={-1}
+                                    onClick={() => handleEditClinicMedicine(tr, idx)}
+                                    style={styles.photoRowDeleteBtn}
+                                    title="Edit / Update medicine"
+                                  >
+                                    <Edit3 size={12} color="#D97706" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    tabIndex={-1}
+                                    onClick={() => {
+                                      if (isEditingRow) {
+                                        setEditingTreatmentId(null);
+                                        setClinicMedForm({ medicine: '', qty: '1', morning: '1', noon: '0', evening: '1' });
+                                      }
+                                      handleRemoveTreatment(tr.id, idx);
+                                    }}
+                                    style={styles.photoRowDeleteBtn}
+                                    title="Delete medicine"
+                                  >
+                                    <Trash2 size={12} color="#DC2626" />
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
                           );
                         })
                     )}
@@ -4251,48 +4251,48 @@ export const PatientRecord = ({
                         .map((rx, idx) => {
                           const isEditingRow = editingRxId !== null && (rx.id || idx) === editingRxId;
                           return (
-                          <tr key={rx.id || idx} style={{ ...styles.photoTableTr, backgroundColor: isEditingRow ? '#FEF3C7' : undefined }}>
-                            <td style={styles.photoTdBold}>{rx.medicine}</td>
-                            <td style={{ ...styles.photoTd, textAlign: 'center' }}>{rx.qty || '-'}</td>
-                            <td style={{ ...styles.photoTd, textAlign: 'center' }}>
-                              {rx.morning || '1'}-{rx.noon || '0'}-{rx.evening || '1'}-{rx.night || '0'}
-                            </td>
-                            <td style={{ ...styles.photoTd, textAlign: 'center' }}>
-                              {rx.timing === 'SOS'
-                                ? `SOS${rx.sosInstruction ? ` (${rx.sosInstruction})` : ''}`
-                                : rx.timing === 'BF'
-                                  ? 'Before Food'
-                                  : 'After Food'}
-                            </td>
-                            <td style={{ ...styles.photoTd, textAlign: 'center' }}>
-                              <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                                <button
-                                  type="button"
-                                  tabIndex={-1}
-                                  onClick={() => handleEditPrescriptionItem(rx, idx)}
-                                  style={styles.photoRowDeleteBtn}
-                                  title="Edit / Update prescription"
-                                >
-                                  <Edit3 size={12} color="#D97706" />
-                                </button>
-                                <button
-                                  type="button"
-                                  tabIndex={-1}
-                                  onClick={() => {
-                                    if (isEditingRow) {
-                                      setEditingRxId(null);
-                                      setRxForm({ medicine: '', qty: '10', morning: '1', noon: '0', evening: '1', night: '0', timing: 'AF', sosInstruction: '' });
-                                    }
-                                    handleRemovePrescription(rx.id, idx);
-                                  }}
-                                  style={styles.photoRowDeleteBtn}
-                                  title="Delete prescription"
-                                >
-                                  <Trash2 size={12} color="#DC2626" />
-                                </button>
-                              </div>
-                            </td>
-                          </tr>
+                            <tr key={rx.id || idx} style={{ ...styles.photoTableTr, backgroundColor: isEditingRow ? '#FEF3C7' : undefined }}>
+                              <td style={styles.photoTdBold}>{rx.medicine}</td>
+                              <td style={{ ...styles.photoTd, textAlign: 'center' }}>{rx.qty || '-'}</td>
+                              <td style={{ ...styles.photoTd, textAlign: 'center' }}>
+                                {rx.morning || '1'}-{rx.noon || '0'}-{rx.evening || '1'}-{rx.night || '0'}
+                              </td>
+                              <td style={{ ...styles.photoTd, textAlign: 'center' }}>
+                                {rx.timing === 'SOS'
+                                  ? `SOS${rx.sosInstruction ? ` (${rx.sosInstruction})` : ''}`
+                                  : rx.timing === 'BF'
+                                    ? 'Before Food'
+                                    : 'After Food'}
+                              </td>
+                              <td style={{ ...styles.photoTd, textAlign: 'center' }}>
+                                <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                                  <button
+                                    type="button"
+                                    tabIndex={-1}
+                                    onClick={() => handleEditPrescriptionItem(rx, idx)}
+                                    style={styles.photoRowDeleteBtn}
+                                    title="Edit / Update prescription"
+                                  >
+                                    <Edit3 size={12} color="#D97706" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    tabIndex={-1}
+                                    onClick={() => {
+                                      if (isEditingRow) {
+                                        setEditingRxId(null);
+                                        setRxForm({ medicine: '', qty: '10', morning: '1', noon: '0', evening: '1', night: '0', timing: 'AF', sosInstruction: '' });
+                                      }
+                                      handleRemovePrescription(rx.id, idx);
+                                    }}
+                                    style={styles.photoRowDeleteBtn}
+                                    title="Delete prescription"
+                                  >
+                                    <Trash2 size={12} color="#DC2626" />
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
                           );
                         })
                     )}
@@ -4313,7 +4313,7 @@ export const PatientRecord = ({
               </div>
               {dietaryMasterList.length > 0 && (
                 <span style={{ fontSize: '10px', color: '#166534', fontWeight: 600 }}>
-                  
+
                 </span>
               )}
             </div>
@@ -4692,12 +4692,12 @@ export const PatientRecord = ({
                   );
                   const editedTimeDisplay = isEditedVisit && (visit.editedAt || visit.updatedAt)
                     ? new Date(visit.editedAt || visit.updatedAt).toLocaleString('en-GB', {
-                        day: '2-digit',
-                        month: 'short',
-                        hour: '2-digit',
-                        minute: '2-digit',
-                        hour12: true,
-                      })
+                      day: '2-digit',
+                      month: 'short',
+                      hour: '2-digit',
+                      minute: '2-digit',
+                      hour12: true,
+                    })
                     : '';
                   const allergyItems = Array.isArray(visit.allergies)
                     ? visit.allergies.filter((a) => a && String(a).trim())
@@ -4711,8 +4711,8 @@ export const PatientRecord = ({
                   const ipdItems = Array.isArray(visit.ipdDetails)
                     ? visit.ipdDetails.map((i) => (typeof i === 'string' ? i.trim() : (i?.item || '').trim())).filter(Boolean)
                     : (typeof visit.ipdDetails === 'string' && visit.ipdDetails.trim()
-                        ? visit.ipdDetails.split(',').map((s) => s.trim()).filter(Boolean)
-                        : []);
+                      ? visit.ipdDetails.split(',').map((s) => s.trim()).filter(Boolean)
+                      : []);
                   const treatmentItems = Array.isArray(visit.treatments)
                     ? visit.treatments.filter((t) => t && (typeof t === 'string' ? t.trim() : (t.item || t.medicine || '').trim()))
                     : [];
@@ -4725,201 +4725,201 @@ export const PatientRecord = ({
                   );
 
                   return (
-                  <div key={visit._id} style={styles.visitHistoryCard}>
-                    {/* CARD HEADER: Date, Time, Edited Badge, Vitals & Actions */}
-                    <div style={styles.visitCardHeader}>
-                      <div style={{ ...styles.visitCardDate, flexWrap: 'wrap' }}>
-                        <Calendar size={14} color="#146B5C" />
-                        <span style={styles.visitDateText}>
-                          {new Date(visit.visitDate).toLocaleDateString('en-GB', {
-                            day: '2-digit',
-                            month: 'short',
-                            year: 'numeric',
-                          })}
-                        </span>
-                        {visitTimeStr && (
-                          <span style={{ fontSize: 10.5, fontWeight: 700, color: '#0369A1', backgroundColor: '#F0F9FF', border: '1px solid #BAE6FD', padding: '1px 6px', borderRadius: 4 }}>
-                            {visitTimeStr}
+                    <div key={visit._id} style={styles.visitHistoryCard}>
+                      {/* CARD HEADER: Date, Time, Edited Badge, Vitals & Actions */}
+                      <div style={styles.visitCardHeader}>
+                        <div style={{ ...styles.visitCardDate, flexWrap: 'wrap' }}>
+                          <Calendar size={14} color="#146B5C" />
+                          <span style={styles.visitDateText}>
+                            {new Date(visit.visitDate).toLocaleDateString('en-GB', {
+                              day: '2-digit',
+                              month: 'short',
+                              year: 'numeric',
+                            })}
                           </span>
-                        )}
-                        {isEditedVisit && (
-                          <span style={styles.editedBadge} title={editedTimeDisplay ? `Edited on ${editedTimeDisplay}` : 'Case Edited'}>
-                            EDITED{editedTimeDisplay ? ` (${editedTimeDisplay})` : ''}
+                          {visitTimeStr && (
+                            <span style={{ fontSize: 10.5, fontWeight: 700, color: '#0369A1', backgroundColor: '#F0F9FF', border: '1px solid #BAE6FD', padding: '1px 6px', borderRadius: 4 }}>
+                              {visitTimeStr}
+                            </span>
+                          )}
+                          {isEditedVisit && (
+                            <span style={styles.editedBadge} title={editedTimeDisplay ? `Edited on ${editedTimeDisplay}` : 'Case Edited'}>
+                              EDITED{editedTimeDisplay ? ` (${editedTimeDisplay})` : ''}
+                            </span>
+                          )}
+                          {visit.bp && <span style={styles.vitalsBadgeBP}>BP: {visit.bp}</span>}
+                          {visit.sugar && <span style={styles.vitalsBadgeSugar}>Sugar: {visit.sugar}</span>}
+                          {visit.other && <span style={styles.vitalsBadgeOther}>{visit.other}</span>}
+                        </div>
+
+                        <div style={styles.visitCardActions}>
+                          <span
+                            style={{
+                              ...styles.visitDueBadge,
+                              backgroundColor: isDueCollection ? '#DCFCE7' : (visit.due > 0 ? '#FEF2F2' : '#F0FDF4'),
+                              borderColor: isDueCollection ? '#86EFAC' : (visit.due > 0 ? '#FECACA' : '#BBF7D0'),
+                              color: isDueCollection ? '#15803D' : (visit.due > 0 ? '#DC2626' : '#16A34A'),
+                            }}
+                          >
+                            {isDueCollection
+                              ? `✓ Due Collected: ₹${visit.received || 0}`
+                              : (visit.due > 0 ? `Due: ₹${visit.due}` : '✓ Settled')}
                           </span>
-                        )}
-                        {visit.bp && <span style={styles.vitalsBadgeBP}>BP: {visit.bp}</span>}
-                        {visit.sugar && <span style={styles.vitalsBadgeSugar}>Sugar: {visit.sugar}</span>}
-                        {visit.other && <span style={styles.vitalsBadgeOther}>{visit.other}</span>}
-                      </div>
 
-                      <div style={styles.visitCardActions}>
-                        <span
-                          style={{
-                            ...styles.visitDueBadge,
-                            backgroundColor: isDueCollection ? '#DCFCE7' : (visit.due > 0 ? '#FEF2F2' : '#F0FDF4'),
-                            borderColor: isDueCollection ? '#86EFAC' : (visit.due > 0 ? '#FECACA' : '#BBF7D0'),
-                            color: isDueCollection ? '#15803D' : (visit.due > 0 ? '#DC2626' : '#16A34A'),
-                          }}
-                        >
-                          {isDueCollection
-                            ? `✓ Due Collected: ₹${visit.received || 0}`
-                            : (visit.due > 0 ? `Due: ₹${visit.due}` : '✓ Settled')}
-                        </span>
+                          {visit.labReport && (
+                            <button
+                              type="button"
+                              onClick={() => setViewingPastReport(visit.labReport)}
+                              style={styles.viewPastReportBtn}
+                              title="Click to View Diagnostic Lab Report"
+                            >
+                              <FileText size={12} color="#0F766E" />
+                              <span>Lab Report</span>
+                            </button>
+                          )}
 
-                        {visit.labReport && (
                           <button
                             type="button"
-                            onClick={() => setViewingPastReport(visit.labReport)}
-                            style={styles.viewPastReportBtn}
-                            title="Click to View Diagnostic Lab Report"
+                            onClick={() => handleStartEditVisit(visit)}
+                            style={styles.editVisitBtn}
+                            title="Edit this recorded case"
                           >
-                            <FileText size={12} color="#0F766E" />
-                            <span>Lab Report</span>
+                            <Edit3 size={12} />
+                            <span>Edit</span>
                           </button>
-                        )}
 
-                        <button
-                          type="button"
-                          onClick={() => handleStartEditVisit(visit)}
-                          style={styles.editVisitBtn}
-                          title="Edit this recorded case"
-                        >
-                          <Edit3 size={12} />
-                          <span>Edit</span>
-                        </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const prepared = { ...visit, patient: currentPatient };
+                              setPendingPrintVisit(prepared);
+                              setPrintVisit(prepared);
+                              setPrintDietary(visit.dietary || '');
+                              setShowLanguageModal(true);
+                            }}
+                            style={styles.printPastRxBtn}
+                            title="Print Prescription (Select Language)"
+                          >
+                            <Printer size={12} />
+                            <span>Print</span>
+                          </button>
 
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const prepared = { ...visit, patient: currentPatient };
-                            setPendingPrintVisit(prepared);
-                            setPrintVisit(prepared);
-                            setPrintDietary(visit.dietary || '');
-                            setShowLanguageModal(true);
-                          }}
-                          style={styles.printPastRxBtn}
-                          title="Print Prescription (Select Language)"
-                        >
-                          <Printer size={12} />
-                          <span>Print</span>
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteVisit(visit._id)}
-                          style={styles.deleteVisitBtn}
-                          title="Delete this visit record"
-                        >
-                          <Trash2 size={12} />
-                          <span>Delete</span>
-                        </button>
-                      </div>
-                    </div>
-
-                    {/* ALLERGIES */}
-                    {allergyItems.length > 0 && (
-                      <div style={{ display: 'flex', gap: '6px', alignItems: 'center', marginTop: 4, flexWrap: 'wrap' }}>
-                        <span style={{ fontSize: 11, fontWeight: 800, color: '#DC2626' }}>Allergy:</span>
-                        {allergyItems.map((al, idx) => (
-                          <span key={idx} style={{ backgroundColor: '#FEF2F2', border: '1px solid #FCA5A5', borderRadius: 4, padding: '1px 6px', fontSize: 11, color: '#991B1B', fontWeight: 700 }}>
-                            {al}
-                          </span>
-                        ))}
-                      </div>
-                    )}
-
-                    {/* COMPLAINTS & INVESTIGATIONS */}
-                    {(complaintText || investigationText) && (
-                      <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginTop: 4 }}>
-                        {complaintText && (
-                          <div style={styles.complaintBlock}>
-                            <span style={styles.complaintHeaderLabel}>Complaints:</span>
-                            <span style={{ fontSize: 11, color: '#334155' }}>{complaintText}</span>
-                          </div>
-                        )}
-                        {investigationText && (
-                          <div style={styles.investigationBlock}>
-                            <span style={styles.investigationHeaderLabel}>Investigations:</span>
-                            <span style={{ fontSize: 11, color: '#334155' }}>{investigationText}</span>
-                          </div>
-                        )}
-                      </div>
-                    )}
-
-                    {/* IPD DETAILS */}
-                    {ipdItems.length > 0 && (
-                      <div style={{ display: 'flex', gap: '6px', alignItems: 'center', marginTop: 4, flexWrap: 'wrap' }}>
-                        <span style={{ fontSize: 11, fontWeight: 700, color: '#9A3412' }}>IPD Injections/Fluids:</span>
-                        {ipdItems.map((ipd, idx) => (
-                          <span key={idx} style={{ backgroundColor: '#FFEDD5', border: '1px solid #FED7AA', borderRadius: 4, padding: '1px 6px', fontSize: 11, color: '#9A3412', fontWeight: 600 }}>
-                            {ipd}
-                          </span>
-                        ))}
-                      </div>
-                    )}
-
-                    {/* CLINIC MEDICINES (TREATMENTS) */}
-                    {treatmentItems.length > 0 && (
-                      <div style={{ marginTop: 6 }}>
-                        <span style={{ fontSize: 11, fontWeight: 700, color: '#0F766E' }}>Clinic Medicines:</span>
-                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginTop: 2 }}>
-                          {treatmentItems.map((tr, idx) => {
-                            const itemName = typeof tr === 'string' ? tr : (tr.item || tr.medicine);
-                            const dosePart = typeof tr === 'object' && tr !== null
-                              ? ` (${tr.qty ? `Qty: ${tr.qty}, ` : ''}${tr.morning || '0'}-${tr.noon || '0'}-${tr.evening || '0'})`
-                              : '';
-                            return (
-                              <span key={idx} style={{ backgroundColor: '#F0FDF4', border: '1px solid #BBF7D0', borderRadius: 4, padding: '2px 6px', fontSize: 11, color: '#065F46', fontWeight: 600 }}>
-                                {itemName}{dosePart}
-                              </span>
-                            );
-                          })}
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteVisit(visit._id)}
+                            style={styles.deleteVisitBtn}
+                            title="Delete this visit record"
+                          >
+                            <Trash2 size={12} />
+                            <span>Delete</span>
+                          </button>
                         </div>
                       </div>
-                    )}
 
-                    {/* PRESCRIBED MEDICINES */}
-                    {rxItems.length > 0 && (
-                      <div style={{ marginTop: 6 }}>
-                        <span style={{ fontSize: 11, fontWeight: 700, color: '#1E40AF' }}>Prescribed Medicines:</span>
-                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginTop: 2 }}>
-                          {rxItems.map((p, idx) => (
-                            <span key={idx} style={{ backgroundColor: '#EFF6FF', border: '1px solid #BFDBFE', borderRadius: 4, padding: '2px 6px', fontSize: 11, color: '#1E3A8A', fontWeight: 600 }}>
-                              {p.medicine} ({p.qty ? `Qty: ${p.qty}, ` : ''}{p.timing === 'SOS' ? (p.sosInstruction || 'SOS') : `${p.morning || '0'}-${p.noon || '0'}-${p.evening || '0'}-${p.night || '0'} ${p.timing || 'AF'}`})
+                      {/* ALLERGIES */}
+                      {allergyItems.length > 0 && (
+                        <div style={{ display: 'flex', gap: '6px', alignItems: 'center', marginTop: 4, flexWrap: 'wrap' }}>
+                          <span style={{ fontSize: 11, fontWeight: 800, color: '#DC2626' }}>Allergy:</span>
+                          {allergyItems.map((al, idx) => (
+                            <span key={idx} style={{ backgroundColor: '#FEF2F2', border: '1px solid #FCA5A5', borderRadius: 4, padding: '1px 6px', fontSize: 11, color: '#991B1B', fontWeight: 700 }}>
+                              {al}
                             </span>
                           ))}
                         </div>
-                      </div>
-                    )}
+                      )}
 
-                    {/* DIETARY / ADVICE */}
-                    {visit.dietary && visit.dietary.trim() && (
-                      <div style={{ marginTop: 6, backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: 4, padding: '4px 8px', fontSize: 11, color: '#334155' }}>
-                        <strong style={{ color: '#0F766E' }}>Dietary / Advice:</strong> {visit.dietary.trim()}
-                      </div>
-                    )}
-
-                    {/* REFERENCE / NOTES & BILLING SUMMARY */}
-                    {(visit.reference?.trim() || Number(visit.charge || 0) > 0 || Number(visit.received || 0) > 0) && (
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, marginTop: 6, paddingTop: 5, borderTop: '1px dashed #E2E8F0', fontSize: 11, color: '#475569' }}>
-                        <div>
-                          {visit.reference?.trim() && (
-                            <span>
-                              <strong style={{ color: isDueCollection ? '#15803D' : '#334155' }}>
-                                {isDueCollection ? 'Payment Note:' : 'Reference:'}
-                              </strong>{' '}
-                              {visit.reference.trim()}
-                            </span>
+                      {/* COMPLAINTS & INVESTIGATIONS */}
+                      {(complaintText || investigationText) && (
+                        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginTop: 4 }}>
+                          {complaintText && (
+                            <div style={styles.complaintBlock}>
+                              <span style={styles.complaintHeaderLabel}>Complaints:</span>
+                              <span style={{ fontSize: 11, color: '#334155' }}>{complaintText}</span>
+                            </div>
+                          )}
+                          {investigationText && (
+                            <div style={styles.investigationBlock}>
+                              <span style={styles.investigationHeaderLabel}>Investigations:</span>
+                              <span style={{ fontSize: 11, color: '#334155' }}>{investigationText}</span>
+                            </div>
                           )}
                         </div>
-                        <div style={{ display: 'flex', gap: 10, fontWeight: 600 }}>
-                          <span>Charge: ₹{visit.charge || 0}</span>
-                          <span style={{ color: '#15803D' }}>Received: ₹{visit.received || 0}</span>
-                          {Number(visit.due || 0) > 0 && <span style={{ color: '#DC2626' }}>Due: ₹{visit.due}</span>}
+                      )}
+
+                      {/* IPD DETAILS */}
+                      {ipdItems.length > 0 && (
+                        <div style={{ display: 'flex', gap: '6px', alignItems: 'center', marginTop: 4, flexWrap: 'wrap' }}>
+                          <span style={{ fontSize: 11, fontWeight: 700, color: '#9A3412' }}>IPD Injections/Fluids:</span>
+                          {ipdItems.map((ipd, idx) => (
+                            <span key={idx} style={{ backgroundColor: '#FFEDD5', border: '1px solid #FED7AA', borderRadius: 4, padding: '1px 6px', fontSize: 11, color: '#9A3412', fontWeight: 600 }}>
+                              {ipd}
+                            </span>
+                          ))}
                         </div>
-                      </div>
-                    )}
-                  </div>
+                      )}
+
+                      {/* CLINIC MEDICINES (TREATMENTS) */}
+                      {treatmentItems.length > 0 && (
+                        <div style={{ marginTop: 6 }}>
+                          <span style={{ fontSize: 11, fontWeight: 700, color: '#0F766E' }}>Clinic Medicines:</span>
+                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginTop: 2 }}>
+                            {treatmentItems.map((tr, idx) => {
+                              const itemName = typeof tr === 'string' ? tr : (tr.item || tr.medicine);
+                              const dosePart = typeof tr === 'object' && tr !== null
+                                ? ` (${tr.qty ? `Qty: ${tr.qty}, ` : ''}${tr.morning || '0'}-${tr.noon || '0'}-${tr.evening || '0'})`
+                                : '';
+                              return (
+                                <span key={idx} style={{ backgroundColor: '#F0FDF4', border: '1px solid #BBF7D0', borderRadius: 4, padding: '2px 6px', fontSize: 11, color: '#065F46', fontWeight: 600 }}>
+                                  {itemName}{dosePart}
+                                </span>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* PRESCRIBED MEDICINES */}
+                      {rxItems.length > 0 && (
+                        <div style={{ marginTop: 6 }}>
+                          <span style={{ fontSize: 11, fontWeight: 700, color: '#1E40AF' }}>Prescribed Medicines:</span>
+                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginTop: 2 }}>
+                            {rxItems.map((p, idx) => (
+                              <span key={idx} style={{ backgroundColor: '#EFF6FF', border: '1px solid #BFDBFE', borderRadius: 4, padding: '2px 6px', fontSize: 11, color: '#1E3A8A', fontWeight: 600 }}>
+                                {p.medicine} ({p.qty ? `Qty: ${p.qty}, ` : ''}{p.timing === 'SOS' ? (p.sosInstruction || 'SOS') : `${p.morning || '0'}-${p.noon || '0'}-${p.evening || '0'}-${p.night || '0'} ${p.timing || 'AF'}`})
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* DIETARY / ADVICE */}
+                      {visit.dietary && visit.dietary.trim() && (
+                        <div style={{ marginTop: 6, backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: 4, padding: '4px 8px', fontSize: 11, color: '#334155' }}>
+                          <strong style={{ color: '#0F766E' }}>Dietary / Advice:</strong> {visit.dietary.trim()}
+                        </div>
+                      )}
+
+                      {/* REFERENCE / NOTES & BILLING SUMMARY */}
+                      {(visit.reference?.trim() || Number(visit.charge || 0) > 0 || Number(visit.received || 0) > 0) && (
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, marginTop: 6, paddingTop: 5, borderTop: '1px dashed #E2E8F0', fontSize: 11, color: '#475569' }}>
+                          <div>
+                            {visit.reference?.trim() && (
+                              <span>
+                                <strong style={{ color: isDueCollection ? '#15803D' : '#334155' }}>
+                                  {isDueCollection ? 'Payment Note:' : 'Reference:'}
+                                </strong>{' '}
+                                {visit.reference.trim()}
+                              </span>
+                            )}
+                          </div>
+                          <div style={{ display: 'flex', gap: 10, fontWeight: 600 }}>
+                            <span>Charge: ₹{visit.charge || 0}</span>
+                            <span style={{ color: '#15803D' }}>Received: ₹{visit.received || 0}</span>
+                            {Number(visit.due || 0) > 0 && <span style={{ color: '#DC2626' }}>Due: ₹{visit.due}</span>}
+                          </div>
+                        </div>
+                      )}
+                    </div>
                   );
                 })
               )}
@@ -5397,8 +5397,8 @@ export const PatientRecord = ({
                       border: isHighlighted
                         ? `2.5px solid ${lang.color}`
                         : isCurrent
-                        ? `2px solid ${lang.color}`
-                        : `1.5px solid ${lang.border}`,
+                          ? `2px solid ${lang.color}`
+                          : `1.5px solid ${lang.border}`,
                       borderRadius: '8px',
                       cursor: 'pointer',
                       transition: 'all 0.12s ease',
