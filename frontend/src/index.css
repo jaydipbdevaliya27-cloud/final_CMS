@@ -528,11 +528,11 @@ input:focus, select:focus, textarea:focus {
   box-sizing: border-box;
 }
 
-/* Cards fit content and expand dynamically; parent column scrolls if content exceeds screen */
+/* Cards grow to fill screen space when sparse, and expand naturally (flex-shrink: 0) as items are added */
 .patient-card-clinic-med,
 .patient-card-prescription,
 .patient-card-ipd {
-  flex: none;
+  flex: 1 0 auto;
   height: auto;
   min-height: 0;
   display: flex;
