@@ -4521,11 +4521,7 @@ export const PatientRecord = ({
               <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                 <Receipt size={14} color="#854D0E" />
                 <span style={{ ...styles.photoHeaderTitle, color: '#854D0E' }}>Billing Details</span>
-                {activeEditingVisit && (
-                  <span style={styles.photoEditingBadge}>
-                    EDITING CASE ({activeEditingVisit.visitDate || 'RECORD'})
-                  </span>
-                )}
+                {activeEditingVisit}
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
                 {activeEditingVisit && (
