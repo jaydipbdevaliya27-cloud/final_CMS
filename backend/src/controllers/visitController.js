@@ -441,7 +441,7 @@ export const recordVisit = async (req, res) => {
     if (req.body.gender !== undefined) patUpdates.gender = req.body.gender;
     if (req.body.dob !== undefined) patUpdates.dob = req.body.dob;
     if (req.body.ageManuallyEdited) {
-      patUpdates.ageRecordedAt = new Date();
+      patUpdates.ageRecordedAt = req.body.ageRecordedAt ? new Date(req.body.ageRecordedAt) : new Date();
     } else if (req.body.ageRecordedAt) {
       patUpdates.ageRecordedAt = req.body.ageRecordedAt;
     }
@@ -696,7 +696,7 @@ export const updateVisit = async (req, res) => {
     if (req.body.gender !== undefined) patUpdates.gender = req.body.gender;
     if (req.body.dob !== undefined) patUpdates.dob = req.body.dob;
     if (req.body.ageManuallyEdited) {
-      patUpdates.ageRecordedAt = new Date();
+      patUpdates.ageRecordedAt = req.body.ageRecordedAt ? new Date(req.body.ageRecordedAt) : new Date();
     } else if (req.body.ageRecordedAt) {
       patUpdates.ageRecordedAt = req.body.ageRecordedAt;
     }

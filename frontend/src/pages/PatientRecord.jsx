@@ -2294,6 +2294,9 @@ export const PatientRecord = ({
         : '';
 
       const upper = (v) => String(v || '').trim().toUpperCase();
+      const ageToSave = (!ageManuallyEdited && !patient.isNewPatient && patient.age !== undefined && patient.age !== null && String(patient.age).trim())
+        ? String(patient.age)
+        : patientAge;
       const payload = {
         patientId: patient.patientId,
         familyId: resolvedFamilyId,
@@ -2301,9 +2304,9 @@ export const PatientRecord = ({
         patientName: upper(patient.name),
         visitDate: form.visitDate || getTodayDateStr(),
         dob: patientDob,
-        age: upper(patientAge),
+        age: upper(ageToSave),
         gender: patientGender || 'Male',
-        ageRecordedAt: patientAgeRecordedAt,
+        ageRecordedAt: ageManuallyEdited ? (form.visitDate || new Date().toISOString()) : patientAgeRecordedAt,
         ageManuallyEdited,
         phone: String(patientPhone || '').trim(),
         houseNo: upper(patientHouseNo),
@@ -3357,7 +3360,7 @@ export const PatientRecord = ({
                       value={patientAge}
                       onChange={(e) => {
                         setPatientAge(e.target.value);
-                        setPatientAgeRecordedAt(null);
+                        setPatientAgeRecordedAt(visitForm.visitDate || new Date().toISOString());
                         setAgeManuallyEdited(true);
                       }}
                       onKeyDown={(e) => handlePatientDetailEnter(e, patientAge, dobInputRef)}
@@ -5450,7 +5453,7 @@ export const PatientRecord = ({
                             gap: '4px',
                           }}
                         >
-                          <span>â†µ Press Enter</span>
+
                         </span>
                       )}
                       <Printer size={18} color={lang.color} />
