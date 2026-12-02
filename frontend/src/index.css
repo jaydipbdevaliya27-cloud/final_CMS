@@ -502,12 +502,12 @@ input:focus, select:focus, textarea:focus {
   flex: 1 1 50%;
   width: 50%;
   min-width: 0;
-  height: 100%;
-  min-height: 0;
+  height: auto;
+  min-height: auto;
   display: flex;
   flex-direction: column;
   gap: 6px;
-  overflow-y: auto;
+  overflow: visible;
   padding-right: 2px;
   box-sizing: border-box;
 }
@@ -516,35 +516,37 @@ input:focus, select:focus, textarea:focus {
   flex: 1 1 50%;
   width: 50%;
   min-width: 0;
-  height: 100%;
-  min-height: 0;
+  height: auto;
+  min-height: auto;
   display: flex;
   flex-direction: column;
   gap: 6px;
-  overflow-y: auto;
+  overflow: visible;
   padding-right: 2px;
   box-sizing: border-box;
 }
 
-/* Card 1 & 2 in Right Column stretch to use full height without overlapping */
+/* Cards expand naturally as medicine count increases without internal scrollbars */
 .patient-card-clinic-med {
-  flex: 1 1 0;
-  min-height: 0;
+  flex: none;
+  height: auto;
+  min-height: 230px;
   display: flex;
   flex-direction: column;
 }
 
 .patient-card-prescription {
-  flex: 1.35 1 0;
-  min-height: 0;
+  flex: none;
+  height: auto;
+  min-height: 210px;
   display: flex;
   flex-direction: column;
 }
 
-/* Card 5 in Left Column stretches to use full height */
 .patient-card-ipd {
-  flex: 1 1 0;
-  min-height: 0;
+  flex: none;
+  height: auto;
+  min-height: 110px;
   display: flex;
   flex-direction: column;
 }

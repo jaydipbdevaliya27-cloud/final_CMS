@@ -4452,42 +4452,6 @@ export const PatientRecord = ({
                 </button>
               </div>
 
-              {/* Quick Master Data Chips (One-click toggle from Master Data) */}
-              {dietaryMasterList.length > 0 && (
-                <div style={styles.photoDietaryChipsRow}>
-                  <span style={{ fontSize: '10px', color: '#166534', fontWeight: 700 }}>Quick Codes:</span>
-                  {dietaryMasterList.slice(0, 12).map((item, idx) => {
-                    const code = item.shortcut || item.value.slice(0, 8);
-                    const isAlreadyAdded = (visitForm.dietary || '').toLowerCase().includes((item.value || '').toLowerCase());
-                    return (
-                      <button
-                        key={item._id || idx}
-                        type="button"
-                        tabIndex={-1}
-                        onClick={() => {
-                          if (isAlreadyAdded) {
-                            handleRemoveDietaryItem(item.value);
-                          } else {
-                            handleApplyDietaryItem(item.value);
-                          }
-                        }}
-                        style={{
-                          ...styles.photoDietaryChipBtn,
-                          backgroundColor: isAlreadyAdded ? '#166534' : '#F0FDF4',
-                          color: isAlreadyAdded ? '#FFFFFF' : '#166534',
-                          borderColor: isAlreadyAdded ? '#14532D' : '#86EFAC',
-                          fontWeight: isAlreadyAdded ? 800 : 600,
-                        }}
-                        title={`${item.shortcut ? `[${item.shortcut}] ` : ''}${item.value}`}
-                      >
-                        <span>{code}</span>
-                        {isAlreadyAdded && <span>✓</span>}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-
               {/* Applied Dietary Advice Pills Row */}
               <div style={styles.photoPillsContainer}>
                 {(visitForm.dietary || '').split(',').map((s) => s.trim()).filter(Boolean).length === 0 ? (
@@ -6642,26 +6606,28 @@ const styles = {
   photoLayoutMain: {
     display: 'flex',
     flexDirection: 'row',
+    alignItems: 'flex-start',
     width: '100%',
-    height: '100%',
+    height: 'auto',
     flex: 1,
     minHeight: 0,
     gap: '8px',
     padding: '5px 8px',
     boxSizing: 'border-box',
-    overflow: 'hidden',
+    overflowY: 'auto',
+    overflowX: 'hidden',
     backgroundColor: '#E2E8F0',
   },
   photoLeftCol: {
     flex: '1 1 50%',
     width: '50%',
     minWidth: 0,
-    height: '100%',
-    minHeight: 0,
+    height: 'auto',
+    minHeight: 'auto',
     display: 'flex',
     flexDirection: 'column',
     gap: '6px',
-    overflowY: 'auto',
+    overflow: 'visible',
     paddingRight: '2px',
     boxSizing: 'border-box',
   },
@@ -6669,12 +6635,12 @@ const styles = {
     flex: '1 1 50%',
     width: '50%',
     minWidth: 0,
-    height: '100%',
-    minHeight: 0,
+    height: 'auto',
+    minHeight: 'auto',
     display: 'flex',
     flexDirection: 'column',
     gap: '6px',
-    overflowY: 'auto',
+    overflow: 'visible',
     paddingRight: '2px',
     boxSizing: 'border-box',
   },
@@ -7268,22 +7234,21 @@ const styles = {
   photoTableWrap: {
     border: '1px solid #CBD5E1',
     borderRadius: '3px',
-    overflow: 'hidden',
-    maxHeight: '100px',
-    overflowY: 'auto',
+    overflow: 'visible',
   },
   photoTableWrapFlex: {
     border: '1px solid #CBD5E1',
     borderRadius: '3px',
-    overflowY: 'auto',
-    flex: '1 1 0',
-    minHeight: 0,
+    overflow: 'visible',
+    flex: 'none',
+    height: 'auto',
+    minHeight: 'auto',
     display: 'flex',
     flexDirection: 'column',
     backgroundColor: '#FFFFFF',
   },
   photoTableEmptyTdFlex: {
-    padding: '10px 8px',
+    padding: '14px 8px',
     textAlign: 'center',
     color: '#94A3B8',
     fontSize: '11px',
@@ -7292,20 +7257,23 @@ const styles = {
     backgroundColor: '#FAFBFD',
   },
   photoCardClinicMed: {
-    flex: '1 1 0',
-    minHeight: 0,
+    flex: 'none',
+    height: 'auto',
+    minHeight: '230px',
     display: 'flex',
     flexDirection: 'column',
   },
   photoCardPrescription: {
-    flex: '1.35 1 0',
-    minHeight: 0,
+    flex: 'none',
+    height: 'auto',
+    minHeight: '210px',
     display: 'flex',
     flexDirection: 'column',
   },
   photoCardIpd: {
-    flex: '1 1 0',
-    minHeight: 0,
+    flex: 'none',
+    height: 'auto',
+    minHeight: '110px',
     display: 'flex',
     flexDirection: 'column',
   },
