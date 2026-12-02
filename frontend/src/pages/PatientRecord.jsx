@@ -4,6 +4,7 @@ import { patientAPI, visitAPI, masterDataAPI, familyAPI } from '../services/api'
 import {
   MasterDataInput,
   preloadMasterData,
+  invalidateMasterCache,
   resolveMasterShortcut,
 } from '../components/common/MasterDataInput';
 import {
@@ -2231,6 +2232,8 @@ export const PatientRecord = ({
             };
             addToRecentSearched(savedPatientObj);
             updateCachedPatient(savedPatientObj);
+            invalidateMasterCache('area');
+            preloadMasterData('area');
             showToast('New patient registered successfully (patient entry only, not added to Recent History).');
             resetCaseFormAfterSave();
             setTimeout(() => patientSearchInputRef.current?.focus(), 40);
@@ -2320,6 +2323,10 @@ export const PatientRecord = ({
         try {
           window.dispatchEvent(new CustomEvent('cms_visit_saved', { detail: res.visit }));
         } catch (e) { }
+        ['medicine', 'complaint', 'investigation', 'ipd', 'allergy', 'area', 'sos'].forEach((t) => {
+          invalidateMasterCache(t);
+          preloadMasterData(t);
+        });
 
         showToast(
           editingId

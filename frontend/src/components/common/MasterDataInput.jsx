@@ -18,7 +18,7 @@ export const preloadMasterData = async (type) => {
   }
 
   cacheFetchPromises[type] = masterDataAPI
-    .getItems(type, '', 1, 500)
+    .getItems(type, '', 1, 2000)
     .then((res) => {
       if (res.success && Array.isArray(res.data)) {
         masterDataCache[type] = res.data;

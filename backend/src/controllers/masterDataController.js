@@ -66,7 +66,8 @@ export const cleanupCompositeMasterData = async () => {
     }
 
     // Seed default clinical dietary suggestions if none exist
-    const dietaryCount = await MasterData.countDocuments({ type: 'dietary' });
+    const DietaryModel = getMasterModel('dietary');
+    const dietaryCount = await DietaryModel.countDocuments({});
     if (dietaryCount === 0) {
       const defaultDietary = [
         { value: 'Light & easily digestible diet (Khichdi, Soup, Dalia)', shortcut: 'DIET-LIGHT' },
@@ -79,7 +80,7 @@ export const cleanupCompositeMasterData = async () => {
         { value: 'Soft bland diet with adequate oral hydration (ORS / Liquids)', shortcut: 'DIET-ORS' },
       ];
       for (const d of defaultDietary) {
-        await MasterData.create({
+        await DietaryModel.create({
           type: 'dietary',
           value: d.value,
           shortcut: d.shortcut,
@@ -89,7 +90,8 @@ export const cleanupCompositeMasterData = async () => {
     }
 
     // Seed default navigation shortcuts if none exist
-    const navCount = await MasterData.countDocuments({ type: 'navigation' });
+    const NavModel = getMasterModel('navigation');
+    const navCount = await NavModel.countDocuments({});
     if (navCount === 0) {
       const defaultNav = [
         { value: 'Family Head Reg. (Register Family Head)', shortcut: 'F1' },
@@ -106,7 +108,7 @@ export const cleanupCompositeMasterData = async () => {
         { value: 'Save & Print Prescription (Save Visit & Open Clean Letterhead)', shortcut: 'Ctrl+Enter' },
       ];
       for (const n of defaultNav) {
-        await MasterData.create({
+        await NavModel.create({
           type: 'navigation',
           value: n.value,
           shortcut: n.shortcut,
@@ -116,7 +118,8 @@ export const cleanupCompositeMasterData = async () => {
     }
 
     // Seed default SOS instruction entries if none exist
-    const sosCount = await MasterData.countDocuments({ type: 'sos' });
+    const SosModel = getMasterModel('sos');
+    const sosCount = await SosModel.countDocuments({});
     if (sosCount === 0) {
       const defaultSos = [
         { value: 'Only if severe pain', shortcut: 'PAIN' },
@@ -130,7 +133,7 @@ export const cleanupCompositeMasterData = async () => {
         { value: 'દુખાવો થાય ત્યારે', shortcut: 'DUKH' },
       ];
       for (const s of defaultSos) {
-        await MasterData.create({
+        await SosModel.create({
           type: 'sos',
           value: s.value,
           shortcut: s.shortcut,

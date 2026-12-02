@@ -64,55 +64,53 @@ export const recalculateDues = async (patientId, familyId, additionalPatientUpda
   }
 };
 
-// Background helper to auto-save terms to Master Data without blocking HTTP response
-const dispatchAutoSaveMasterData = (complaint, investigation, cleanPrescriptions, cleanTreatments, ipdDetails, dietary, reqBody, allergies) => {
-  setImmediate(() => {
-    try {
-      const tasks = [];
-      if (complaint && typeof complaint === 'string') {
-        complaint.split(',').forEach((c) => { if (c.trim()) tasks.push(autoSaveMasterItem('complaint', c.trim())); });
-      }
-      if (investigation && typeof investigation === 'string') {
-        investigation.split(',').forEach((i) => { if (i.trim()) tasks.push(autoSaveMasterItem('investigation', i.trim())); });
-      }
-      if (Array.isArray(cleanPrescriptions)) {
-        cleanPrescriptions.forEach((rx) => {
-          if (rx.medicine) tasks.push(autoSaveMasterItem('medicine', rx.medicine));
-          if (rx.timing === 'SOS' && rx.sosInstruction && rx.sosInstruction.trim()) {
-            tasks.push(autoSaveMasterItem('sos', rx.sosInstruction.trim()));
-          }
-        });
-      }
-      if (Array.isArray(cleanTreatments)) {
-        cleanTreatments.forEach((tr) => { if (tr.item) tasks.push(autoSaveMasterItem('medicine', tr.item)); });
-      }
-      if (Array.isArray(ipdDetails)) {
-        ipdDetails.forEach((ipdItem) => {
-          const itemVal = typeof ipdItem === 'string' ? ipdItem : ipdItem?.item;
-          if (itemVal && itemVal.trim()) tasks.push(autoSaveMasterItem('ipd', itemVal.trim()));
-        });
-      }
-      if (dietary && typeof dietary === 'string') {
-        dietary.split(',').forEach((d) => { if (d.trim()) tasks.push(autoSaveMasterItem('dietary', d.trim())); });
-      }
-      const areaToSave = (reqBody.area && typeof reqBody.area === 'string' && reqBody.area.trim())
-        || (reqBody.society && typeof reqBody.society === 'string' && reqBody.society.trim())
-        || '';
-      if (areaToSave) {
-        tasks.push(autoSaveMasterItem('area', areaToSave));
-      }
-      if (Array.isArray(allergies)) {
-        allergies.forEach((alg) => {
-          if (typeof alg === 'string' && alg.trim()) tasks.push(autoSaveMasterItem('allergy', alg.trim()));
-        });
-      }
-      if (tasks.length > 0) {
-        Promise.allSettled(tasks).catch(() => {});
-      }
-    } catch (e) {
-      // Non-critical background task
+// Helper to auto-save terms to Master Data in parallel
+const dispatchAutoSaveMasterData = async (complaint, investigation, cleanPrescriptions, cleanTreatments, ipdDetails, dietary, reqBody, allergies) => {
+  try {
+    const tasks = [];
+    if (complaint && typeof complaint === 'string') {
+      complaint.split(',').forEach((c) => { if (c.trim()) tasks.push(autoSaveMasterItem('complaint', c.trim())); });
     }
-  });
+    if (investigation && typeof investigation === 'string') {
+      investigation.split(',').forEach((i) => { if (i.trim()) tasks.push(autoSaveMasterItem('investigation', i.trim())); });
+    }
+    if (Array.isArray(cleanPrescriptions)) {
+      cleanPrescriptions.forEach((rx) => {
+        if (rx.medicine) tasks.push(autoSaveMasterItem('medicine', rx.medicine));
+        if (rx.timing === 'SOS' && rx.sosInstruction && rx.sosInstruction.trim()) {
+          tasks.push(autoSaveMasterItem('sos', rx.sosInstruction.trim()));
+        }
+      });
+    }
+    if (Array.isArray(cleanTreatments)) {
+      cleanTreatments.forEach((tr) => { if (tr.item) tasks.push(autoSaveMasterItem('medicine', tr.item)); });
+    }
+    if (Array.isArray(ipdDetails)) {
+      ipdDetails.forEach((ipdItem) => {
+        const itemVal = typeof ipdItem === 'string' ? ipdItem : ipdItem?.item;
+        if (itemVal && itemVal.trim()) tasks.push(autoSaveMasterItem('ipd', itemVal.trim()));
+      });
+    }
+    if (dietary && typeof dietary === 'string') {
+      dietary.split(',').forEach((d) => { if (d.trim()) tasks.push(autoSaveMasterItem('dietary', d.trim())); });
+    }
+    const areaToSave = (reqBody.area && typeof reqBody.area === 'string' && reqBody.area.trim())
+      || (reqBody.society && typeof reqBody.society === 'string' && reqBody.society.trim())
+      || '';
+    if (areaToSave) {
+      tasks.push(autoSaveMasterItem('area', areaToSave));
+    }
+    if (Array.isArray(allergies)) {
+      allergies.forEach((alg) => {
+        if (typeof alg === 'string' && alg.trim()) tasks.push(autoSaveMasterItem('allergy', alg.trim()));
+      });
+    }
+    if (tasks.length > 0) {
+      await Promise.allSettled(tasks);
+    }
+  } catch (e) {
+    // Non-critical background task
+  }
 };
 
 // @desc    Record a new Patient Visit & Prescription
@@ -455,8 +453,8 @@ export const recordVisit = async (req, res) => {
     // Recalculate dues & deposits + update patient in ONE atomic parallel aggregation
     const { patientDue, patientDeposit, famDue, famDeposit } = await recalculateDues(finalPatientId, finalFamilyId, patUpdates);
 
-    // Auto-save individual terms to Master Data in background without blocking HTTP response
-    dispatchAutoSaveMasterData(complaint, investigation, cleanPrescriptions, cleanTreatments, ipdDetails, dietary, req.body, allergies);
+    // Auto-save individual terms to Master Data in parallel before returning
+    await dispatchAutoSaveMasterData(complaint, investigation, cleanPrescriptions, cleanTreatments, ipdDetails, dietary, req.body, allergies);
 
     return res.status(201).json({
       success: true,
@@ -710,8 +708,8 @@ export const updateVisit = async (req, res) => {
     // Recalculate dues + update patient in ONE atomic parallel aggregation
     const { patientDue, patientDeposit, famDue, famDeposit } = await recalculateDues(visit.patientId, visit.familyId, patUpdates);
 
-    // Auto-save individual terms to Master Data in background without blocking HTTP response
-    dispatchAutoSaveMasterData(complaint, investigation, cleanPrescriptions, cleanTreatments, ipdDetails, dietary, req.body, allergies);
+    // Auto-save individual terms to Master Data in parallel before returning
+    await dispatchAutoSaveMasterData(complaint, investigation, cleanPrescriptions, cleanTreatments, ipdDetails, dietary, req.body, allergies);
 
     return res.status(200).json({
       success: true,
