@@ -378,7 +378,7 @@ export const ExpenseMaster = ({ onNavigateToDashboard, onLock }) => {
             <Layers size={15} color="#F59E0B" />
           </div>
           <span style={styles.headerTitleText}>
-            Expense Master (Press F6 or Esc to close)
+            Expense Master
           </span>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -395,7 +395,7 @@ export const ExpenseMaster = ({ onNavigateToDashboard, onLock }) => {
           )}
           <button
             type="button"
-            onClick={onNavigateToDashboard || (() => {})}
+            onClick={onNavigateToDashboard || (() => { })}
             style={styles.headerCloseBtn}
             title="Close (Esc / F6)"
           >
@@ -408,11 +408,6 @@ export const ExpenseMaster = ({ onNavigateToDashboard, onLock }) => {
       {/* 2. ADD ENTRY STRIP: ✚ Add New Expense Entry                    */}
       {/* ============================================================== */}
       <div style={styles.entrySection}>
-        <div style={styles.entrySectionTitle}>
-          <span style={{ fontWeight: 800, color: '#0F172A', marginRight: '6px' }}>✚</span>
-          <span>Add New Expense Entry (Type Amount & Press Enter to Save)</span>
-        </div>
-
         <form onSubmit={handleSaveExpense} style={styles.entryFormRow}>
           {/* Field 1: Date */}
           <div style={styles.entryColDate}>

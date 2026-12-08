@@ -54,7 +54,7 @@ export const CutMaster = ({ onNavigateToDashboard, onLock }) => {
         const list = res.data.map((c) => c.value?.toUpperCase()).filter(Boolean);
         setCompanySuggestions([...new Set(list)]);
       }
-    } catch (e) {}
+    } catch (e) { }
   };
 
   const fetchCuts = async (override = null) => {
@@ -201,7 +201,7 @@ export const CutMaster = ({ onNavigateToDashboard, onLock }) => {
       <div style={styles.topHeaderBar}>
         <div style={styles.headerLeft}>
           <Scissors size={16} color="#FFFFFF" />
-          <span style={styles.headerTitle}>CUT Master (Press F5 or Esc to close)</span>
+          <span style={styles.headerTitle}>CUT Master</span>
         </div>
         <div style={styles.headerRight}>
           {onLock && (
@@ -230,11 +230,6 @@ export const CutMaster = ({ onNavigateToDashboard, onLock }) => {
 
       {/* 2. ADD NEW CUT ENTRY CARD */}
       <form onSubmit={handleSaveEntry} style={styles.entryCard}>
-        <div style={styles.entryCardTitle}>
-          <Plus size={14} color="#9F1239" strokeWidth={3} />
-          <span>Add New CUT Entry (Press Enter on Amount to Save)</span>
-        </div>
-
         <div style={styles.entryRow}>
           <div style={{ width: '220px', flexShrink: 0 }}>
             <label style={styles.fieldLabel}>Date:</label>

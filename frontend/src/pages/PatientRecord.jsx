@@ -4289,8 +4289,8 @@ export const PatientRecord = ({
                                   ? `SOS${rx.sosInstruction ? ` (${rx.sosInstruction})` : ''}`
                                   : rx.timing === 'BF'
                                     ? 'Before Food'
-                                : rx.timing === 'AF'
-                                ? 'After Food'
+                                    : rx.timing === 'AF'
+                                      ? 'After Food'
                                       : '-'}
                               </td>
                               <td style={{ ...styles.photoTd, textAlign: 'center' }}>
