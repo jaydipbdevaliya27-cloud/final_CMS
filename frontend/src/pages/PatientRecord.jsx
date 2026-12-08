@@ -4803,9 +4803,6 @@ export const PatientRecord = ({
                     const visitTimeStr = (visit.createdAt || visit.updatedAt)
                       ? new Date(visit.createdAt || visit.updatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true })
                       : '';
-                    const allergyItems = Array.isArray(visit.allergies)
-                      ? visit.allergies.filter((a) => a && String(a).trim())
-                      : [];
                     const complaintText = (visit.complaint && visit.complaint.trim())
                       ? visit.complaint.trim()
                       : (Array.isArray(visit.complaintList) && visit.complaintList.length > 0 ? visit.complaintList.join(', ') : '');
@@ -4923,7 +4920,7 @@ export const PatientRecord = ({
                               </span>
                             </span>
                             {visitTimeStr && (
-                              <span style={{ fontSize: '11.5px', fontWeight: 600, color: '#64748B' }}>
+                              <span style={{ fontSize: '12px', fontWeight: 700, color: '#475569' }}>
                                 • {visitTimeStr}
                               </span>
                             )}
@@ -5054,14 +5051,14 @@ export const PatientRecord = ({
 
                         {/* CARD BODY (Clean, Minimal, Fit-Size Structured Rows) */}
                         {!isCollapsed && (
-                          <div style={{ padding: '8px 12px', display: 'flex', flexDirection: 'column', gap: '5px', fontSize: '12px', color: '#1E293B', lineHeight: 1.45 }}>
+                          <div style={{ padding: '9px 12px', display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '12.5px', fontWeight: 700, color: '#0F172A', lineHeight: 1.45 }}>
                             {/* VITALS (only if written) */}
                             {hasVitals && (
                               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', alignItems: 'baseline' }}>
-                                <span style={{ fontSize: '11px', fontWeight: 800, color: '#64748B', textTransform: 'uppercase', minWidth: '105px' }}>
+                                <span style={{ fontSize: '11.5px', fontWeight: 800, color: '#475569', textTransform: 'uppercase', minWidth: '105px' }}>
                                   Vitals
                                 </span>
-                                <span style={{ fontWeight: 700, color: '#0F172A' }}>
+                                <span style={{ fontWeight: 800, color: '#0F172A' }}>
                                   {[
                                     visit.bp ? `BP: ${visit.bp}` : '',
                                     visit.sugar ? `Sugar: ${visit.sugar}` : '',
@@ -5069,18 +5066,6 @@ export const PatientRecord = ({
                                   ]
                                     .filter(Boolean)
                                     .join('   •   ')}
-                                </span>
-                              </div>
-                            )}
-
-                            {/* ALLERGIES (only if written) */}
-                            {allergyItems.length > 0 && (
-                              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', alignItems: 'baseline' }}>
-                                <span style={{ fontSize: '11px', fontWeight: 800, color: '#64748B', textTransform: 'uppercase', minWidth: '105px' }}>
-                                  Allergies
-                                </span>
-                                <span style={{ fontWeight: 700, color: '#B91C1C' }}>
-                                  {allergyItems.join(', ')}
                                 </span>
                               </div>
                             )}
@@ -5137,33 +5122,29 @@ export const PatientRecord = ({
                               </div>
                             )}
 
-                            {/* CLINIC MEDICINES (only if written) */}
+                            {/* CLINIC MEDICINES (only if written, no dosage) */}
                             {treatmentItems.length > 0 && (
                               <div style={{ display: 'flex', gap: '12px', alignItems: 'baseline' }}>
-                                <span style={{ fontSize: '11px', fontWeight: 800, color: '#64748B', textTransform: 'uppercase', minWidth: '105px', flexShrink: 0 }}>
+                                <span style={{ fontSize: '11.5px', fontWeight: 800, color: '#475569', textTransform: 'uppercase', minWidth: '105px', flexShrink: 0 }}>
                                   Clinic Meds
                                 </span>
                                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 6px', flex: 1 }}>
                                   {treatmentItems.map((tr, idx) => {
                                     const itemName = typeof tr === 'string' ? tr : (tr.item || tr.medicine);
-                                    const hasDose = typeof tr === 'object' && tr !== null && (tr.qty || tr.morning || tr.noon || tr.evening);
-                                    const dosePart = hasDose
-                                      ? ` (${tr.qty ? `Qty: ${tr.qty}, ` : ''}${tr.morning || '0'}-${tr.noon || '0'}-${tr.evening || '0'})`
-                                      : '';
                                     return (
                                       <span
                                         key={idx}
                                         style={{
                                           backgroundColor: '#F8FAFC',
-                                          border: '1px solid #E2E8F0',
+                                          border: '1px solid #CBD5E1',
                                           borderRadius: '4px',
                                           padding: '1px 7px',
-                                          fontSize: '11.5px',
-                                          fontWeight: 700,
+                                          fontSize: '12px',
+                                          fontWeight: 800,
                                           color: '#0F172A',
                                         }}
                                       >
-                                        {itemName}{dosePart}
+                                        {itemName}
                                       </span>
                                     );
                                   })}
@@ -5171,10 +5152,10 @@ export const PatientRecord = ({
                               </div>
                             )}
 
-                            {/* PRESCRIBED MEDICINES (only if written) */}
+                            {/* PRESCRIBED MEDICINES (only if written, no dosage) */}
                             {rxItems.length > 0 && (
                               <div style={{ display: 'flex', gap: '12px', alignItems: 'baseline' }}>
-                                <span style={{ fontSize: '11px', fontWeight: 800, color: '#64748B', textTransform: 'uppercase', minWidth: '105px', flexShrink: 0 }}>
+                                <span style={{ fontSize: '11.5px', fontWeight: 800, color: '#475569', textTransform: 'uppercase', minWidth: '105px', flexShrink: 0 }}>
                                   Prescription
                                 </span>
                                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 6px', flex: 1 }}>
@@ -5183,18 +5164,15 @@ export const PatientRecord = ({
                                       key={idx}
                                       style={{
                                         backgroundColor: '#F8FAFC',
-                                        border: '1px solid #E2E8F0',
+                                        border: '1px solid #CBD5E1',
                                         borderRadius: '4px',
                                         padding: '1px 7px',
-                                        fontSize: '11.5px',
-                                        fontWeight: 700,
+                                        fontSize: '12px',
+                                        fontWeight: 800,
                                         color: '#0F172A',
                                       }}
                                     >
                                       {p.medicine}
-                                      {p.qty || p.morning || p.noon || p.evening || p.night || p.timing
-                                        ? ` (${p.qty ? `Qty: ${p.qty}, ` : ''}${p.timing === 'SOS' ? (p.sosInstruction || 'SOS') : `${p.morning || '0'}-${p.noon || '0'}-${p.evening || '0'}-${p.night || '0'}${p.timing ? ` ${p.timing}` : ''}`})`
-                                        : ''}
                                     </span>
                                   ))}
                                 </div>
@@ -5204,10 +5182,10 @@ export const PatientRecord = ({
                             {/* ADVICE / DIETARY (only if written) */}
                             {visit.dietary && visit.dietary.trim() && (
                               <div style={{ display: 'flex', gap: '12px', alignItems: 'baseline' }}>
-                                <span style={{ fontSize: '11px', fontWeight: 800, color: '#64748B', textTransform: 'uppercase', minWidth: '105px', flexShrink: 0 }}>
+                                <span style={{ fontSize: '11.5px', fontWeight: 800, color: '#475569', textTransform: 'uppercase', minWidth: '105px', flexShrink: 0 }}>
                                   Advice / Diet
                                 </span>
-                                <span style={{ fontWeight: 600, color: '#334155' }}>{visit.dietary.trim()}</span>
+                                <span style={{ fontWeight: 700, color: '#0F172A' }}>{visit.dietary.trim()}</span>
                               </div>
                             )}
 

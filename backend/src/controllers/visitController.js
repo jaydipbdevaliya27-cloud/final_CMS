@@ -493,7 +493,7 @@ export const getPatientVisits = async (req, res) => {
     }
     if (familyId) query.familyId = familyId.trim();
 
-    let queryBuilder = Visit.find(query).sort({ updatedAt: -1, createdAt: -1 });
+    let queryBuilder = Visit.find(query).sort({ visitDate: -1, createdAt: -1 });
     if (limit) {
       queryBuilder = queryBuilder.limit(parseInt(limit, 10));
     }
