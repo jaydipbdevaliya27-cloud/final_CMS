@@ -1799,10 +1799,10 @@ export const RecentHistory = ({
                     <table className="rhRxTable" style={styles.rhRxTable}>
                       <thead>
                         <tr>
-                          <th style={{ width: '39%', textAlign: 'left', padding: '4px 6px', borderBottom: '1.5px solid #000', fontWeight: 700, fontSize: '11px' }}>{t.colMedicine}</th>
-                          <th style={{ width: '11%', textAlign: 'center', padding: '4px 6px', borderBottom: '1.5px solid #000', fontWeight: 700, fontSize: '11px' }}>{t.colQty}</th>
-                          <th style={{ width: '29%', textAlign: 'center', padding: '4px 6px', borderBottom: '1.5px solid #000', fontWeight: 700, fontSize: '11px' }}>{t.colDose}</th>
-                          <th style={{ width: '21%', textAlign: 'left', padding: '4px 6px', borderBottom: '1.5px solid #000', fontWeight: 700, fontSize: '11px' }}>{t.colInstruction}</th>
+                          <th style={{ width: '32%', textAlign: 'left', padding: '5px 4px', borderBottom: '1.5px solid #000', fontWeight: 800, fontSize: '12.5px' }}>{t.colMedicine}</th>
+                          <th style={{ width: '9%', textAlign: 'center', padding: '5px 3px', borderBottom: '1.5px solid #000', fontWeight: 800, fontSize: '12.5px' }}>{t.colQty}</th>
+                          <th style={{ width: '33%', textAlign: 'center', padding: '5px 4px', borderBottom: '1.5px solid #000', fontWeight: 800, fontSize: '12.5px' }}>{t.colDose}</th>
+                          <th style={{ width: '26%', textAlign: 'left', padding: '5px 4px 5px 8px', borderBottom: '1.5px solid #000', fontWeight: 800, fontSize: '12.5px' }}>{t.colInstruction}</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -1821,15 +1821,15 @@ export const RecentHistory = ({
 
                             return (
                               <tr key={idx} style={{ borderBottom: '1px solid #E2E8F0' }}>
-                                <td style={{ padding: '7px 6px', fontWeight: 800, textTransform: 'uppercase', fontSize: '12px' }}>
+                                <td style={{ padding: '7px 4px 7px 6px', fontWeight: 900, textTransform: 'uppercase', fontSize: '13px' }}>
                                   {p.medicine}
                                 </td>
-                                <td style={{ padding: '7px 6px', textAlign: 'center', fontWeight: 800, fontSize: '12px' }}>
+                                <td style={{ padding: '7px 3px', textAlign: 'center', fontWeight: 900, fontSize: '13px' }}>
                                   {p.qty || '-'}
                                 </td>
-                                <td style={{ padding: '5px 4px', textAlign: 'center' }}>
+                                <td style={{ padding: '5px 6px', textAlign: 'center' }}>
                                   {isSos || !hasDose ? (
-                                    <span style={{ fontSize: '13px', fontWeight: 700 }}>-</span>
+                                    <span style={{ fontSize: '14px', fontWeight: 800 }}>-</span>
                                   ) : (
                                     <table className="rhDoseMiniTable" style={styles.rhDoseMiniTable}>
                                       <thead>
@@ -1851,7 +1851,7 @@ export const RecentHistory = ({
                                     </table>
                                   )}
                                 </td>
-                                <td style={{ padding: '7px 6px', fontWeight: 700, fontSize: '11px' }}>
+                                <td style={{ padding: '7px 4px 7px 8px', fontWeight: 800, fontSize: '12.5px' }}>
                                   {instr}
                                 </td>
                               </tr>
@@ -2849,8 +2849,11 @@ const styles = {
   rhPatientInfoBlock: {
     display: 'flex',
     flexDirection: 'column',
-    gap: '3px',
-    margin: '3px 0 5px 0',
+    gap: '4px',
+    margin: '4px 0 6px 0',
+    padding: '7px 11px',
+    border: '1.5px solid #000000',
+    borderRadius: '6px',
     position: 'relative',
     zIndex: 1,
   },
@@ -2858,7 +2861,8 @@ const styles = {
     display: 'flex',
     justifyContent: 'space-between',
     alignItems: 'baseline',
-    fontSize: '12px',
+    fontSize: '13px',
+    fontWeight: 700,
     color: '#000000',
   },
   rhBlackDivider: {
@@ -2872,7 +2876,8 @@ const styles = {
   rhRxTable: {
     width: '100%',
     borderCollapse: 'collapse',
-    fontSize: '11px',
+    tableLayout: 'fixed',
+    fontSize: '12.5px',
     color: '#000000',
     position: 'relative',
     zIndex: 1,
@@ -2883,15 +2888,15 @@ const styles = {
     width: '100%',
     border: '1px solid #000000',
     margin: '0 auto',
-    fontSize: '9px',
+    fontSize: '10.5px',
     backgroundColor: '#FFFFFF',
   },
   rhDoseMiniTh: {
     padding: '2px 2px',
     borderRight: '1px solid #000000',
     borderBottom: '1px solid #000000',
-    fontWeight: 600,
-    fontSize: '9px',
+    fontWeight: 800,
+    fontSize: '10.5px',
     color: '#000000',
     textAlign: 'center',
     whiteSpace: 'nowrap',
@@ -2901,11 +2906,11 @@ const styles = {
     borderRight: '1px solid #000000',
     borderBottom: '1px solid #000000',
     textAlign: 'center',
-    fontWeight: 800,
-    fontSize: '10px',
+    fontWeight: 900,
+    fontSize: '11.5px',
     color: '#000000',
     minWidth: '22px',
-    height: '15px',
+    height: '17px',
   },
   rhAdviceBox: {
     border: '1px solid #000000',

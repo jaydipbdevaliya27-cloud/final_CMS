@@ -287,9 +287,13 @@ input:focus, select:focus, textarea:focus {
   #printable-rx .rhPatientInfoBlock,
   #printable-rx [style*="photoPatientInfoBlock"],
   #printable-rx [style*="rhPatientInfoBlock"] {
-    margin: 2px 0 3px 0 !important;
-    gap: 1.5px !important;
-    font-size: 10px !important;
+    margin: 3px 0 5px 0 !important;
+    padding: 5px 8px !important;
+    border: 1.5px solid #000000 !important;
+    border-radius: 5px !important;
+    gap: 2px !important;
+    font-size: 11px !important;
+    font-weight: 700 !important;
   }
 
   /* Watermark Scale for A5 */
@@ -314,16 +318,17 @@ input:focus, select:focus, textarea:focus {
     box-sizing: border-box !important;
   }
   #printable-rx th {
-    padding: 3px 4px !important;
-    font-size: 9.5px !important;
-    font-weight: 700 !important;
+    padding: 4px 4px !important;
+    font-size: 11px !important;
+    font-weight: 800 !important;
     border-bottom: 1.5px solid #000000 !important;
     box-sizing: border-box !important;
     word-break: break-word !important;
   }
   #printable-rx td {
-    padding: 3px 4px !important;
-    font-size: 10px !important;
+    padding: 4px 4px !important;
+    font-size: 11.5px !important;
+    font-weight: 800 !important;
     border-bottom: 0.5px solid #E2E8F0 !important;
     box-sizing: border-box !important;
     word-break: break-word !important;
@@ -339,14 +344,15 @@ input:focus, select:focus, textarea:focus {
     table-layout: fixed !important;
     width: 100% !important;
     box-sizing: border-box !important;
-    font-size: 7.5px !important;
+    font-size: 9px !important;
   }
   #printable-rx .photoDoseMiniTh,
   #printable-rx .rhDoseMiniTh,
   #printable-rx [style*="photoDoseMiniTh"],
   #printable-rx [style*="rhDoseMiniTh"] {
-    padding: 1px 1px !important;
-    font-size: 7.5px !important;
+    padding: 1.5px 1px !important;
+    font-size: 9px !important;
+    font-weight: 800 !important;
     border-right: 1px solid #000000 !important;
     border-bottom: 1px solid #000000 !important;
     box-sizing: border-box !important;
@@ -356,9 +362,9 @@ input:focus, select:focus, textarea:focus {
   #printable-rx .rhDoseMiniTd,
   #printable-rx [style*="photoDoseMiniTd"],
   #printable-rx [style*="rhDoseMiniTd"] {
-    padding: 1px 1px !important;
-    font-size: 8px !important;
-    font-weight: 800 !important;
+    padding: 1.5px 1px !important;
+    font-size: 10px !important;
+    font-weight: 900 !important;
     border-right: 1px solid #000000 !important;
     border-bottom: 1px solid #000000 !important;
     box-sizing: border-box !important;

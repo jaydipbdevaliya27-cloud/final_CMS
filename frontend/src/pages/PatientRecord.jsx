@@ -6443,10 +6443,10 @@ export const PatientRecord = ({
                   <table className="photoRxTable" style={styles.photoRxTable}>
                     <thead>
                       <tr>
-                        <th style={{ ...styles.photoRxTh, width: '39%', textAlign: 'left' }}>{t.colMedicine || 'Medicine Name'}</th>
-                        <th style={{ ...styles.photoRxTh, width: '11%', textAlign: 'center' }}>{t.colQty || 'Qty'}</th>
-                        <th style={{ ...styles.photoRxTh, width: '29%', textAlign: 'center' }}>{t.colDose || 'Dose'}</th>
-                        <th style={{ ...styles.photoRxTh, width: '21%', textAlign: 'left' }}>{t.colInstruction || 'Instruction'}</th>
+                        <th style={{ ...styles.photoRxTh, width: '32%', textAlign: 'left', paddingRight: '4px' }}>{t.colMedicine || 'Medicine Name'}</th>
+                        <th style={{ ...styles.photoRxTh, width: '9%', textAlign: 'center', paddingLeft: '2px', paddingRight: '4px' }}>{t.colQty || 'Qty'}</th>
+                        <th style={{ ...styles.photoRxTh, width: '33%', textAlign: 'center' }}>{t.colDose || 'Dose'}</th>
+                        <th style={{ ...styles.photoRxTh, width: '26%', textAlign: 'left', paddingLeft: '8px' }}>{t.colInstruction || 'Instruction'}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -9874,8 +9874,11 @@ export const PatientRecord = ({
       photoPatientInfoBlock: {
         display: 'flex',
       flexDirection: 'column',
-      gap: '3px',
-      margin: '3px 0 5px 0',
+      gap: '4px',
+      margin: '4px 0 6px 0',
+      padding: '7px 11px',
+      border: '1.5px solid #000000',
+      borderRadius: '6px',
       position: 'relative',
       zIndex: 1,
   },
@@ -9883,7 +9886,7 @@ export const PatientRecord = ({
         display: 'flex',
       justifyContent: 'space-between',
       alignItems: 'baseline',
-      fontSize: '12px',
+      fontSize: '13px',
       color: '#000000',
   },
       photoPatientColLeft: {
@@ -9899,18 +9902,18 @@ export const PatientRecord = ({
       gap: '4px',
   },
       photoPatientLabel: {
-        fontWeight: 700,
-      fontSize: '12px',
+        fontWeight: 800,
+      fontSize: '13px',
       color: '#000000',
   },
       photoPatientValue: {
-        fontWeight: 600,
-      fontSize: '12px',
+        fontWeight: 700,
+      fontSize: '13px',
       color: '#000000',
   },
       photoPatientValueBold: {
-        fontWeight: 800,
-      fontSize: '12.5px',
+        fontWeight: 900,
+      fontSize: '13.5px',
       color: '#000000',
       textTransform: 'uppercase',
   },
@@ -9939,39 +9942,40 @@ export const PatientRecord = ({
       photoRxTable: {
         width: '100%',
       borderCollapse: 'collapse',
-      fontSize: '11px',
+      tableLayout: 'fixed',
+      fontSize: '12.5px',
       color: '#000000',
       position: 'relative',
       zIndex: 1,
   },
       photoRxTh: {
-        padding: '4px 6px',
+        padding: '5px 4px',
       color: '#000000',
-      fontWeight: 700,
-      fontSize: '11px',
+      fontWeight: 800,
+      fontSize: '12.5px',
       borderBottom: '1.5px solid #000000',
   },
       photoRxTr: {
         borderBottom: '1px solid #E2E8F0',
   },
       photoRxTdMedName: {
-        padding: '7px 6px',
-      fontSize: '12px',
-      fontWeight: 800,
+        padding: '7px 4px 7px 6px',
+      fontSize: '13px',
+      fontWeight: 900,
       color: '#000000',
       textTransform: 'uppercase',
       verticalAlign: 'middle',
   },
       photoRxTdQty: {
-        padding: '7px 6px',
-      fontSize: '12px',
-      fontWeight: 800,
+        padding: '7px 3px',
+      fontSize: '13px',
+      fontWeight: 900,
       color: '#000000',
       textAlign: 'center',
       verticalAlign: 'middle',
   },
       photoRxTdDose: {
-        padding: '5px 4px',
+        padding: '5px 6px',
       textAlign: 'center',
       verticalAlign: 'middle',
   },
@@ -9981,15 +9985,15 @@ export const PatientRecord = ({
       width: '100%',
       border: '1px solid #000000',
       margin: '0 auto',
-      fontSize: '9px',
+      fontSize: '10.5px',
       backgroundColor: '#FFFFFF',
   },
       photoDoseMiniTh: {
         padding: '2px 2px',
       borderRight: '1px solid #000000',
       borderBottom: '1px solid #000000',
-      fontWeight: 600,
-      fontSize: '9px',
+      fontWeight: 800,
+      fontSize: '10.5px',
       color: '#000000',
       textAlign: 'center',
       whiteSpace: 'nowrap',
@@ -9999,21 +10003,21 @@ export const PatientRecord = ({
       borderRight: '1px solid #000000',
       borderBottom: '1px solid #000000',
       textAlign: 'center',
-      fontWeight: 800,
-      fontSize: '10px',
+      fontWeight: 900,
+      fontSize: '11.5px',
       color: '#000000',
       minWidth: '22px',
-      height: '15px',
+      height: '17px',
   },
       photoDashText: {
-        fontSize: '13px',
-      fontWeight: 700,
+        fontSize: '14px',
+      fontWeight: 800,
       color: '#000000',
   },
       photoRxTdInstruction: {
-        padding: '7px 6px',
-      fontSize: '11px',
-      fontWeight: 700,
+        padding: '7px 4px 7px 8px',
+      fontSize: '12.5px',
+      fontWeight: 800,
       color: '#000000',
       verticalAlign: 'middle',
   },
