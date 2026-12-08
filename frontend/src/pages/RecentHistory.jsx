@@ -1268,13 +1268,9 @@ export const RecentHistory = ({
                         {ipdList.length === 0 ? (
                           <span style={styles.nilText}>-</span>
                         ) : (
-                          <div style={styles.ipdBadgesList}>
-                            {ipdList.map((item, ipdIdx) => (
-                              <span key={ipdIdx} style={styles.ipdBadge}>
-                                {item.toUpperCase()}
-                              </span>
-                            ))}
-                          </div>
+                          <span style={styles.complaintText}>
+                            {ipdList.map((item) => item.toUpperCase()).join(', ')}
+                          </span>
                         )}
                       </td>
 
