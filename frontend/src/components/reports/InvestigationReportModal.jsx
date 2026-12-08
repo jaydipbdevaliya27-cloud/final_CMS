@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { labReportAPI } from '../../services/api';
 import {
   LAB_COLUMNS,
@@ -30,6 +30,8 @@ export const InvestigationReportModal = ({
   const [findings, setFindings] = useState(() => extractFlatLabFindings(initialReport));
   const [saving, setSaving] = useState(false);
   const [statusMsg, setStatusMsg] = useState({ text: '', type: '' });
+  const bodyWrapRef = useRef(null);
+  const doneBtnRef = useRef(null);
 
   // Sync whenever modal opens or initialReport changes
   useEffect(() => {
@@ -37,8 +39,27 @@ export const InvestigationReportModal = ({
       setValues(extractFlatLabValues(initialReport));
       setFindings(extractFlatLabFindings(initialReport));
       setStatusMsg({ text: '', type: '' });
+      setTimeout(() => {
+        const firstField = bodyWrapRef.current?.querySelector('[data-lab-field="true"]');
+        firstField?.focus();
+        firstField?.select?.();
+      }, 50);
     }
   }, [isOpen, initialReport]);
+
+  const handleFieldEnterNav = (e) => {
+    if (e.key !== 'Enter' || e.shiftKey) return;
+    e.preventDefault();
+    const fields = Array.from(bodyWrapRef.current?.querySelectorAll('[data-lab-field="true"]') || []);
+    const currentIdx = fields.indexOf(e.currentTarget);
+    if (currentIdx >= 0 && currentIdx < fields.length - 1) {
+      const nextEl = fields[currentIdx + 1];
+      nextEl?.focus();
+      nextEl?.select?.();
+    } else {
+      doneBtnRef.current?.focus();
+    }
+  };
 
   // Close on Escape key
   useEffect(() => {
@@ -248,7 +269,7 @@ export const InvestigationReportModal = ({
         </div>
 
         {/* 3-COLUMN LAB PARAMETERS GRID */}
-        <div style={styles.bodyWrap}>
+        <div ref={bodyWrapRef} style={styles.bodyWrap}>
           <div style={styles.threeColGrid}>
             {LAB_COLUMNS.map((colTests, colIdx) => (
               <div key={colIdx} style={styles.colCard}>
@@ -286,8 +307,10 @@ export const InvestigationReportModal = ({
                             <div style={styles.inputWithBadgeWrap}>
                               <input
                                 type="text"
+                                data-lab-field="true"
                                 value={rawVal}
                                 onChange={(e) => handleValueChange(test.key, e.target.value)}
+                                onKeyDown={handleFieldEnterNav}
                                 style={{
                                   ...styles.valInput,
                                   ...getInputStyle(status),
@@ -313,8 +336,10 @@ export const InvestigationReportModal = ({
               <div key={box.key} style={styles.findingBoxCard}>
                 <label style={styles.findingLabel}>{box.label}</label>
                 <textarea
+                  data-lab-field="true"
                   value={findings[box.key] || ''}
                   onChange={(e) => handleFindingChange(box.key, e.target.value)}
+                  onKeyDown={handleFieldEnterNav}
                   style={styles.findingTextarea}
                   rows={3}
                 />
@@ -362,6 +387,7 @@ export const InvestigationReportModal = ({
               <span>Print</span>
             </button>
             <button
+              ref={doneBtnRef}
               type="button"
               onClick={handleSave}
               disabled={saving}
