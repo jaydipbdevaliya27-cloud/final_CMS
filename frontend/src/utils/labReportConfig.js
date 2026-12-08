@@ -134,6 +134,20 @@ export const extractFlatLabValues = (report) => {
     } else if (test.legacySection && test.legacyKey && report[test.legacySection]) {
       val = report[test.legacySection][test.legacyKey] || '';
     }
+    if (!val && Array.isArray(report.specialFindings)) {
+      const testKeys = [test.key, test.legacyKey, test.label]
+        .filter(Boolean)
+        .map((k) => k.toLowerCase());
+      const sfMatch = report.specialFindings.find(
+        (s) =>
+          s &&
+          s.notes &&
+          String(s.notes).trim() !== '' &&
+          (testKeys.includes(String(s.key || '').toLowerCase()) ||
+            testKeys.includes(String(s.title || '').toLowerCase()))
+      );
+      if (sfMatch) val = sfMatch.notes;
+    }
     flat[test.key] = val !== undefined && val !== null ? String(val) : '';
   }
   return flat;

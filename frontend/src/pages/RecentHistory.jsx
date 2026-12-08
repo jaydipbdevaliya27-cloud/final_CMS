@@ -632,6 +632,21 @@ export const RecentHistory = ({
     // 5. LAB ENTRY FIELDS (All entered Lab Report fields without High/Low labels + End Section findings)
     const rep = visit.labReport;
     if (rep && typeof rep === 'object') {
+      const handledKeys = new Set();
+      ALL_LAB_TESTS.forEach((test) => {
+        handledKeys.add(test.key.toLowerCase());
+        handledKeys.add(test.label.toLowerCase());
+        if (test.legacyKey) handledKeys.add(test.legacyKey.toLowerCase());
+      });
+      LAB_FINDING_BOXES.forEach((box) => {
+        handledKeys.add(box.key.toLowerCase());
+        handledKeys.add(box.label.replace(/:$/, '').trim().toLowerCase());
+        if (box.legacyKey) handledKeys.add(box.legacyKey.toLowerCase());
+        if (Array.isArray(box.legacyKeys)) {
+          box.legacyKeys.forEach((lk) => handledKeys.add(lk.toLowerCase()));
+        }
+      });
+
       const flatVals = extractFlatLabValues(rep);
       for (const test of ALL_LAB_TESTS) {
         const valStr = (flatVals[test.key] || '').trim();
@@ -646,10 +661,7 @@ export const RecentHistory = ({
 
       // End Section Findings (Urine Analysis, USG, X-RAY, CT / MRI, OTHERS)
       const flatFindings = extractFlatLabFindings(rep);
-      const handledKeys = new Set();
       for (const box of LAB_FINDING_BOXES) {
-        handledKeys.add(box.key);
-        if (box.legacyKey) handledKeys.add(box.legacyKey);
         const nStr = String(flatFindings[box.key] || '').trim();
         if (!nStr) continue;
         const lower = nStr.toLowerCase();
@@ -671,14 +683,20 @@ export const RecentHistory = ({
         });
       }
 
-      // Any extra legacy specialFindings not covered by LAB_FINDING_BOXES
+      // Any extra legacy specialFindings not covered by ALL_LAB_TESTS or LAB_FINDING_BOXES
       if (Array.isArray(rep.specialFindings)) {
+        const seenExtraSf = new Set();
         rep.specialFindings.forEach((sf) => {
-          if (sf && sf.notes && String(sf.notes).trim() !== '' && !handledKeys.has(sf.key)) {
-            const nStr = String(sf.notes).trim();
-            const title = (sf.title || sf.key || 'Finding').replace(/:$/, '').trim().toUpperCase();
-            alerts.push({ type: 'lab', text: `${title} : ${nStr}`, variant: 'blue' });
-          }
+          if (!sf || !sf.notes || String(sf.notes).trim() === '') return;
+          const sfKey = String(sf.key || '').trim().toLowerCase();
+          const sfTitle = String(sf.title || '').replace(/:$/, '').trim().toLowerCase();
+          if (handledKeys.has(sfKey) || handledKeys.has(sfTitle)) return;
+          const dedupId = sfKey || sfTitle;
+          if (seenExtraSf.has(dedupId)) return;
+          seenExtraSf.add(dedupId);
+          const nStr = String(sf.notes).trim();
+          const title = (sf.title || sf.key || 'Finding').replace(/:$/, '').trim().toUpperCase();
+          alerts.push({ type: 'lab', text: `${title} : ${nStr}`, variant: 'blue' });
         });
       }
     }
