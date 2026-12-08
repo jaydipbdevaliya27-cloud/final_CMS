@@ -18,6 +18,12 @@ import { useDebounce } from '../hooks/useDebounce';
 import { calculateContinuousAge, getPatientDisplayAge } from '../utils/ageUtils';
 import { InvestigationReportModal } from '../components/reports/InvestigationReportModal';
 import {
+  ALL_LAB_TESTS,
+  LAB_FINDING_BOXES,
+  extractFlatLabValues,
+  extractFlatLabFindings,
+} from '../utils/labReportConfig';
+import {
   Search,
   User,
   Trash2,
@@ -4817,12 +4823,54 @@ export const PatientRecord = ({
                     const rxItems = Array.isArray(visit.prescriptions)
                       ? visit.prescriptions.filter((p) => p && (p.medicine || '').trim())
                       : [];
+                    const labEntryItems = [];
+                    if (visit.labReport && typeof visit.labReport === 'object') {
+                      const handledLabKeys = new Set();
+                      ALL_LAB_TESTS.forEach((t) => {
+                        handledLabKeys.add(t.key.toLowerCase());
+                        handledLabKeys.add(t.label.toLowerCase());
+                        if (t.legacyKey) handledLabKeys.add(t.legacyKey.toLowerCase());
+                      });
+                      LAB_FINDING_BOXES.forEach((b) => {
+                        handledLabKeys.add(b.key.toLowerCase());
+                        handledLabKeys.add(b.label.replace(/:$/, '').trim().toLowerCase());
+                        if (b.legacyKey) handledLabKeys.add(b.legacyKey.toLowerCase());
+                        if (Array.isArray(b.legacyKeys)) b.legacyKeys.forEach((lk) => handledLabKeys.add(lk.toLowerCase()));
+                      });
+                      const flatVals = extractFlatLabValues(visit.labReport);
+                      ALL_LAB_TESTS.forEach((t) => {
+                        const val = (flatVals[t.key] || '').trim();
+                        if (val) labEntryItems.push(`${t.label}: ${val}`);
+                      });
+                      const flatFindings = extractFlatLabFindings(visit.labReport);
+                      LAB_FINDING_BOXES.forEach((b) => {
+                        const nStr = String(flatFindings[b.key] || '').trim();
+                        if (nStr) {
+                          const cleanLabel = b.label.replace(/:$/, '').trim().toUpperCase();
+                          labEntryItems.push(`${cleanLabel}: ${nStr}`);
+                        }
+                      });
+                      if (Array.isArray(visit.labReport.specialFindings)) {
+                        const seenSf = new Set();
+                        visit.labReport.specialFindings.forEach((sf) => {
+                          if (!sf || !sf.notes || !String(sf.notes).trim()) return;
+                          const sfKey = String(sf.key || '').trim().toLowerCase();
+                          const sfTitle = String(sf.title || '').replace(/:$/, '').trim().toLowerCase();
+                          if (handledLabKeys.has(sfKey) || handledLabKeys.has(sfTitle)) return;
+                          const dedupId = sfKey || sfTitle;
+                          if (seenSf.has(dedupId)) return;
+                          seenSf.add(dedupId);
+                          const title = (sf.title || sf.key || 'Finding').replace(/:$/, '').trim().toUpperCase();
+                          labEntryItems.push(`${title}: ${String(sf.notes).trim()}`);
+                        });
+                      }
+                    }
+                    const hasVitals = Boolean(visit.bp || visit.sugar || visit.other);
                     const isDueCollection = Boolean(
                       (visit.reference && visit.reference.toUpperCase().includes('DUE COLLECTION')) ||
                       (Number(visit.charge || 0) === 0 && Number(visit.received || 0) > 0)
                     );
                     const isCollapsed = Boolean(collapsedHistoryIds[visit._id]);
-                    const accentColor = isDueCollection ? '#16A34A' : '#0D9488';
 
                     return (
                       <div
@@ -4830,11 +4878,11 @@ export const PatientRecord = ({
                         className="pr-history-card"
                         style={{
                           backgroundColor: '#FFFFFF',
-                          border: '1.5px solid #CBD5E1',
-                          borderLeft: `4px solid ${accentColor}`,
-                          borderRadius: '11px',
+                          border: '1px solid #CBD5E1',
+                          borderLeft: '3.5px solid #0D5C4E',
+                          borderRadius: '8px',
                           overflow: 'hidden',
-                          boxShadow: '0 2px 8px rgba(15, 23, 42, 0.06)',
+                          boxShadow: '0 1px 4px rgba(15, 23, 42, 0.05)',
                         }}
                       >
                         {/* CARD HEADER (Clickable to Collapse/Expand) */}
@@ -4848,28 +4896,24 @@ export const PatientRecord = ({
                             justifyContent: 'space-between',
                             flexWrap: 'wrap',
                             gap: '8px',
-                            padding: '9px 14px',
-                            backgroundColor: isDueCollection ? '#F0FDF4' : '#F8FAFC',
+                            padding: '7px 12px',
+                            backgroundColor: '#F8FAFC',
                             borderBottom: isCollapsed ? 'none' : '1px solid #E2E8F0',
                             cursor: 'pointer',
                           }}
                         >
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '7px', flexWrap: 'wrap' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                             <span
                               style={{
                                 display: 'inline-flex',
                                 alignItems: 'center',
                                 gap: '5px',
-                                backgroundColor: '#CCFBF1',
-                                color: '#0F766E',
-                                border: '1px solid #99F6E4',
-                                padding: '2px 8px',
-                                borderRadius: '6px',
-                                fontSize: '12px',
+                                color: '#0D5C4E',
+                                fontSize: '12.5px',
                                 fontWeight: 800,
                               }}
                             >
-                              <Calendar size={13} color="#0F766E" />
+                              <Calendar size={13} color="#0D5C4E" />
                               <span>
                                 {new Date(visit.visitDate).toLocaleDateString('en-GB', {
                                   day: '2-digit',
@@ -4879,33 +4923,8 @@ export const PatientRecord = ({
                               </span>
                             </span>
                             {visitTimeStr && (
-                              <span
-                                style={{
-                                  fontSize: '11px',
-                                  fontWeight: 700,
-                                  color: '#0369A1',
-                                  backgroundColor: '#E0F2FE',
-                                  border: '1px solid #BAE6FD',
-                                  padding: '2px 7px',
-                                  borderRadius: '6px',
-                                }}
-                              >
-                                {visitTimeStr}
-                              </span>
-                            )}
-                            {visit.bp && (
-                              <span style={{ fontSize: '11px', fontWeight: 700, color: '#991B1B', backgroundColor: '#FEE2E2', border: '1px solid #FECACA', padding: '2px 7px', borderRadius: '6px' }}>
-                                BP: {visit.bp}
-                              </span>
-                            )}
-                            {visit.sugar && (
-                              <span style={{ fontSize: '11px', fontWeight: 700, color: '#9A3412', backgroundColor: '#FFEDD5', border: '1px solid #FDBA74', padding: '2px 7px', borderRadius: '6px' }}>
-                                Sugar: {visit.sugar}
-                              </span>
-                            )}
-                            {visit.other && (
-                              <span style={{ fontSize: '11px', fontWeight: 700, color: '#3730A3', backgroundColor: '#E0E7FF', border: '1px solid #C7D2FE', padding: '2px 7px', borderRadius: '6px' }}>
-                                {visit.other}
+                              <span style={{ fontSize: '11.5px', fontWeight: 600, color: '#64748B' }}>
+                                • {visitTimeStr}
                               </span>
                             )}
                           </div>
@@ -4916,19 +4935,19 @@ export const PatientRecord = ({
                           >
                             <span
                               style={{
-                                fontSize: '11.5px',
-                                fontWeight: 800,
-                                padding: '3px 9px',
-                                borderRadius: '999px',
+                                fontSize: '11px',
+                                fontWeight: 700,
+                                padding: '2px 8px',
+                                borderRadius: '4px',
                                 border: '1px solid',
-                                backgroundColor: isDueCollection ? '#DCFCE7' : (visit.due > 0 ? '#FEF2F2' : '#DCFCE7'),
-                                borderColor: isDueCollection ? '#86EFAC' : (visit.due > 0 ? '#FCA5A5' : '#86EFAC'),
-                                color: isDueCollection ? '#166534' : (visit.due > 0 ? '#DC2626' : '#166534'),
+                                backgroundColor: '#FFFFFF',
+                                borderColor: isDueCollection ? '#86EFAC' : (visit.due > 0 ? '#FCA5A5' : '#CBD5E1'),
+                                color: isDueCollection ? '#15803D' : (visit.due > 0 ? '#DC2626' : '#334155'),
                               }}
                             >
                               {isDueCollection
-                                ? `✓ Due Collected: ₹${visit.received || 0}`
-                                : (visit.due > 0 ? `Due: ₹${visit.due}` : '✓ Settled')}
+                                ? `Due Collected: ₹${visit.received || 0}`
+                                : (visit.due > 0 ? `Due: ₹${visit.due}` : 'Settled')}
                             </span>
 
                             {visit.labReport && (
@@ -4940,18 +4959,18 @@ export const PatientRecord = ({
                                   display: 'inline-flex',
                                   alignItems: 'center',
                                   gap: '4px',
-                                  padding: '4px 9px',
-                                  borderRadius: '6px',
-                                  fontSize: '11.5px',
+                                  padding: '3px 8px',
+                                  borderRadius: '5px',
+                                  fontSize: '11px',
                                   fontWeight: 700,
-                                  backgroundColor: '#F0FDFA',
-                                  color: '#0F766E',
-                                  border: '1px solid #5EEAD4',
+                                  backgroundColor: '#FFFFFF',
+                                  color: '#0D5C4E',
+                                  border: '1px solid #94A3B8',
                                   cursor: 'pointer',
                                 }}
                                 title="Click to View Diagnostic Lab Report"
                               >
-                                <FileText size={12} color="#0F766E" />
+                                <FileText size={12} />
                                 <span>Lab Report</span>
                               </button>
                             )}
@@ -4964,13 +4983,13 @@ export const PatientRecord = ({
                                 display: 'inline-flex',
                                 alignItems: 'center',
                                 gap: '4px',
-                                padding: '4px 10px',
-                                borderRadius: '6px',
-                                fontSize: '11.5px',
+                                padding: '3px 8px',
+                                borderRadius: '5px',
+                                fontSize: '11px',
                                 fontWeight: 700,
-                                backgroundColor: '#FFFBEB',
-                                color: '#B45309',
-                                border: '1px solid #FCD34D',
+                                backgroundColor: '#FFFFFF',
+                                color: '#334155',
+                                border: '1px solid #CBD5E1',
                                 cursor: 'pointer',
                               }}
                               title="Edit this recorded case"
@@ -4993,13 +5012,13 @@ export const PatientRecord = ({
                                 display: 'inline-flex',
                                 alignItems: 'center',
                                 gap: '4px',
-                                padding: '4px 10px',
-                                borderRadius: '6px',
-                                fontSize: '11.5px',
+                                padding: '3px 8px',
+                                borderRadius: '5px',
+                                fontSize: '11px',
                                 fontWeight: 700,
-                                backgroundColor: '#EFF6FF',
-                                color: '#1D4ED8',
-                                border: '1px solid #93C5FD',
+                                backgroundColor: '#FFFFFF',
+                                color: '#334155',
+                                border: '1px solid #CBD5E1',
                                 cursor: 'pointer',
                               }}
                               title="Print Prescription (Select Language)"
@@ -5016,13 +5035,13 @@ export const PatientRecord = ({
                                 display: 'inline-flex',
                                 alignItems: 'center',
                                 gap: '4px',
-                                padding: '4px 10px',
-                                borderRadius: '6px',
-                                fontSize: '11.5px',
+                                padding: '3px 8px',
+                                borderRadius: '5px',
+                                fontSize: '11px',
                                 fontWeight: 700,
-                                backgroundColor: '#FEF2F2',
+                                backgroundColor: '#FFFFFF',
                                 color: '#DC2626',
-                                border: '1px solid #FCA5A5',
+                                border: '1px solid #FECACA',
                                 cursor: 'pointer',
                               }}
                               title="Delete this visit record"
@@ -5033,224 +5052,167 @@ export const PatientRecord = ({
                           </div>
                         </div>
 
-                        {/* CARD BODY */}
+                        {/* CARD BODY (Clean, Minimal, Fit-Size Structured Rows) */}
                         {!isCollapsed && (
-                          <div style={{ padding: '11px 14px', display: 'flex', flexDirection: 'column', gap: '9px' }}>
-                            {/* ALLERGIES */}
-                            {allergyItems.length > 0 && (
-                              <div
-                                style={{
-                                  display: 'flex',
-                                  gap: '6px',
-                                  alignItems: 'center',
-                                  flexWrap: 'wrap',
-                                  backgroundColor: '#FEF2F2',
-                                  border: '1px solid #FECACA',
-                                  borderRadius: '7px',
-                                  padding: '6px 10px',
-                                }}
-                              >
-                                <ShieldAlert size={13} color="#DC2626" />
-                                <span style={{ fontSize: '11.5px', fontWeight: 800, color: '#991B1B' }}>ALLERGIES:</span>
-                                {allergyItems.map((al, idx) => (
-                                  <span
-                                    key={idx}
-                                    style={{
-                                      backgroundColor: '#DC2626',
-                                      borderRadius: '4px',
-                                      padding: '1px 7px',
-                                      fontSize: '11.5px',
-                                      color: '#FFFFFF',
-                                      fontWeight: 700,
-                                    }}
-                                  >
-                                    {al}
-                                  </span>
-                                ))}
-                              </div>
-                            )}
-
-                            {/* COMPLAINTS & INVESTIGATIONS */}
-                            {(complaintText || investigationText) && (
-                              <div
-                                style={{
-                                  display: 'grid',
-                                  gridTemplateColumns: complaintText && investigationText ? '1fr 1fr' : '1fr',
-                                  gap: '8px',
-                                }}
-                              >
-                                {complaintText && (
-                                  <div
-                                    style={{
-                                      backgroundColor: '#ECFDF5',
-                                      border: '1px solid #A7F3D0',
-                                      borderRadius: '7px',
-                                      padding: '7px 10px',
-                                    }}
-                                  >
-                                    <div style={{ fontSize: '10.5px', fontWeight: 800, color: '#065F46', textTransform: 'uppercase', letterSpacing: '0.3px', marginBottom: '2px' }}>
-                                      Complaints
-                                    </div>
-                                    <div style={{ fontSize: '12.5px', fontWeight: 700, color: '#0F172A' }}>{complaintText}</div>
-                                  </div>
-                                )}
-                                {investigationText && (
-                                  <div
-                                    style={{
-                                      backgroundColor: '#F5F3FF',
-                                      border: '1px solid #DDD6FE',
-                                      borderRadius: '7px',
-                                      padding: '7px 10px',
-                                    }}
-                                  >
-                                    <div style={{ fontSize: '10.5px', fontWeight: 800, color: '#5B21B6', textTransform: 'uppercase', letterSpacing: '0.3px', marginBottom: '2px' }}>
-                                      Lab Investigations
-                                    </div>
-                                    <div style={{ fontSize: '12.5px', fontWeight: 700, color: '#0F172A' }}>{investigationText}</div>
-                                  </div>
-                                )}
-                              </div>
-                            )}
-
-                            {/* IPD DETAILS */}
-                            {ipdItems.length > 0 && (
-                              <div
-                                style={{
-                                  display: 'flex',
-                                  gap: '6px',
-                                  alignItems: 'center',
-                                  flexWrap: 'wrap',
-                                  backgroundColor: '#FFF7ED',
-                                  border: '1px solid #FED7AA',
-                                  borderRadius: '7px',
-                                  padding: '6px 10px',
-                                }}
-                              >
-                                <span style={{ fontSize: '11px', fontWeight: 800, color: '#9A3412', textTransform: 'uppercase' }}>
-                                  IPD Injections / Fluids:
+                          <div style={{ padding: '8px 12px', display: 'flex', flexDirection: 'column', gap: '5px', fontSize: '12px', color: '#1E293B', lineHeight: 1.45 }}>
+                            {/* VITALS (only if written) */}
+                            {hasVitals && (
+                              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', alignItems: 'baseline' }}>
+                                <span style={{ fontSize: '11px', fontWeight: 800, color: '#64748B', textTransform: 'uppercase', minWidth: '105px' }}>
+                                  Vitals
                                 </span>
-                                {ipdItems.map((ipd, idx) => (
-                                  <span
-                                    key={idx}
-                                    style={{
-                                      backgroundColor: '#FFFFFF',
-                                      border: '1px solid #FDBA74',
-                                      borderRadius: '5px',
-                                      padding: '2px 8px',
-                                      fontSize: '12px',
-                                      color: '#9A3412',
-                                      fontWeight: 700,
-                                    }}
-                                  >
-                                    {ipd}
-                                  </span>
-                                ))}
+                                <span style={{ fontWeight: 700, color: '#0F172A' }}>
+                                  {[
+                                    visit.bp ? `BP: ${visit.bp}` : '',
+                                    visit.sugar ? `Sugar: ${visit.sugar}` : '',
+                                    visit.other ? `Other: ${visit.other}` : '',
+                                  ]
+                                    .filter(Boolean)
+                                    .join('   •   ')}
+                                </span>
                               </div>
                             )}
 
-                            {/* CLINIC MEDICINES & PRESCRIPTIONS */}
-                            {(treatmentItems.length > 0 || rxItems.length > 0) && (
-                              <div
-                                style={{
-                                  display: 'grid',
-                                  gridTemplateColumns: treatmentItems.length > 0 && rxItems.length > 0 ? '1fr 1fr' : '1fr',
-                                  gap: '8px',
-                                }}
-                              >
-                                {treatmentItems.length > 0 && (
-                                  <div
-                                    style={{
-                                      backgroundColor: '#F0FDF4',
-                                      border: '1px solid #BBF7D0',
-                                      borderRadius: '7px',
-                                      padding: '7px 10px',
-                                    }}
-                                  >
-                                    <div style={{ fontSize: '10.5px', fontWeight: 800, color: '#0F766E', textTransform: 'uppercase', letterSpacing: '0.3px', marginBottom: '5px' }}>
-                                      Clinic Medicines
-                                    </div>
-                                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '5px' }}>
-                                      {treatmentItems.map((tr, idx) => {
-                                        const itemName = typeof tr === 'string' ? tr : (tr.item || tr.medicine);
-                                        const dosePart = typeof tr === 'object' && tr !== null
-                                          ? ` (${tr.qty ? `Qty: ${tr.qty}, ` : ''}${tr.morning || '0'}-${tr.noon || '0'}-${tr.evening || '0'})`
-                                          : '';
-                                        return (
-                                          <span
-                                            key={idx}
-                                            style={{
-                                              backgroundColor: '#FFFFFF',
-                                              border: '1px solid #86EFAC',
-                                              borderRadius: '5px',
-                                              padding: '3px 8px',
-                                              fontSize: '12px',
-                                              color: '#065F46',
-                                              fontWeight: 700,
-                                            }}
-                                          >
-                                            {itemName}{dosePart}
-                                          </span>
-                                        );
-                                      })}
-                                    </div>
-                                  </div>
-                                )}
+                            {/* ALLERGIES (only if written) */}
+                            {allergyItems.length > 0 && (
+                              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', alignItems: 'baseline' }}>
+                                <span style={{ fontSize: '11px', fontWeight: 800, color: '#64748B', textTransform: 'uppercase', minWidth: '105px' }}>
+                                  Allergies
+                                </span>
+                                <span style={{ fontWeight: 700, color: '#B91C1C' }}>
+                                  {allergyItems.join(', ')}
+                                </span>
+                              </div>
+                            )}
 
-                                {rxItems.length > 0 && (
-                                  <div
-                                    style={{
-                                      backgroundColor: '#EFF6FF',
-                                      border: '1px solid #BFDBFE',
-                                      borderRadius: '7px',
-                                      padding: '7px 10px',
-                                    }}
-                                  >
-                                    <div style={{ fontSize: '10.5px', fontWeight: 800, color: '#1E40AF', textTransform: 'uppercase', letterSpacing: '0.3px', marginBottom: '5px' }}>
-                                      Prescribed Medicines
-                                    </div>
-                                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '5px' }}>
-                                      {rxItems.map((p, idx) => (
+                            {/* COMPLAINTS (only if written) */}
+                            {complaintText && (
+                              <div style={{ display: 'flex', gap: '12px', alignItems: 'baseline' }}>
+                                <span style={{ fontSize: '11px', fontWeight: 800, color: '#64748B', textTransform: 'uppercase', minWidth: '105px', flexShrink: 0 }}>
+                                  Complaints
+                                </span>
+                                <span style={{ fontWeight: 700, color: '#0F172A' }}>{complaintText}</span>
+                              </div>
+                            )}
+
+                            {/* LAB INVESTIGATION & LAB ENTRIES (only if written) */}
+                            {(investigationText || labEntryItems.length > 0) && (
+                              <div style={{ display: 'flex', gap: '12px', alignItems: 'baseline' }}>
+                                <span style={{ fontSize: '11px', fontWeight: 800, color: '#64748B', textTransform: 'uppercase', minWidth: '105px', flexShrink: 0 }}>
+                                  Lab Details
+                                </span>
+                                <div style={{ display: 'flex', flexDirection: 'column', gap: '3px', flex: 1 }}>
+                                  {investigationText && (
+                                    <span style={{ fontWeight: 700, color: '#0F172A' }}>{investigationText}</span>
+                                  )}
+                                  {labEntryItems.length > 0 && (
+                                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 10px', color: '#334155', fontWeight: 600 }}>
+                                      {labEntryItems.map((entry, idx) => (
                                         <span
                                           key={idx}
                                           style={{
-                                            backgroundColor: '#FFFFFF',
-                                            border: '1px solid #93C5FD',
-                                            borderRadius: '5px',
-                                            padding: '3px 8px',
-                                            fontSize: '12px',
-                                            color: '#1E3A8A',
-                                            fontWeight: 700,
+                                            backgroundColor: '#F8FAFC',
+                                            border: '1px solid #E2E8F0',
+                                            borderRadius: '4px',
+                                            padding: '1px 6px',
+                                            fontSize: '11.5px',
                                           }}
                                         >
-                                          {p.medicine} ({p.qty ? `Qty: ${p.qty}, ` : ''}{p.timing === 'SOS' ? (p.sosInstruction || 'SOS') : `${p.morning || '0'}-${p.noon || '0'}-${p.evening || '0'}-${p.night || '0'} ${p.timing || 'AF'}`})
+                                          {entry}
                                         </span>
                                       ))}
                                     </div>
-                                  </div>
-                                )}
+                                  )}
+                                </div>
                               </div>
                             )}
 
-                            {/* DIETARY / ADVICE */}
+                            {/* IPD DETAILS (only if written) */}
+                            {ipdItems.length > 0 && (
+                              <div style={{ display: 'flex', gap: '12px', alignItems: 'baseline' }}>
+                                <span style={{ fontSize: '11px', fontWeight: 800, color: '#64748B', textTransform: 'uppercase', minWidth: '105px', flexShrink: 0 }}>
+                                  IPD Details
+                                </span>
+                                <span style={{ fontWeight: 700, color: '#0F172A' }}>{ipdItems.join(', ')}</span>
+                              </div>
+                            )}
+
+                            {/* CLINIC MEDICINES (only if written) */}
+                            {treatmentItems.length > 0 && (
+                              <div style={{ display: 'flex', gap: '12px', alignItems: 'baseline' }}>
+                                <span style={{ fontSize: '11px', fontWeight: 800, color: '#64748B', textTransform: 'uppercase', minWidth: '105px', flexShrink: 0 }}>
+                                  Clinic Meds
+                                </span>
+                                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 6px', flex: 1 }}>
+                                  {treatmentItems.map((tr, idx) => {
+                                    const itemName = typeof tr === 'string' ? tr : (tr.item || tr.medicine);
+                                    const hasDose = typeof tr === 'object' && tr !== null && (tr.qty || tr.morning || tr.noon || tr.evening);
+                                    const dosePart = hasDose
+                                      ? ` (${tr.qty ? `Qty: ${tr.qty}, ` : ''}${tr.morning || '0'}-${tr.noon || '0'}-${tr.evening || '0'})`
+                                      : '';
+                                    return (
+                                      <span
+                                        key={idx}
+                                        style={{
+                                          backgroundColor: '#F8FAFC',
+                                          border: '1px solid #E2E8F0',
+                                          borderRadius: '4px',
+                                          padding: '1px 7px',
+                                          fontSize: '11.5px',
+                                          fontWeight: 700,
+                                          color: '#0F172A',
+                                        }}
+                                      >
+                                        {itemName}{dosePart}
+                                      </span>
+                                    );
+                                  })}
+                                </div>
+                              </div>
+                            )}
+
+                            {/* PRESCRIBED MEDICINES (only if written) */}
+                            {rxItems.length > 0 && (
+                              <div style={{ display: 'flex', gap: '12px', alignItems: 'baseline' }}>
+                                <span style={{ fontSize: '11px', fontWeight: 800, color: '#64748B', textTransform: 'uppercase', minWidth: '105px', flexShrink: 0 }}>
+                                  Prescription
+                                </span>
+                                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 6px', flex: 1 }}>
+                                  {rxItems.map((p, idx) => (
+                                    <span
+                                      key={idx}
+                                      style={{
+                                        backgroundColor: '#F8FAFC',
+                                        border: '1px solid #E2E8F0',
+                                        borderRadius: '4px',
+                                        padding: '1px 7px',
+                                        fontSize: '11.5px',
+                                        fontWeight: 700,
+                                        color: '#0F172A',
+                                      }}
+                                    >
+                                      {p.medicine}
+                                      {p.qty || p.morning || p.noon || p.evening || p.night || p.timing
+                                        ? ` (${p.qty ? `Qty: ${p.qty}, ` : ''}${p.timing === 'SOS' ? (p.sosInstruction || 'SOS') : `${p.morning || '0'}-${p.noon || '0'}-${p.evening || '0'}-${p.night || '0'}${p.timing ? ` ${p.timing}` : ''}`})`
+                                        : ''}
+                                    </span>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
+
+                            {/* ADVICE / DIETARY (only if written) */}
                             {visit.dietary && visit.dietary.trim() && (
-                              <div
-                                style={{
-                                  backgroundColor: '#F8FAFC',
-                                  border: '1px solid #CBD5E1',
-                                  borderLeft: '3px solid #10B981',
-                                  borderRadius: '6px',
-                                  padding: '6px 10px',
-                                  fontSize: '12px',
-                                  fontWeight: 600,
-                                  color: '#1E293B',
-                                }}
-                              >
-                                <strong style={{ color: '#0F766E' }}>Dietary / Advice:</strong> {visit.dietary.trim()}
+                              <div style={{ display: 'flex', gap: '12px', alignItems: 'baseline' }}>
+                                <span style={{ fontSize: '11px', fontWeight: 800, color: '#64748B', textTransform: 'uppercase', minWidth: '105px', flexShrink: 0 }}>
+                                  Advice / Diet
+                                </span>
+                                <span style={{ fontWeight: 600, color: '#334155' }}>{visit.dietary.trim()}</span>
                               </div>
                             )}
 
-                            {/* REFERENCE / NOTES & BILLING SUMMARY */}
-                            {(visit.reference?.trim() || Number(visit.charge || 0) > 0 || Number(visit.received || 0) > 0) && (
+                            {/* BILLING DETAILS & REFERENCE */}
+                            {(visit.reference?.trim() || Number(visit.charge || 0) > 0 || Number(visit.received || 0) > 0 || Number(visit.due || 0) > 0) && (
                               <div
                                 style={{
                                   display: 'flex',
@@ -5258,35 +5220,30 @@ export const PatientRecord = ({
                                   justifyContent: 'space-between',
                                   flexWrap: 'wrap',
                                   gap: '8px',
-                                  paddingTop: '7px',
-                                  borderTop: '1px dashed #CBD5E1',
-                                  fontSize: '12px',
+                                  marginTop: '3px',
+                                  paddingTop: '6px',
+                                  borderTop: '1px dashed #E2E8F0',
+                                  fontSize: '11.5px',
                                   color: '#475569',
                                 }}
                               >
-                                <div>
-                                  {visit.reference?.trim() && (
-                                    <span>
-                                      <strong style={{ color: isDueCollection ? '#15803D' : '#334155' }}>
-                                        {isDueCollection ? 'Payment Note:' : 'Reference:'}
-                                      </strong>{' '}
-                                      {visit.reference.trim()}
-                                    </span>
-                                  )}
-                                </div>
-                                <div style={{ display: 'flex', gap: '8px', alignItems: 'center', fontWeight: 700 }}>
-                                  <span style={{ backgroundColor: '#F1F5F9', padding: '2px 8px', borderRadius: '5px', color: '#0F172A' }}>
-                                    Charge: ₹{visit.charge || 0}
+                                <div style={{ display: 'flex', gap: '12px', alignItems: 'baseline' }}>
+                                  <span style={{ fontSize: '11px', fontWeight: 800, color: '#64748B', textTransform: 'uppercase', minWidth: '105px' }}>
+                                    Billing
                                   </span>
-                                  <span style={{ backgroundColor: '#DCFCE7', padding: '2px 8px', borderRadius: '5px', color: '#15803D' }}>
-                                    Received: ₹{visit.received || 0}
-                                  </span>
-                                  {Number(visit.due || 0) > 0 && (
-                                    <span style={{ backgroundColor: '#FEE2E2', padding: '2px 8px', borderRadius: '5px', color: '#DC2626' }}>
-                                      Due: ₹{visit.due}
-                                    </span>
-                                  )}
+                                  <div style={{ display: 'flex', gap: '12px', fontWeight: 700, color: '#0F172A' }}>
+                                    <span>Charged: ₹{visit.charge || 0}</span>
+                                    <span style={{ color: '#0D5C4E' }}>Received: ₹{visit.received || 0}</span>
+                                    {Number(visit.due || 0) > 0 && (
+                                      <span style={{ color: '#DC2626' }}>Due: ₹{visit.due}</span>
+                                    )}
+                                  </div>
                                 </div>
+                                {visit.reference?.trim() && (
+                                  <span style={{ fontSize: '11px', color: '#64748B' }}>
+                                    {isDueCollection ? 'Note:' : 'Ref:'} {visit.reference.trim()}
+                                  </span>
+                                )}
                               </div>
                             )}
                           </div>
