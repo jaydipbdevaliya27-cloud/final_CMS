@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { patientAPI, visitAPI, masterDataAPI, familyAPI } from '../services/api';
+import { patientAPI, visitAPI, masterDataAPI, familyAPI, labReportAPI } from '../services/api';
 import {
   MasterDataInput,
   preloadMasterData,
@@ -2067,6 +2067,18 @@ export const PatientRecord = ({
     visitFormRef.current = formVals;
     setAttachedReport(visit.labReport || null);
     attachedReportRef.current = visit.labReport || null;
+    if (!visit.labReport && visit.labReportId) {
+      labReportAPI
+        .getById(visit.labReportId)
+        .then((res) => {
+          const rep = res?.data || res?.report || null;
+          if (rep && editingVisitIdRef.current === visit._id) {
+            setAttachedReport(rep);
+            attachedReportRef.current = rep;
+          }
+        })
+        .catch(() => {});
+    }
     setShowNewCaseForm(true);
     showNewCaseFormRef.current = true;
     setShowHistoryModal(false);
@@ -6099,6 +6111,7 @@ export const PatientRecord = ({
         initialReport={attachedReport}
         onReportSaved={(reportData) => {
           setAttachedReport(reportData);
+          attachedReportRef.current = reportData;
           showToast('✓ Diagnostic Lab Report saved & attached to current case!');
         }}
       />

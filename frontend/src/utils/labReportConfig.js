@@ -53,11 +53,11 @@ export const LAB_COLUMNS = [
 export const ALL_LAB_TESTS = LAB_COLUMNS.flat();
 
 export const LAB_FINDING_BOXES = [
-  { key: 'urineAnalysis', label: 'Urine Analysis:' },
-  { key: 'usg', label: 'USG (Sonography):', legacyKey: 'usg' },
-  { key: 'xray', label: 'X-RAY:', legacyKey: 'xray' },
-  { key: 'ctMri', label: 'CT / MRI:', legacyKey: 'mri' },
-  { key: 'others', label: 'OTHERS:', legacyKey: 'stool' },
+  { key: 'urineAnalysis', label: 'Urine Analysis:', legacyKeys: ['urine', 'urine_analysis', 'urineAnalysis', 'urineRm', 'urine_rm'] },
+  { key: 'usg', label: 'USG (Sonography):', legacyKey: 'usg', legacyKeys: ['usg', 'sonography'] },
+  { key: 'xray', label: 'X-RAY:', legacyKey: 'xray', legacyKeys: ['xray', 'x-ray'] },
+  { key: 'ctMri', label: 'CT / MRI:', legacyKey: 'mri', legacyKeys: ['mri', 'ct', 'ctMri', 'ct_mri'] },
+  { key: 'others', label: 'OTHERS:', legacyKey: 'stool', legacyKeys: ['others_lab', 'others', 'other', 'stool'] },
 ];
 
 /**
@@ -116,10 +116,21 @@ export const extractFlatLabValues = (report) => {
   const flat = {};
   if (!report || typeof report !== 'object') return flat;
 
+  const lowerValuesMap = {};
+  if (report.values && typeof report.values === 'object') {
+    for (const [k, v] of Object.entries(report.values)) {
+      if (v !== undefined && v !== null && v !== '') {
+        lowerValuesMap[k.toLowerCase()] = v;
+      }
+    }
+  }
+
   for (const test of ALL_LAB_TESTS) {
     let val = '';
     if (report.values && report.values[test.key] !== undefined && report.values[test.key] !== '') {
       val = report.values[test.key];
+    } else if (lowerValuesMap[test.key.toLowerCase()] !== undefined) {
+      val = lowerValuesMap[test.key.toLowerCase()];
     } else if (test.legacySection && test.legacyKey && report[test.legacySection]) {
       val = report[test.legacySection][test.legacyKey] || '';
     }
@@ -133,14 +144,45 @@ export const extractFlatLabValues = (report) => {
  */
 export const extractFlatLabFindings = (report) => {
   const flat = {};
-  for (const box of LAB_FINDING_BOXES) {
-    let notes = '';
-    if (report?.findings && report.findings[box.key] !== undefined) {
-      notes = report.findings[box.key];
-    } else if (Array.isArray(report?.specialFindings) && box.legacyKey) {
-      const found = report.specialFindings.find((s) => s.key === box.legacyKey || s.key === box.key);
-      if (found) notes = found.notes || '';
+  const lowerFindingsMap = {};
+  if (report?.findings && typeof report.findings === 'object') {
+    for (const [k, v] of Object.entries(report.findings)) {
+      if (v !== undefined && v !== null && String(v).trim() !== '') {
+        lowerFindingsMap[k.toLowerCase()] = String(v);
+      }
     }
+  }
+
+  for (const box of LAB_FINDING_BOXES) {
+    const candidateKeys = [box.key, ...(box.legacyKeys || []), ...(box.legacyKey ? [box.legacyKey] : [])].map((k) =>
+      k.toLowerCase()
+    );
+    let notes = '';
+
+    if (report?.findings && report.findings[box.key] !== undefined && String(report.findings[box.key]).trim() !== '') {
+      notes = String(report.findings[box.key]);
+    } else {
+      for (const ck of candidateKeys) {
+        if (lowerFindingsMap[ck]) {
+          notes = lowerFindingsMap[ck];
+          break;
+        }
+      }
+    }
+
+    if (!notes && Array.isArray(report?.specialFindings)) {
+      const matchedNotes = report.specialFindings
+        .filter((s) => s && s.notes && String(s.notes).trim() !== '' && candidateKeys.includes(String(s.key || '').toLowerCase()))
+        .map((s) => String(s.notes).trim());
+      if (matchedNotes.length > 0) {
+        notes = matchedNotes.join(', ');
+      }
+    }
+
+    if (!notes && report && report[box.key] !== undefined && String(report[box.key]).trim() !== '') {
+      notes = String(report[box.key]);
+    }
+
     flat[box.key] = notes || '';
   }
   return flat;
