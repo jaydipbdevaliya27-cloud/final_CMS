@@ -4973,22 +4973,24 @@ export const PatientRecord = ({
                             style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}
                             onClick={(e) => e.stopPropagation()}
                           >
-                            <span
-                              style={{
-                                fontSize: '11px',
-                                fontWeight: 700,
-                                padding: '2px 8px',
-                                borderRadius: '4px',
-                                border: '1px solid',
-                                backgroundColor: '#FFFFFF',
-                                borderColor: isDueCollection ? '#86EFAC' : (visit.due > 0 ? '#FCA5A5' : '#CBD5E1'),
-                                color: isDueCollection ? '#15803D' : (visit.due > 0 ? '#DC2626' : '#334155'),
-                              }}
-                            >
-                              {isDueCollection
-                                ? `Due Collected: ₹${visit.received || 0}`
-                                : (visit.due > 0 ? `Due: ₹${visit.due}` : 'Settled')}
-                            </span>
+                            {(isDueCollection || Number(visit.due || 0) > 0) && (
+                              <span
+                                style={{
+                                  fontSize: '11.5px',
+                                  fontWeight: 800,
+                                  padding: '2px 8px',
+                                  borderRadius: '4px',
+                                  border: '1px solid',
+                                  backgroundColor: '#FFFFFF',
+                                  borderColor: isDueCollection ? '#86EFAC' : '#FCA5A5',
+                                  color: isDueCollection ? '#15803D' : '#DC2626',
+                                }}
+                              >
+                                {isDueCollection
+                                  ? `Due Collected: ₹${visit.received || 0}`
+                                  : `Due: ₹${visit.due}`}
+                              </span>
+                            )}
 
                             {visit.labReport && (
                               <button
@@ -5232,8 +5234,8 @@ export const PatientRecord = ({
                               </div>
                             )}
 
-                            {/* BILLING DETAILS & REFERENCE */}
-                            {(visit.reference?.trim() || Number(visit.charge || 0) > 0 || Number(visit.received || 0) > 0 || Number(visit.due || 0) > 0) && (
+                            {/* BILLING DETAILS */}
+                            {(Number(visit.charge || 0) > 0 || Number(visit.received || 0) > 0 || Number(visit.due || 0) > 0) && (
                               <div
                                 style={{
                                   display: 'flex',
@@ -5244,15 +5246,16 @@ export const PatientRecord = ({
                                   marginTop: '3px',
                                   paddingTop: '6px',
                                   borderTop: '1px dashed #E2E8F0',
-                                  fontSize: '11.5px',
+                                  fontSize: '12px',
+                                  fontWeight: 700,
                                   color: '#475569',
                                 }}
                               >
                                 <div style={{ display: 'flex', gap: '12px', alignItems: 'baseline' }}>
-                                  <span style={{ fontSize: '11px', fontWeight: 800, color: '#64748B', textTransform: 'uppercase', minWidth: '105px' }}>
+                                  <span style={{ fontSize: '11.5px', fontWeight: 800, color: '#475569', textTransform: 'uppercase', minWidth: '105px' }}>
                                     Billing
                                   </span>
-                                  <div style={{ display: 'flex', gap: '12px', fontWeight: 700, color: '#0F172A' }}>
+                                  <div style={{ display: 'flex', gap: '12px', fontWeight: 800, color: '#0F172A' }}>
                                     <span>Charged: ₹{visit.charge || 0}</span>
                                     <span style={{ color: '#0D5C4E' }}>Received: ₹{visit.received || 0}</span>
                                     {Number(visit.due || 0) > 0 && (
@@ -5260,11 +5263,6 @@ export const PatientRecord = ({
                                     )}
                                   </div>
                                 </div>
-                                {visit.reference?.trim() && (
-                                  <span style={{ fontSize: '11px', color: '#64748B' }}>
-                                    {isDueCollection ? 'Note:' : 'Ref:'} {visit.reference.trim()}
-                                  </span>
-                                )}
                               </div>
                             )}
                           </div>
