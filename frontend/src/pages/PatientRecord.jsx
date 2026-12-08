@@ -3452,7 +3452,7 @@ export const PatientRecord = ({
                   />
                 </div>
 
-                <div style={{ ...styles.photoFieldGroup, flex: 1, position: 'relative' }}>
+                <div style={{ ...styles.photoFieldGroup, flex: 1, minWidth: 0, position: 'relative' }}>
                   <label style={styles.photoLabel}>Society / Area: <span style={{ color: '#DC2626' }}>*</span></label>
                   <MasterDataInput
                     ref={societyInputRef}
