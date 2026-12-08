@@ -831,7 +831,6 @@ export const FamilyHeadRegistration = ({ onNavigateToAddMember, onNavigateToPati
                             </span>
                           </div>
                           <span style={styles.expandedBoxHint}>
-                            ↕ Scroll to view all &bull; Click to open
                           </span>
                         </div>
 
