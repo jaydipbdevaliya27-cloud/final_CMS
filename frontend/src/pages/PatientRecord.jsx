@@ -4797,19 +4797,6 @@ export const PatientRecord = ({
                     const visitTimeStr = (visit.createdAt || visit.updatedAt)
                       ? new Date(visit.createdAt || visit.updatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true })
                       : '';
-                    const isEditedVisit = Boolean(
-                      visit.isEdited ||
-                      (visit.updatedAt && visit.createdAt && new Date(visit.updatedAt).getTime() - new Date(visit.createdAt).getTime() > 2000)
-                    );
-                    const editedTimeDisplay = isEditedVisit && (visit.editedAt || visit.updatedAt)
-                      ? new Date(visit.editedAt || visit.updatedAt).toLocaleString('en-GB', {
-                        day: '2-digit',
-                        month: 'short',
-                        hour: '2-digit',
-                        minute: '2-digit',
-                        hour12: true,
-                      })
-                      : '';
                     const allergyItems = Array.isArray(visit.allergies)
                       ? visit.allergies.filter((a) => a && String(a).trim())
                       : [];
@@ -4835,7 +4822,7 @@ export const PatientRecord = ({
                       (Number(visit.charge || 0) === 0 && Number(visit.received || 0) > 0)
                     );
                     const isCollapsed = Boolean(collapsedHistoryIds[visit._id]);
-                    const accentColor = isDueCollection ? '#16A34A' : isEditedVisit ? '#D97706' : '#0D9488';
+                    const accentColor = isDueCollection ? '#16A34A' : '#0D9488';
 
                     return (
                       <div
@@ -4904,22 +4891,6 @@ export const PatientRecord = ({
                                 }}
                               >
                                 {visitTimeStr}
-                              </span>
-                            )}
-                            {isEditedVisit && (
-                              <span
-                                style={{
-                                  fontSize: '10.5px',
-                                  fontWeight: 800,
-                                  color: '#92400E',
-                                  backgroundColor: '#FEF3C7',
-                                  border: '1px solid #FCD34D',
-                                  padding: '2px 7px',
-                                  borderRadius: '6px',
-                                }}
-                                title={editedTimeDisplay ? `Edited on ${editedTimeDisplay}` : 'Case Edited'}
-                              >
-                                EDITED{editedTimeDisplay ? ` • ${editedTimeDisplay}` : ''}
                               </span>
                             )}
                             {visit.bp && (
