@@ -866,6 +866,9 @@ export const PatientRecord = ({
                 );
               }
               if (res.patient.dob) setPatientDob(res.patient.dob);
+              if (res.patient.gender && res.patient.gender !== 'Not Specified') {
+                setPatientGender(res.patient.gender);
+              }
               const recAt = res.patient.ageRecordedAt || res.patient.createdAt || res.patient.updatedAt || null;
               setPatientAgeRecordedAt(recAt);
               const rawAge = res.patient.age !== undefined && res.patient.age !== null ? String(res.patient.age) : '';
@@ -873,10 +876,21 @@ export const PatientRecord = ({
               const yMatch = calcAge.match(/^(\d+)Y/i);
               if (yMatch) setPatientAge(yMatch[1]);
               else if (rawAge) setPatientAge(rawAge);
-              if (res.patient.phone) setPatientPhone(res.patient.phone);
-              if (res.patient.houseNo) setPatientHouseNo(res.patient.houseNo);
-              if (res.patient.society) setPatientSociety(res.patient.society);
-              if (res.patient.area) setPatientArea(res.patient.area);
+              const resolvedPhone = res.patient.phone || res.patient.family?.phone || '';
+              if (resolvedPhone) setPatientPhone(resolvedPhone);
+              const resolvedHouseNo = res.patient.houseNo || res.patient.family?.houseNo || '';
+              if (resolvedHouseNo) setPatientHouseNo(resolvedHouseNo);
+              const resolvedLoc = res.patient.area || res.patient.society || res.patient.family?.area || res.patient.family?.society || '';
+              if (resolvedLoc) {
+                setPatientSociety(resolvedLoc);
+                setPatientArea(res.patient.area || resolvedLoc);
+              }
+              if (Array.isArray(res.patient.allergies) && res.patient.allergies.length > 0) {
+                updateFormField(
+                  'allergyList',
+                  res.patient.allergies.map((a) => String(a).toUpperCase()).filter(Boolean)
+                );
+              }
             }
           }).catch((err) => {
             console.warn('Background patient fetch for new case:', err);
@@ -918,6 +932,9 @@ export const PatientRecord = ({
                 );
               }
               if (res.patient.dob) setPatientDob(res.patient.dob);
+              if (res.patient.gender && res.patient.gender !== 'Not Specified') {
+                setPatientGender(res.patient.gender);
+              }
               const recAt = res.patient.ageRecordedAt || res.patient.createdAt || res.patient.updatedAt || null;
               setPatientAgeRecordedAt(recAt);
               const rawAge = res.patient.age !== undefined && res.patient.age !== null ? String(res.patient.age) : '';
@@ -925,10 +942,15 @@ export const PatientRecord = ({
               const yMatch = calcAge.match(/^(\d+)Y/i);
               if (yMatch) setPatientAge(yMatch[1]);
               else if (rawAge) setPatientAge(rawAge);
-              if (res.patient.phone) setPatientPhone(res.patient.phone);
-              if (res.patient.houseNo) setPatientHouseNo(res.patient.houseNo);
-              if (res.patient.society) setPatientSociety(res.patient.society);
-              if (res.patient.area) setPatientArea(res.patient.area);
+              const resolvedPhone = res.patient.phone || res.patient.family?.phone || '';
+              if (resolvedPhone) setPatientPhone(resolvedPhone);
+              const resolvedHouseNo = res.patient.houseNo || res.patient.family?.houseNo || '';
+              if (resolvedHouseNo) setPatientHouseNo(resolvedHouseNo);
+              const resolvedLoc = res.patient.area || res.patient.society || res.patient.family?.area || res.patient.family?.society || '';
+              if (resolvedLoc) {
+                setPatientSociety(resolvedLoc);
+                setPatientArea(res.patient.area || resolvedLoc);
+              }
             }
           }).catch((err) => {
             console.warn('Background patient fetch for edit:', err);

@@ -425,6 +425,7 @@ export const RecentHistory = ({
         name: visit.patientName,
         phone: visit.phone || '',
         area: visit.area || '',
+        allergies: Array.isArray(visit.allergies) ? visit.allergies : [],
       });
     }
   };
