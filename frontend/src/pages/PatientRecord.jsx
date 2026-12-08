@@ -4713,6 +4713,9 @@ export const PatientRecord = ({
                 ...styles.modalCard,
                 maxWidth: '900px',
                 width: '94%',
+                maxHeight: '90vh',
+                display: 'flex',
+                flexDirection: 'column',
                 borderRadius: '14px',
                 overflow: 'hidden',
                 border: '1px solid #CBD5E1',
@@ -4785,7 +4788,8 @@ export const PatientRecord = ({
               {/* Scrollable Cards List */}
               <div
                 style={{
-                  maxHeight: '72vh',
+                  flex: 1,
+                  minHeight: 0,
                   overflowY: 'auto',
                   padding: '14px 18px',
                   display: 'flex',
@@ -4874,11 +4878,12 @@ export const PatientRecord = ({
                         key={visit._id}
                         className="pr-history-card"
                         style={{
+                          flexShrink: 0,
                           backgroundColor: '#FFFFFF',
                           border: '1px solid #CBD5E1',
                           borderLeft: '3.5px solid #0D5C4E',
                           borderRadius: '8px',
-                          overflow: 'hidden',
+                          overflow: 'visible',
                           boxShadow: '0 1px 4px rgba(15, 23, 42, 0.05)',
                         }}
                       >
