@@ -588,7 +588,7 @@ export const MasterDataInput = React.forwardRef(({
                   ...styles.dropdownItem,
                   backgroundColor: isHighlighted ? 'var(--primary-soft)' : 'transparent',
                   color: isHighlighted ? 'var(--primary-dark)' : 'var(--text)',
-                  fontWeight: isHighlighted ? 700 : 400,
+                  fontWeight: isHighlighted ? 800 : 700,
                   borderLeft: isHighlighted ? '3px solid var(--primary)' : '3px solid transparent',
                 }}
               >
@@ -659,7 +659,7 @@ const styles = {
     padding: '2px 6px',
     borderRadius: '4px',
     color: 'var(--text-muted)',
-    fontWeight: 600,
+    fontWeight: 700,
   },
 };
 

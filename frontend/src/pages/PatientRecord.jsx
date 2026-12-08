@@ -4403,7 +4403,7 @@ export const PatientRecord = ({
                               ...styles.photoDietaryDropdownItem,
                               backgroundColor: isHighlighted ? '#DCFCE7' : '#FFFFFF',
                               color: isHighlighted ? '#14532D' : '#0F172A',
-                              fontWeight: isHighlighted ? 700 : 400,
+                              fontWeight: isHighlighted ? 800 : 700,
                               borderLeft: isHighlighted ? '3px solid #16A34A' : '3px solid transparent',
                             }}
                           >
