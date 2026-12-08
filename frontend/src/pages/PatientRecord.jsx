@@ -487,7 +487,7 @@ export const PatientRecord = ({
   // Editable Demographics & Auto-calculated Age
   const [patientDob, setPatientDob] = useState('');
   const [patientAge, setPatientAge] = useState('');
-  const [patientGender, setPatientGender] = useState('Male');
+  const [patientGender, setPatientGender] = useState('');
   const [patientAgeRecordedAt, setPatientAgeRecordedAt] = useState(null);
   const [ageManuallyEdited, setAgeManuallyEdited] = useState(false);
   const [patientPhone, setPatientPhone] = useState('');
@@ -1201,7 +1201,7 @@ export const PatientRecord = ({
     const calcAge = calculateContinuousAge(rawAge, recAt, patient.dob || '', visitForm.visitDate || null);
     const yMatch = calcAge.match(/^(\d+)Y/i);
     setPatientAge(yMatch ? yMatch[1] : rawAge);
-    setPatientGender(patient.gender && patient.gender !== 'Not Specified' ? patient.gender : 'Male');
+    setPatientGender(patient.gender && patient.gender !== 'Not Specified' ? patient.gender : '');
     setPatientAgeRecordedAt(recAt);
     setAgeManuallyEdited(false);
     setPatientPhone(patient.phone || '');
@@ -1381,7 +1381,7 @@ export const PatientRecord = ({
     setShowFamilyHeadDropdown(false);
     setPatientDob('');
     setPatientAge('');
-    setPatientGender('Male');
+    setPatientGender('');
     setPatientAgeRecordedAt(null);
     setAgeManuallyEdited(false);
     setPatientPhone('');
@@ -2232,7 +2232,7 @@ export const PatientRecord = ({
               age: upper(patientAge),
               dob: patientDob,
               ageRecordedAt: resolvedAgeRecordedAt,
-              gender: patientGender || 'Male',
+              gender: patientGender || '',
               phone: String(patientPhone || '').trim(),
               houseNo: upper(patientHouseNo),
               society: upper(patientSociety),
@@ -2244,7 +2244,7 @@ export const PatientRecord = ({
               age: upper(patientAge),
               dob: patientDob,
               ageRecordedAt: resolvedAgeRecordedAt,
-              gender: patientGender || 'Male',
+              gender: patientGender || '',
               phone: String(patientPhone || '').trim(),
               houseNo: upper(patientHouseNo),
               society: upper(patientSociety),
@@ -2257,7 +2257,7 @@ export const PatientRecord = ({
               age: upper(patientAge),
               dob: patientDob,
               ageRecordedAt: resolvedAgeRecordedAt,
-              gender: patientGender || 'Male',
+              gender: patientGender || '',
               phone: String(patientPhone || '').trim(),
               houseNo: upper(patientHouseNo),
               society: upper(patientSociety),
@@ -2317,7 +2317,7 @@ export const PatientRecord = ({
         visitDate: form.visitDate || getTodayDateStr(),
         dob: patientDob,
         age: upper(ageToSave),
-        gender: patientGender || 'Male',
+        gender: patientGender || '',
         ageRecordedAt: ageManuallyEdited ? (form.visitDate || new Date().toISOString()) : patientAgeRecordedAt,
         ageManuallyEdited,
         phone: String(patientPhone || '').trim(),
@@ -2385,7 +2385,7 @@ export const PatientRecord = ({
           isNewPatient: false,
           isHead: !selectedFamily && resolvedHeadName.toUpperCase() === (patient.name || '').trim().toUpperCase(),
           age: patientAge || patient.age,
-          gender: patientGender || patient.gender || 'Male',
+          gender: patientGender || (patient.gender && patient.gender !== 'Not Specified' ? patient.gender : ''),
           dob: patientDob || patient.dob,
           ageRecordedAt: ageManuallyEdited ? new Date().toISOString() : (patientAgeRecordedAt || patient.ageRecordedAt || new Date().toISOString()),
           phone: patientPhone || patient.phone,
@@ -2475,7 +2475,10 @@ export const PatientRecord = ({
       relation: currentPatient.relation || 'Member',
       age: currentPatient.age || patientAge || '',
       dob: currentPatient.dob || patientDob || '',
-      gender: currentPatient.gender || patientGender || 'Male',
+      gender:
+        currentPatient.gender && currentPatient.gender !== 'Not Specified'
+          ? currentPatient.gender
+          : patientGender || '',
       bloodGroup: currentPatient.bloodGroup || '',
       allergies: Array.isArray(currentPatient.allergies)
         ? currentPatient.allergies.join(', ')
@@ -2543,7 +2546,7 @@ export const PatientRecord = ({
         setPatientAge(yMatch ? yMatch[1] : nextRawAge);
         setPatientAgeRecordedAt(nextRecAt);
         setAgeManuallyEdited(false);
-        setPatientGender(res.patient.gender && res.patient.gender !== 'Not Specified' ? res.patient.gender : 'Male');
+        setPatientGender(res.patient.gender && res.patient.gender !== 'Not Specified' ? res.patient.gender : '');
         setPatientPhone(res.patient.phone || '');
         setPatientHouseNo(res.patient.houseNo || '');
         const resolvedLoc = res.patient.area || res.patient.society || '';
@@ -3428,6 +3431,7 @@ export const PatientRecord = ({
                     onKeyDown={(e) => handlePatientDetailEnter(e, patientGender, phoneInputRef)}
                     style={styles.photoSelect}
                   >
+                    <option value="">-- Select --</option>
                     <option value="Male">Male</option>
                     <option value="Female">Female</option>
                     <option value="Other">Other</option>
@@ -5046,7 +5050,7 @@ export const PatientRecord = ({
                 <div style={styles.formGroup}>
                   <label style={styles.formLabel}>Gender</label>
                   <select
-                    value={editFormData.gender || 'Male'}
+                    value={editFormData.gender || ''}
                     onChange={(e) =>
                       setEditFormData({
                         ...editFormData,
@@ -5055,6 +5059,7 @@ export const PatientRecord = ({
                     }
                     style={styles.modalInput}
                   >
+                    <option value="">-- Select --</option>
                     <option value="Male">Male</option>
                     <option value="Female">Female</option>
                     <option value="Other">Other</option>

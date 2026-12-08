@@ -175,7 +175,7 @@ export const recordVisit = async (req, res) => {
             age: toUpperTrim(req.body.age),
             dob: req.body.dob || '',
             ageRecordedAt: req.body.age ? new Date() : null,
-            gender: req.body.gender || 'Male',
+            gender: req.body.gender ? String(req.body.gender).trim() : '',
             allergies: toUpperArray(allergies),
           });
           finalPatientId = patId;
@@ -207,7 +207,7 @@ export const recordVisit = async (req, res) => {
               age: toUpperTrim(req.body.age),
               dob: req.body.dob || '',
               ageRecordedAt: req.body.age ? new Date() : null,
-              gender: req.body.gender || 'Male',
+              gender: req.body.gender ? String(req.body.gender).trim() : '',
               allergies: toUpperArray(allergies),
             });
             existingFamily.membersCount = nextSeq;
@@ -231,7 +231,7 @@ export const recordVisit = async (req, res) => {
             society: toUpperTrim(req.body.society),
             area: toUpperTrim(req.body.area),
             age: isSameAsPatient && req.body.age ? toUpperTrim(req.body.age) : '',
-            gender: req.body.gender || 'Male',
+            gender: req.body.gender ? String(req.body.gender).trim() : '',
             membersCount: isSameAsPatient ? 1 : 2,
           });
 
@@ -250,7 +250,7 @@ export const recordVisit = async (req, res) => {
               age: toUpperTrim(req.body.age),
               dob: req.body.dob || '',
               ageRecordedAt: req.body.age ? new Date() : null,
-              gender: req.body.gender || 'Male',
+              gender: req.body.gender ? String(req.body.gender).trim() : '',
               allergies: toUpperArray(allergies),
             });
             finalPatientId = patId;
@@ -267,7 +267,7 @@ export const recordVisit = async (req, res) => {
               houseNo: toUpperTrim(req.body.houseNo),
               society: toUpperTrim(req.body.society),
               area: toUpperTrim(req.body.area),
-              gender: 'Male',
+              gender: '',
             });
 
             const memberPatId = `P-${nextFamId}-2`;
@@ -284,7 +284,7 @@ export const recordVisit = async (req, res) => {
               age: toUpperTrim(req.body.age),
               dob: req.body.dob || '',
               ageRecordedAt: req.body.age ? new Date() : null,
-              gender: req.body.gender || 'Male',
+              gender: req.body.gender ? String(req.body.gender).trim() : '',
               allergies: toUpperArray(allergies),
             });
             finalPatientId = memberPatId;
