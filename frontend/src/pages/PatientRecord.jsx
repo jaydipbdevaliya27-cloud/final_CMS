@@ -2077,7 +2077,7 @@ export const PatientRecord = ({
             attachedReportRef.current = rep;
           }
         })
-        .catch(() => {});
+        .catch(() => { });
     }
     setShowNewCaseForm(true);
     showNewCaseFormRef.current = true;
@@ -3408,7 +3408,7 @@ export const PatientRecord = ({
                 </div>
 
                 <div style={styles.photoFieldGroup}>
-                  <label style={styles.photoLabel}>DOB (Select):</label>
+                  <label style={styles.photoLabel}>DOB:</label>
                   <input
                     ref={dobInputRef}
                     type="date"
@@ -3452,7 +3452,7 @@ export const PatientRecord = ({
 
               {/* Row 4: House No, Society / Area */}
               <div style={styles.photoRow2Col}>
-                <div style={{ ...styles.photoFieldGroup, width: '110px', flexShrink: 0 }}>
+                <div style={{ ...styles.photoFieldGroup, flex: 1, minWidth: 0 }}>
                   <label style={styles.photoLabel}>House No:</label>
                   <input
                     ref={houseNoInputRef}
@@ -3516,7 +3516,7 @@ export const PatientRecord = ({
                 </div>
 
                 <div style={styles.photoFieldGroup}>
-                  <label style={styles.photoLabel}>Others / Spo2:</label>
+                  <label style={styles.photoLabel}>Others:</label>
                   <input
                     ref={otherInputRef}
                     type="text"
