@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { familyAPI, patientAPI } from '../services/api';
+import { familyAPI } from '../services/api';
 import { MasterDataInput } from '../components/common/MasterDataInput';
 import { useDebounce } from '../hooks/useDebounce';
-import { removeCachedFamily, removeCachedPatient } from '../utils/patientCache';
+import { removeCachedFamily } from '../utils/patientCache';
+import { calculateContinuousAge } from '../utils/ageUtils';
 import {
   ListChecks,
   Network,
@@ -61,6 +62,7 @@ export const FamilyHeadRegistration = ({ onNavigateToAddMember, onNavigateToPati
 
   // CRUD Edit State: null = Add Mode, object = Edit Mode
   const [editingFamily, setEditingFamily] = useState(null);
+  const [duplicateHeadModal, setDuplicateHeadModal] = useState(null);
 
   // Draggable Splitter State
   const [formWidthPercent, setFormWidthPercent] = useState(52);
@@ -99,9 +101,11 @@ export const FamilyHeadRegistration = ({ onNavigateToAddMember, onNavigateToPati
   const [formData, setFormData] = useState({
     headName: '',
     age: '',
-    gender: 'Male',
+    dob: '',
+    gender: '',
     bloodGroup: '',
     allergy: '',
+    houseNo: '',
     society: '',
     area: '',
     registrationDoneBy: 'Self (Head of Family)',
@@ -168,14 +172,19 @@ export const FamilyHeadRegistration = ({ onNavigateToAddMember, onNavigateToPati
     setFormData({
       headName: fam.headName || '',
       age: fam.headPatientId?.age !== undefined ? String(fam.headPatientId.age) : '',
-      gender: fam.headPatientId?.gender || 'Male',
+      dob: fam.headPatientId?.dob || '',
+      gender:
+        fam.headPatientId?.gender && fam.headPatientId.gender !== 'Not Specified'
+          ? fam.headPatientId.gender
+          : '',
       bloodGroup: fam.headPatientId?.bloodGroup || '',
       allergy:
         fam.headPatientId?.allergies && fam.headPatientId.allergies.length > 0
           ? fam.headPatientId.allergies.join(', ')
           : '',
-      society: fam.society || '',
-      area: fam.area || '',
+      houseNo: fam.houseNo || fam.headPatientId?.houseNo || '',
+      society: fam.society || fam.area || '',
+      area: fam.area || fam.society || '',
       registrationDoneBy: fam.registrationDoneBy || 'Self (Head of Family)',
       phone: fam.phone || '',
     });
@@ -191,9 +200,11 @@ export const FamilyHeadRegistration = ({ onNavigateToAddMember, onNavigateToPati
     setFormData({
       headName: '',
       age: '',
-      gender: 'Male',
+      dob: '',
+      gender: '',
       bloodGroup: '',
       allergy: '',
+      houseNo: '',
       society: '',
       area: '',
       registrationDoneBy: 'Self (Head of Family)',
@@ -225,33 +236,6 @@ export const FamilyHeadRegistration = ({ onNavigateToAddMember, onNavigateToPati
     }
   };
 
-  // Delete Individual Patient (Head or Member)
-  const handleDeletePatientMember = async (member, fam) => {
-    const targetId = member?._id || member?.patientId;
-    if (!targetId) {
-      setErrorMessage('Patient record ID not found.');
-      return;
-    }
-    const patName = member?.name || member?.fullName || fam?.headName || 'Patient';
-    const confirmDelete = window.confirm(
-      `Are you sure you want to permanently delete patient "${patName}"${member?.patientId ? ` (${member.patientId})` : ''} and all their visit/lab records?`
-    );
-    if (!confirmDelete) return;
-
-    try {
-      const res = await patientAPI.delete(targetId);
-      if (res.success) {
-        removeCachedPatient(member?.patientId, member?._id);
-        setSuccessMessage(res.message || `Patient "${patName}" deleted successfully.`);
-        await loadFamilies(debouncedDirectorySearch);
-        await loadNextId();
-      }
-    } catch (err) {
-      const msg = err.response?.data?.message || err.message || 'Failed to delete patient';
-      setErrorMessage(msg);
-    }
-  };
-
   const handleSubmit = async (e) => {
     if (e) e.preventDefault();
     setErrorMessage('');
@@ -259,6 +243,21 @@ export const FamilyHeadRegistration = ({ onNavigateToAddMember, onNavigateToPati
 
     if (!formData.headName.trim()) {
       setErrorMessage('Please enter Family Head Name.');
+      return;
+    }
+
+    const normalizedEnteredName = formData.headName.trim().toUpperCase();
+    const existingHeadMatch = families.find(
+      (f) =>
+        (f.headName || '').trim().toUpperCase() === normalizedEnteredName &&
+        (!editingFamily || f.familyId !== editingFamily.familyId)
+    );
+    if (existingHeadMatch) {
+      setDuplicateHeadModal({
+        headName: existingHeadMatch.headName,
+        familyId: existingHeadMatch.familyId,
+        message: `Head "${existingHeadMatch.headName}" is already registered (Family ID: FAM-${existingHeadMatch.familyId}).`,
+      });
       return;
     }
 
@@ -271,11 +270,14 @@ export const FamilyHeadRegistration = ({ onNavigateToAddMember, onNavigateToPati
 
       const payload = {
         headName: formData.headName.trim(),
-        age: formData.age ? Number(formData.age) : undefined,
-        gender: formData.gender || 'Male',
+        age: formData.age ? String(formData.age).trim() : undefined,
+        dob: formData.dob || '',
+        ageRecordedAt: formData.age ? new Date().toISOString() : undefined,
+        gender: formData.gender || '',
         bloodGroup: formData.bloodGroup === '-- Select --' ? '' : formData.bloodGroup,
         allergies: allergiesList,
-        society: formData.society.trim(),
+        houseNo: formData.houseNo.trim(),
+        society: formData.area.trim() || formData.society.trim(),
         area: formData.area.trim(),
         registrationDoneBy: formData.registrationDoneBy,
         phone: formData.phone.trim(),
@@ -285,6 +287,7 @@ export const FamilyHeadRegistration = ({ onNavigateToAddMember, onNavigateToPati
         // UPDATE Existing Family
         const res = await familyAPI.update(editingFamily.familyId, payload);
         if (res.success) {
+          removeCachedFamily(editingFamily.familyId);
           setSuccessMessage(
             `Family FAM-${editingFamily.familyId} ("${payload.headName}") updated successfully!`
           );
@@ -305,9 +308,11 @@ export const FamilyHeadRegistration = ({ onNavigateToAddMember, onNavigateToPati
           setFormData({
             headName: '',
             age: '',
-            gender: 'Male',
+            dob: '',
+            gender: '',
             bloodGroup: '',
             allergy: '',
+            houseNo: '',
             society: '',
             area: '',
             registrationDoneBy: 'Self (Head of Family)',
@@ -334,7 +339,14 @@ export const FamilyHeadRegistration = ({ onNavigateToAddMember, onNavigateToPati
     } catch (err) {
       const msg =
         err.response?.data?.message || err.message || 'Failed to save family record';
-      setErrorMessage(msg);
+      if (err.response?.status === 409 || err.response?.data?.code === 'DUPLICATE_HEAD') {
+        setDuplicateHeadModal({
+          headName: formData.headName.trim().toUpperCase(),
+          message: msg,
+        });
+      } else {
+        setErrorMessage(msg);
+      }
     } finally {
       setIsSubmitting(false);
     }
@@ -464,17 +476,41 @@ export const FamilyHeadRegistration = ({ onNavigateToAddMember, onNavigateToPati
               />
             </div>
 
-            {/* AGE, GENDER, BLOOD GROUP */}
-            <div className="cms-grid-responsive" style={styles.grid3}>
+            {/* AGE, DOB, GENDER, BLOOD GROUP */}
+            <div
+              className="cms-grid-responsive"
+              style={{ ...styles.grid3, gridTemplateColumns: '0.75fr 1.1fr 1fr 1fr' }}
+            >
               <div style={styles.inputGroup}>
                 <label style={styles.label}>AGE</label>
                 <input
-                  type="number"
-                  placeholder="e.g. 45"
-                  min="0"
-                  max="125"
+                  type="text"
+                  placeholder="e.g. 45, 6M"
                   value={formData.age}
                   onChange={(e) => handleInputChange('age', e.target.value)}
+                  style={styles.input}
+                />
+              </div>
+
+              <div style={styles.inputGroup}>
+                <label style={styles.label}>DOB</label>
+                <input
+                  type="date"
+                  value={formData.dob}
+                  onChange={(e) => {
+                    const dobVal = e.target.value;
+                    let nextAge = formData.age;
+                    if (dobVal) {
+                      const calc = calculateContinuousAge('', null, dobVal);
+                      const yMatch = calc.match(/^(\d+)Y/i);
+                      if (yMatch && Number(yMatch[1]) > 0) {
+                        nextAge = yMatch[1];
+                      } else if (calc) {
+                        nextAge = calc.split(' ')[0];
+                      }
+                    }
+                    setFormData((prev) => ({ ...prev, dob: dobVal, age: nextAge }));
+                  }}
                   style={styles.input}
                 />
               </div>
@@ -486,6 +522,7 @@ export const FamilyHeadRegistration = ({ onNavigateToAddMember, onNavigateToPati
                   onChange={(e) => handleInputChange('gender', e.target.value)}
                   style={styles.select}
                 >
+                  <option value="">-- Select --</option>
                   {GENDER_OPTIONS.map((g) => (
                     <option key={g} value={g}>
                       {g}
@@ -525,18 +562,34 @@ export const FamilyHeadRegistration = ({ onNavigateToAddMember, onNavigateToPati
               />
             </div>
 
-            {/* AREA / LOCATION */}
-            <div style={styles.inputGroup}>
-              <label style={styles.label}>
-                AREA / LOCATION <span style={styles.hintText}></span>
-              </label>
-              <MasterDataInput
-                type="area"
-                placeholder="e.g. Vastrapur"
-                value={formData.area}
-                onChange={(val) => handleInputChange('area', val)}
-                inputStyle={styles.input}
-              />
+            {/* HOUSE NO. & AREA / LOCATION */}
+            <div
+              className="cms-grid-responsive"
+              style={{ ...styles.grid2, gridTemplateColumns: '0.75fr 1.25fr' }}
+            >
+              <div style={styles.inputGroup}>
+                <label style={styles.label}>HOUSE NO.</label>
+                <input
+                  type="text"
+                  placeholder="House #"
+                  value={formData.houseNo}
+                  onChange={(e) => handleInputChange('houseNo', e.target.value)}
+                  style={styles.input}
+                />
+              </div>
+
+              <div style={styles.inputGroup}>
+                <label style={styles.label}>
+                  AREA / LOCATION <span style={styles.hintText}></span>
+                </label>
+                <MasterDataInput
+                  type="area"
+                  placeholder="e.g. Vastrapur"
+                  value={formData.area}
+                  onChange={(val) => handleInputChange('area', val)}
+                  inputStyle={styles.input}
+                />
+              </div>
             </div>
 
             {/* REGISTRATION DONE BY, PHONE NUMBER */}
@@ -754,39 +807,10 @@ export const FamilyHeadRegistration = ({ onNavigateToAddMember, onNavigateToPati
                           type="button"
                           onClick={(e) => {
                             e.stopPropagation();
-                            const headMember =
-                              (fam.members || []).find((m) => m.isHead) ||
-                              (fam.headPatientId
-                                ? (typeof fam.headPatientId === 'object'
-                                    ? fam.headPatientId
-                                    : { _id: fam.headPatientId, name: fam.headName })
-                                : null);
-                            if (headMember) {
-                              handleDeletePatientMember(headMember, fam);
-                            } else {
-                              setErrorMessage('Head patient record not found for this family.');
-                            }
-                          }}
-                          style={{
-                            ...styles.cardEditBtn,
-                            color: '#B91C1C',
-                            borderColor: '#FCA5A5',
-                            backgroundColor: '#FEF2F2',
-                          }}
-                          title="Delete Head Patient Only"
-                        >
-                          <Trash2 size={13} color="#DC2626" />
-                          <span>Del Patient</span>
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
                             handleDeleteFamily(fam);
                           }}
                           style={styles.cardDeleteBtn}
-                          title="Delete Entire Family and All Linked Records"
+                          title="Delete Family and Linked Records"
                         >
                           <Trash2 size={16} color="#DC2626" />
                         </button>
@@ -840,38 +864,19 @@ export const FamilyHeadRegistration = ({ onNavigateToAddMember, onNavigateToPati
                                   </div>
                                 </div>
 
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                                  <button
-                                    type="button"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      if (onNavigateToPatient) {
-                                        onNavigateToPatient(m.patientId || m._id);
-                                      }
-                                    }}
-                                    style={styles.memberRedirectBtn}
-                                    title={`Open Patient Record for ${m.name || m.fullName || fam.headName}`}
-                                  >
-                                    <span>{displayPid} &rarr;</span>
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      handleDeletePatientMember(m, fam);
-                                    }}
-                                    style={{
-                                      ...styles.cardDeleteBtn,
-                                      padding: '4px 6px',
-                                      borderRadius: '6px',
-                                      border: '1px solid #FCA5A5',
-                                      backgroundColor: '#FEF2F2',
-                                    }}
-                                    title={`Delete Patient ${m.name || m.fullName || fam.headName}`}
-                                  >
-                                    <Trash2 size={13} color="#DC2626" />
-                                  </button>
-                                </div>
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    if (onNavigateToPatient) {
+                                      onNavigateToPatient(m.patientId || m._id);
+                                    }
+                                  }}
+                                  style={styles.memberRedirectBtn}
+                                  title={`Open Patient Record for ${m.name || m.fullName || fam.headName}`}
+                                >
+                                  <span>{displayPid} &rarr;</span>
+                                </button>
                               </div>
                             );
                           })}
@@ -885,6 +890,64 @@ export const FamilyHeadRegistration = ({ onNavigateToAddMember, onNavigateToPati
           </div>
         </section>
       </div>
+
+      {duplicateHeadModal && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            backgroundColor: 'rgba(15, 23, 42, 0.45)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 2000,
+            padding: '16px',
+          }}
+          onClick={() => setDuplicateHeadModal(null)}
+        >
+          <div
+            style={{
+              backgroundColor: '#FFFFFF',
+              borderRadius: '12px',
+              padding: '22px 24px',
+              maxWidth: '420px',
+              width: '100%',
+              boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.15)',
+              border: '1px solid #FECACA',
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '10px' }}>
+              <AlertCircle size={22} color="#DC2626" />
+              <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700, color: '#991B1B' }}>
+                Head Already Registered
+              </h3>
+            </div>
+            <p style={{ margin: '0 0 18px 0', fontSize: '13.5px', color: '#334155', lineHeight: 1.5 }}>
+              {duplicateHeadModal.message || 'This Family Head is already registered.'}
+            </p>
+            <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+              <button
+                type="button"
+                autoFocus
+                onClick={() => setDuplicateHeadModal(null)}
+                style={{
+                  backgroundColor: '#DC2626',
+                  color: '#FFFFFF',
+                  border: 'none',
+                  borderRadius: '8px',
+                  padding: '8px 20px',
+                  fontSize: '13px',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                }}
+              >
+                OK
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

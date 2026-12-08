@@ -77,6 +77,16 @@ export const registerFamilyHead = async (req, res) => {
       });
     }
 
+    const normalizedHeadName = toUpperTrim(headName);
+    const existingHeadFamily = await Family.findOne({ headName: normalizedHeadName });
+    if (existingHeadFamily) {
+      return res.status(409).json({
+        success: false,
+        code: 'DUPLICATE_HEAD',
+        message: `Head "${normalizedHeadName}" is already registered (Family ID: FAM-${existingHeadFamily.familyId}).`,
+      });
+    }
+
     // Atomically find next non-conflicting 5-digit family ID starting with 00001
     let counter = await Counter.findOne({ id: 'familyId' });
     let currentSeq = counter ? counter.seq : 1;
@@ -105,19 +115,23 @@ export const registerFamilyHead = async (req, res) => {
 
     const patientAllergies = toUpperArray(allergies);
 
+    const normalizedArea = toUpperTrim(area || society);
+    const normalizedSociety = toUpperTrim(society || area);
+    const normalizedHouseNo = toUpperTrim(houseNo);
+
     const patient = await Patient.create({
       patientId,
       familyId,
-      name: toUpperTrim(headName),
+      name: normalizedHeadName,
       age: toUpperTrim(age),
       dob: dob ? String(dob).trim() : '',
       ageRecordedAt: ageRecordedAt ? new Date(ageRecordedAt) : (age ? new Date() : null),
-      gender: gender || 'Male',
+      gender: gender ? String(gender).trim() : '',
       bloodGroup: toUpperTrim(bloodGroup),
       allergies: patientAllergies,
-      society: toUpperTrim(society),
-      area: toUpperTrim(area),
-      houseNo: toUpperTrim(houseNo),
+      society: normalizedSociety,
+      area: normalizedArea,
+      houseNo: normalizedHouseNo,
       phone: phone ? phone.trim() : '',
       relation: 'Self',
       isHead: true,
@@ -127,11 +141,11 @@ export const registerFamilyHead = async (req, res) => {
     // 2. Create the Family record linking to the Patient
     const family = await Family.create({
       familyId,
-      headName: toUpperTrim(headName),
+      headName: normalizedHeadName,
       headPatientId: patient._id,
-      society: toUpperTrim(society),
-      area: toUpperTrim(area),
-      houseNo: toUpperTrim(houseNo),
+      society: normalizedSociety,
+      area: normalizedArea,
+      houseNo: normalizedHouseNo,
       phone: phone ? phone.trim() : '',
       registrationDoneBy: registrationDoneBy || 'Self (Head of Family)',
       membersCount: 1,
@@ -224,11 +238,11 @@ export const getFamilies = async (req, res) => {
 
     const families = await Family.find(query)
       .sort({ createdAt: -1 })
-      .populate('headPatientId', 'age bloodGroup allergies');
+      .populate('headPatientId', 'age dob ageRecordedAt gender bloodGroup allergies houseNo area society');
 
     const familyIds = families.map((f) => f.familyId);
     const members = await Patient.find({ familyId: { $in: familyIds } })
-      .select('patientId familyId name fullName relation isHead allergies age gender phone')
+      .select('patientId familyId name fullName relation isHead allergies age dob ageRecordedAt gender phone houseNo area society')
       .sort({ isHead: -1, createdAt: 1 });
 
     const membersByFamId = {};
@@ -321,10 +335,26 @@ export const updateFamily = async (req, res) => {
     }
 
     if (headName && headName.trim()) {
-      family.headName = toUpperTrim(headName);
+      const normalizedHeadName = toUpperTrim(headName);
+      const duplicateHeadFamily = await Family.findOne({
+        headName: normalizedHeadName,
+        familyId: { $ne: familyId },
+      });
+      if (duplicateHeadFamily) {
+        return res.status(409).json({
+          success: false,
+          code: 'DUPLICATE_HEAD',
+          message: `Head "${normalizedHeadName}" is already registered (Family ID: FAM-${duplicateHeadFamily.familyId}).`,
+        });
+      }
+      family.headName = normalizedHeadName;
     }
-    if (society !== undefined) family.society = toUpperTrim(society);
     if (area !== undefined) family.area = toUpperTrim(area);
+    if (society !== undefined) {
+      family.society = toUpperTrim(society);
+    } else if (area !== undefined) {
+      family.society = toUpperTrim(area);
+    }
     if (houseNo !== undefined) family.houseNo = toUpperTrim(houseNo);
     if (phone !== undefined) family.phone = phone.trim();
     if (registrationDoneBy) family.registrationDoneBy = registrationDoneBy;
@@ -333,22 +363,31 @@ export const updateFamily = async (req, res) => {
 
     // Also update the linked Head Patient record
     const patientAllergies = toUpperArray(allergies);
+    const headPatientUpdate = {
+      name: family.headName,
+      age: age !== undefined ? toUpperTrim(age) : '',
+      gender: gender !== undefined ? String(gender).trim() : '',
+      bloodGroup: toUpperTrim(bloodGroup),
+      allergies: patientAllergies,
+      society: family.society,
+      area: family.area,
+      houseNo: family.houseNo,
+      phone: family.phone,
+      registrationDoneBy: family.registrationDoneBy,
+    };
+    if (dob !== undefined) {
+      headPatientUpdate.dob = dob ? String(dob).trim() : '';
+    }
+    if (ageRecordedAt !== undefined) {
+      headPatientUpdate.ageRecordedAt = ageRecordedAt ? new Date(ageRecordedAt) : null;
+    } else if (age !== undefined && String(age).trim()) {
+      headPatientUpdate.ageRecordedAt = new Date();
+    }
 
     const headPatient = await Patient.findOneAndUpdate(
       { familyId, isHead: true },
       {
-        $set: {
-          name: family.headName,
-          age: age ? toUpperTrim(age) : undefined,
-          gender: gender || 'Male',
-          bloodGroup: toUpperTrim(bloodGroup),
-          allergies: patientAllergies,
-          society: family.society,
-          area: family.area,
-          houseNo: family.houseNo,
-          phone: family.phone,
-          registrationDoneBy: family.registrationDoneBy,
-        },
+        $set: headPatientUpdate,
       },
       { new: true }
     );
