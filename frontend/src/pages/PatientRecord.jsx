@@ -4058,13 +4058,13 @@ export const PatientRecord = ({
                     overflow: 'hidden',
                   }}
                 >
-                  <table style={styles.photoTable}>
+                  <table style={{ ...styles.photoTable, tableLayout: 'fixed' }}>
                     <thead>
                       <tr style={{ ...styles.photoTableThTr, backgroundColor: '#EFF6FF', borderBottom: '1.5px solid #BFDBFE' }}>
-                        <th style={{ ...styles.photoTh, padding: '5px 8px', color: '#1E3A8A', fontSize: '11px', fontWeight: 800 }}>Medicine</th>
-                        <th style={{ ...styles.photoTh, width: '44px', textAlign: 'center', padding: '5px 4px', color: '#1E3A8A', fontSize: '11px', fontWeight: 800 }}>Qty</th>
-                        <th style={{ ...styles.photoTh, width: '68px', textAlign: 'center', padding: '5px 4px', color: '#1E3A8A', fontSize: '11px', fontWeight: 800 }}>M N E</th>
-                        <th style={{ ...styles.photoTh, width: '60px', textAlign: 'center', padding: '5px 4px', color: '#1E3A8A', fontSize: '11px', fontWeight: 800 }}>Actions</th>
+                        <th style={{ ...styles.photoTh, width: '44%', padding: '5px 4px 5px 8px', color: '#1E3A8A', fontSize: '11px', fontWeight: 800 }}>Medicine</th>
+                        <th style={{ ...styles.photoTh, width: '14%', textAlign: 'center', padding: '5px 3px', color: '#1E3A8A', fontSize: '11px', fontWeight: 800 }}>Qty</th>
+                        <th style={{ ...styles.photoTh, width: '24%', textAlign: 'center', padding: '5px 4px', color: '#1E3A8A', fontSize: '11px', fontWeight: 800 }}>M N E</th>
+                        <th style={{ ...styles.photoTh, width: '18%', textAlign: 'center', padding: '5px 4px', color: '#1E3A8A', fontSize: '11px', fontWeight: 800 }}>Actions</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -4093,7 +4093,7 @@ export const PatientRecord = ({
                                   borderBottom: '1px solid #E2E8F0',
                                 }}
                               >
-                                <td style={{ ...styles.photoTdBold, padding: '5px 8px', fontSize: '12px', fontWeight: 800, color: '#0F172A' }}>
+                                <td style={{ ...styles.photoTdBold, padding: '5px 4px 5px 8px', fontSize: '12px', fontWeight: 800, color: '#0F172A', wordBreak: 'break-word' }}>
                                   {tr.item}
                                 </td>
                                 <td style={{ ...styles.photoTd, textAlign: 'center', padding: '4px 3px' }}>
@@ -4418,14 +4418,14 @@ export const PatientRecord = ({
                     overflow: 'hidden',
                   }}
                 >
-                  <table style={styles.photoTable}>
+                  <table style={{ ...styles.photoTable, tableLayout: 'fixed' }}>
                     <thead>
                       <tr style={{ ...styles.photoTableThTr, backgroundColor: '#EFF6FF', borderBottom: '1.5px solid #BFDBFE' }}>
-                        <th style={{ ...styles.photoTh, padding: '5px 8px', color: '#1E3A8A', fontSize: '11px', fontWeight: 800 }}>Medicine</th>
-                        <th style={{ ...styles.photoTh, width: '44px', textAlign: 'center', padding: '5px 4px', color: '#1E3A8A', fontSize: '11px', fontWeight: 800 }}>Qty</th>
-                        <th style={{ ...styles.photoTh, width: '74px', textAlign: 'center', padding: '5px 4px', color: '#1E3A8A', fontSize: '11px', fontWeight: 800 }}>M-N-E-Nt</th>
-                        <th style={{ ...styles.photoTh, width: '96px', textAlign: 'center', padding: '5px 4px', color: '#1E3A8A', fontSize: '11px', fontWeight: 800 }}>Meal/Instruction</th>
-                        <th style={{ ...styles.photoTh, width: '60px', textAlign: 'center', padding: '5px 4px', color: '#1E3A8A', fontSize: '11px', fontWeight: 800 }}>Actions</th>
+                        <th style={{ ...styles.photoTh, width: '36%', padding: '5px 4px 5px 8px', color: '#1E3A8A', fontSize: '11px', fontWeight: 800 }}>Medicine</th>
+                        <th style={{ ...styles.photoTh, width: '11%', textAlign: 'center', padding: '5px 2px', color: '#1E3A8A', fontSize: '11px', fontWeight: 800 }}>Qty</th>
+                        <th style={{ ...styles.photoTh, width: '18%', textAlign: 'center', padding: '5px 3px', color: '#1E3A8A', fontSize: '11px', fontWeight: 800 }}>M-N-E-Nt</th>
+                        <th style={{ ...styles.photoTh, width: '21%', textAlign: 'center', padding: '5px 3px', color: '#1E3A8A', fontSize: '11px', fontWeight: 800 }}>Meal/Instruction</th>
+                        <th style={{ ...styles.photoTh, width: '14%', textAlign: 'center', padding: '5px 3px', color: '#1E3A8A', fontSize: '11px', fontWeight: 800 }}>Actions</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -4470,7 +4470,7 @@ export const PatientRecord = ({
                                   borderBottom: '1px solid #E2E8F0',
                                 }}
                               >
-                                <td style={{ ...styles.photoTdBold, padding: '5px 8px', fontSize: '12px', fontWeight: 800, color: '#0F172A' }}>
+                                <td style={{ ...styles.photoTdBold, padding: '5px 4px 5px 8px', fontSize: '12px', fontWeight: 800, color: '#0F172A', wordBreak: 'break-word' }}>
                                   {rx.medicine}
                                 </td>
                                 <td style={{ ...styles.photoTd, textAlign: 'center', padding: '4px 3px' }}>
