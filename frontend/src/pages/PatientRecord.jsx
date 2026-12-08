@@ -3753,13 +3753,20 @@ export const PatientRecord = ({
                 </div>
 
                 {/* Table of Added Investigations */}
-                <div style={styles.photoTableWrap}>
+                <div
+                  style={{
+                    ...styles.photoTableWrap,
+                    border: '1px solid #CBD5E1',
+                    borderRadius: '8px',
+                    overflow: 'hidden',
+                  }}
+                >
                   <table style={styles.photoTable}>
                     <thead>
-                      <tr style={styles.photoTableThTr}>
-                        <th style={styles.photoTh}>Report Type</th>
-                        <th style={styles.photoTh}>Lab Name</th>
-                        <th style={{ ...styles.photoTh, width: '32px', textAlign: 'center' }}>X</th>
+                      <tr style={{ ...styles.photoTableThTr, backgroundColor: '#F0FDFA', borderBottom: '1.5px solid #99F6E4' }}>
+                        <th style={{ ...styles.photoTh, padding: '5px 8px', color: '#0F766E', fontSize: '11px', fontWeight: 800 }}>Report Type</th>
+                        <th style={{ ...styles.photoTh, width: '130px', padding: '5px 6px', color: '#0F766E', fontSize: '11px', fontWeight: 800 }}>Lab Name</th>
+                        <th style={{ ...styles.photoTh, width: '38px', textAlign: 'center', padding: '5px 4px', color: '#0F766E', fontSize: '11px', fontWeight: 800 }}>X</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -3770,18 +3777,54 @@ export const PatientRecord = ({
                           </td>
                         </tr>
                       ) : (
-                        (visitForm.investigationList || []).map((inv) => (
-                          <tr key={inv.id} style={styles.photoTableTr}>
-                            <td style={styles.photoTdBold}>{inv.reportType}</td>
-                            <td style={styles.photoTd}>{inv.labName || '-'}</td>
-                            <td style={{ ...styles.photoTd, textAlign: 'center' }}>
+                        (visitForm.investigationList || []).map((inv, idx) => (
+                          <tr
+                            key={inv.id}
+                            style={{
+                              ...styles.photoTableTr,
+                              backgroundColor: idx % 2 === 1 ? '#F8FAFC' : '#FFFFFF',
+                              borderBottom: '1px solid #E2E8F0',
+                            }}
+                          >
+                            <td style={{ ...styles.photoTdBold, padding: '5px 8px', fontSize: '12px', fontWeight: 800, color: '#0F172A' }}>
+                              {inv.reportType}
+                            </td>
+                            <td style={{ ...styles.photoTd, padding: '4px 6px' }}>
+                              {inv.labName ? (
+                                <span
+                                  style={{
+                                    display: 'inline-block',
+                                    backgroundColor: '#F1F5F9',
+                                    border: '1px solid #CBD5E1',
+                                    borderRadius: '4px',
+                                    padding: '1px 6px',
+                                    fontSize: '11px',
+                                    fontWeight: 700,
+                                    color: '#1E293B',
+                                  }}
+                                >
+                                  {inv.labName}
+                                </span>
+                              ) : (
+                                <span style={{ fontWeight: 700, color: '#64748B' }}>-</span>
+                              )}
+                            </td>
+                            <td style={{ ...styles.photoTd, textAlign: 'center', padding: '4px' }}>
                               <button
                                 type="button"
                                 tabIndex={-1}
                                 onClick={() => handleRemoveInvestigation(inv.id)}
-                                style={styles.photoRowDeleteBtn}
+                                style={{
+                                  ...styles.photoRowDeleteBtn,
+                                  width: '22px',
+                                  height: '22px',
+                                  borderRadius: '5px',
+                                  backgroundColor: '#FEF2F2',
+                                  border: '1px solid #FECACA',
+                                }}
+                                title="Remove investigation"
                               >
-                                <X size={12} color="#DC2626" />
+                                <X size={11} color="#DC2626" />
                               </button>
                             </td>
                           </tr>
@@ -3889,7 +3932,7 @@ export const PatientRecord = ({
                       inputStyle={styles.photoInput}
                     />
                   </div>
-                  <div style={{ width: '48px', flexShrink: 0 }}>
+                  <div style={{ width: '44px', flexShrink: 0 }}>
                     <input
                       ref={clinicMedQtyRef}
                       type="text"
@@ -3904,11 +3947,11 @@ export const PatientRecord = ({
                         }
                       }}
                       placeholder="QTY"
-                      style={{ ...styles.photoInput, textAlign: 'center' }}
+                      style={{ ...styles.photoInput, textAlign: 'center', fontSize: '12px', fontWeight: 700, padding: '0 2px' }}
                     />
                   </div>
                   {/* M, N, E dosage inputs */}
-                  <div style={{ width: '30px', flexShrink: 0 }}>
+                  <div style={{ width: '28px', flexShrink: 0 }}>
                     <input
                       ref={clinicMedMorningRef}
                       type="text"
@@ -3922,11 +3965,11 @@ export const PatientRecord = ({
                         }
                       }}
                       placeholder="M"
-                      style={{ ...styles.photoInput, textAlign: 'center' }}
+                      style={{ ...styles.photoInput, textAlign: 'center', fontSize: '12px', fontWeight: 700, padding: '2px 0' }}
                       title="Morning"
                     />
                   </div>
-                  <div style={{ width: '30px', flexShrink: 0 }}>
+                  <div style={{ width: '28px', flexShrink: 0 }}>
                     <input
                       ref={clinicMedNoonRef}
                       type="text"
@@ -3940,11 +3983,11 @@ export const PatientRecord = ({
                         }
                       }}
                       placeholder="N"
-                      style={{ ...styles.photoInput, textAlign: 'center' }}
+                      style={{ ...styles.photoInput, textAlign: 'center', fontSize: '12px', fontWeight: 700, padding: '2px 0' }}
                       title="Noon"
                     />
                   </div>
-                  <div style={{ width: '30px', flexShrink: 0 }}>
+                  <div style={{ width: '28px', flexShrink: 0 }}>
                     <input
                       ref={clinicMedEveningRef}
                       type="text"
@@ -3962,7 +4005,7 @@ export const PatientRecord = ({
                         }
                       }}
                       placeholder="E"
-                      style={{ ...styles.photoInput, textAlign: 'center' }}
+                      style={{ ...styles.photoInput, textAlign: 'center', fontSize: '12px', fontWeight: 700, padding: '2px 0' }}
                       title="Evening"
                     />
                   </div>
@@ -4007,14 +4050,21 @@ export const PatientRecord = ({
                 </div>
 
                 {/* Clinic Medicines Table (Expands to fill available space) */}
-                <div style={styles.photoTableWrapFlex}>
+                <div
+                  style={{
+                    ...styles.photoTableWrapFlex,
+                    border: '1px solid #CBD5E1',
+                    borderRadius: '8px',
+                    overflow: 'hidden',
+                  }}
+                >
                   <table style={styles.photoTable}>
                     <thead>
-                      <tr style={styles.photoTableThTr}>
-                        <th style={styles.photoTh}>Medicine</th>
-                        <th style={{ ...styles.photoTh, width: '45px', textAlign: 'center' }}>Qty</th>
-                        <th style={{ ...styles.photoTh, width: '70px', textAlign: 'center' }}>M N E</th>
-                        <th style={{ ...styles.photoTh, width: '62px', textAlign: 'center' }}>Actions</th>
+                      <tr style={{ ...styles.photoTableThTr, backgroundColor: '#EFF6FF', borderBottom: '1.5px solid #BFDBFE' }}>
+                        <th style={{ ...styles.photoTh, padding: '5px 8px', color: '#1E3A8A', fontSize: '11px', fontWeight: 800 }}>Medicine</th>
+                        <th style={{ ...styles.photoTh, width: '44px', textAlign: 'center', padding: '5px 4px', color: '#1E3A8A', fontSize: '11px', fontWeight: 800 }}>Qty</th>
+                        <th style={{ ...styles.photoTh, width: '68px', textAlign: 'center', padding: '5px 4px', color: '#1E3A8A', fontSize: '11px', fontWeight: 800 }}>M N E</th>
+                        <th style={{ ...styles.photoTh, width: '60px', textAlign: 'center', padding: '5px 4px', color: '#1E3A8A', fontSize: '11px', fontWeight: 800 }}>Actions</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -4029,25 +4079,77 @@ export const PatientRecord = ({
                           .filter((tr) => tr && tr.item && tr.item.trim())
                           .map((tr, idx) => {
                             const isEditingRow = editingTreatmentId !== null && (tr.id || idx) === editingTreatmentId;
+                            const hasDose =
+                              (tr.morning && tr.morning !== '0') ||
+                              (tr.noon && tr.noon !== '0') ||
+                              (tr.evening && tr.evening !== '0');
+                            const doseText = hasDose ? `${tr.morning || '0'}-${tr.noon || '0'}-${tr.evening || '0'}` : '-';
                             return (
-                              <tr key={tr.id || idx} style={{ ...styles.photoTableTr, backgroundColor: isEditingRow ? '#FEF3C7' : undefined }}>
-                                <td style={styles.photoTdBold}>{tr.item}</td>
-                                <td style={{ ...styles.photoTd, textAlign: 'center' }}>{tr.qty || '-'}</td>
-                                <td style={{ ...styles.photoTd, textAlign: 'center' }}>
-                                  {tr.morning || tr.noon || tr.evening
-                                    ? `${tr.morning || '0'}-${tr.noon || '0'}-${tr.evening || '0'}`
-                                    : '-'}
+                              <tr
+                                key={tr.id || idx}
+                                style={{
+                                  ...styles.photoTableTr,
+                                  backgroundColor: isEditingRow ? '#FEF3C7' : idx % 2 === 1 ? '#F8FAFC' : '#FFFFFF',
+                                  borderBottom: '1px solid #E2E8F0',
+                                }}
+                              >
+                                <td style={{ ...styles.photoTdBold, padding: '5px 8px', fontSize: '12px', fontWeight: 800, color: '#0F172A' }}>
+                                  {tr.item}
                                 </td>
-                                <td style={{ ...styles.photoTd, textAlign: 'center' }}>
+                                <td style={{ ...styles.photoTd, textAlign: 'center', padding: '4px 3px' }}>
+                                  <span
+                                    style={{
+                                      display: 'inline-block',
+                                      backgroundColor: '#F1F5F9',
+                                      border: '1px solid #CBD5E1',
+                                      borderRadius: '4px',
+                                      padding: '1px 6px',
+                                      fontSize: '11.5px',
+                                      fontWeight: 800,
+                                      color: '#0F172A',
+                                    }}
+                                  >
+                                    {tr.qty || '-'}
+                                  </span>
+                                </td>
+                                <td style={{ ...styles.photoTd, textAlign: 'center', padding: '4px 3px' }}>
+                                  {doseText !== '-' ? (
+                                    <span
+                                      style={{
+                                        display: 'inline-block',
+                                        backgroundColor: '#EFF6FF',
+                                        border: '1px solid #BFDBFE',
+                                        borderRadius: '4px',
+                                        padding: '1px 6px',
+                                        fontSize: '11.5px',
+                                        fontWeight: 800,
+                                        color: '#1D4ED8',
+                                        whiteSpace: 'nowrap',
+                                      }}
+                                    >
+                                      {doseText}
+                                    </span>
+                                  ) : (
+                                    <span style={{ fontWeight: 700, color: '#64748B' }}>-</span>
+                                  )}
+                                </td>
+                                <td style={{ ...styles.photoTd, textAlign: 'center', padding: '4px 4px' }}>
                                   <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
                                     <button
                                       type="button"
                                       tabIndex={-1}
                                       onClick={() => handleEditClinicMedicine(tr, idx)}
-                                      style={styles.photoRowDeleteBtn}
+                                      style={{
+                                        ...styles.photoRowDeleteBtn,
+                                        width: '22px',
+                                        height: '22px',
+                                        borderRadius: '5px',
+                                        backgroundColor: '#FFFBEB',
+                                        border: '1px solid #FDE68A',
+                                      }}
                                       title="Edit / Update medicine"
                                     >
-                                      <Edit3 size={12} color="#D97706" />
+                                      <Edit3 size={11} color="#D97706" />
                                     </button>
                                     <button
                                       type="button"
@@ -4059,10 +4161,17 @@ export const PatientRecord = ({
                                         }
                                         handleRemoveTreatment(tr.id, idx);
                                       }}
-                                      style={styles.photoRowDeleteBtn}
+                                      style={{
+                                        ...styles.photoRowDeleteBtn,
+                                        width: '22px',
+                                        height: '22px',
+                                        borderRadius: '5px',
+                                        backgroundColor: '#FEF2F2',
+                                        border: '1px solid #FECACA',
+                                      }}
                                       title="Delete medicine"
                                     >
-                                      <Trash2 size={12} color="#DC2626" />
+                                      <Trash2 size={11} color="#DC2626" />
                                     </button>
                                   </div>
                                 </td>
