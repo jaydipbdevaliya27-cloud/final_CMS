@@ -5639,12 +5639,28 @@ export const PatientRecord = ({
 
         {/* MODAL 2: DELETE PATIENT CONFIRMATION */}
         {showDeleteModal && (
-          <div style={styles.modalOverlay}>
-            <div style={{ ...styles.modalCard, maxWidth: '420px' }}>
-              <div style={styles.modalHeader}>
+          <div style={styles.modalOverlay} onClick={() => !deletingPatient && setShowDeleteModal(false)}>
+            <div
+              style={{
+                ...styles.modalCard,
+                maxWidth: '450px',
+                borderRadius: '12px',
+                border: '1px solid #FECACA',
+                boxShadow: '0 20px 35px -10px rgba(15, 23, 42, 0.25)',
+              }}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div
+                style={{
+                  ...styles.modalHeader,
+                  padding: '13px 18px',
+                  backgroundColor: '#FEF2F2',
+                  borderBottom: '1px solid #FECACA',
+                }}
+              >
                 <div style={styles.modalHeaderTitle}>
-                  <AlertCircle size={18} color="var(--danger)" />
-                  <h3 style={{ color: 'var(--danger)', fontSize: '15px' }}>
+                  <AlertCircle size={18} color="#DC2626" />
+                  <h3 style={{ margin: 0, color: '#991B1B', fontSize: '15px', fontWeight: 800 }}>
                     Confirm Patient Deletion
                   </h3>
                 </div>
@@ -5657,22 +5673,37 @@ export const PatientRecord = ({
                 </button>
               </div>
 
-              <div style={styles.modalBodyText}>
-                <p>
-                  Delete patient <strong>{currentPatient?.name}</strong> (
-                  {currentPatient?.patientId})?
+              <div style={{ padding: '18px 20px', fontSize: '13.5px', color: '#0F172A', lineHeight: 1.5 }}>
+                <p style={{ margin: 0, fontWeight: 600 }}>
+                  Delete patient <strong style={{ fontWeight: 800 }}>{currentPatient?.name}</strong>{' '}
+                  <span style={{ color: '#475569' }}>({currentPatient?.patientId})</span>?
                 </p>
-                <p style={{ marginTop: '6px', fontSize: '11px', color: 'var(--text-muted)' }}>
-                  This removes patient profile and associated visits. Family dues will
-                  recalculate automatically.
+                <p style={{ margin: '8px 0 0 0', fontSize: '12px', color: '#64748B', fontWeight: 500 }}>
+                  This removes the patient profile and all associated visits. Family dues will recalculate automatically.
                 </p>
               </div>
 
-              <div style={styles.modalFooter}>
+              <div
+                style={{
+                  ...styles.modalFooter,
+                  marginTop: 0,
+                  padding: '12px 20px',
+                  backgroundColor: '#F8FAFC',
+                  borderTop: '1px solid #E2E8F0',
+                  gap: '10px',
+                }}
+              >
                 <button
                   type="button"
                   onClick={() => setShowDeleteModal(false)}
-                  style={styles.modalCancelBtn}
+                  style={{
+                    ...styles.modalCancelBtn,
+                    height: '34px',
+                    padding: '0 16px',
+                    fontSize: '12.5px',
+                    fontWeight: 700,
+                    borderRadius: '6px',
+                  }}
                 >
                   Cancel
                 </button>
@@ -5680,7 +5711,15 @@ export const PatientRecord = ({
                   type="button"
                   onClick={handleDeletePatient}
                   disabled={deletingPatient}
-                  style={styles.dangerConfirmBtn}
+                  style={{
+                    ...styles.dangerConfirmBtn,
+                    height: '34px',
+                    padding: '0 18px',
+                    fontSize: '12.5px',
+                    fontWeight: 700,
+                    borderRadius: '6px',
+                    backgroundColor: '#DC2626',
+                  }}
                 >
                   {deletingPatient ? 'Deleting...' : 'Confirm Delete'}
                 </button>
