@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { familyAPI, patientAPI } from '../services/api';
 import { MasterDataInput } from '../components/common/MasterDataInput';
 import { useDebounce } from '../hooks/useDebounce';
+import { calculateContinuousAge } from '../utils/ageUtils';
 import {
   UserPlus,
   Users,
@@ -53,18 +54,17 @@ export const AddMember = ({ initialFamilyId, onProceedToCaseEntry, onNavigateToF
   // Member Form State
   const [formData, setFormData] = useState({
     name: '',
-    relation: '',
     age: '',
-    gender: 'Male',
+    dob: '',
+    gender: '',
     bloodGroup: '',
     allergy: '',
+    houseNo: '',
     society: '',
     area: '',
     phone: '',
   });
 
-  const [relationSuggestions, setRelationSuggestions] = useState(COMMON_RELATIONS);
-  const [showRelationDropdown, setShowRelationDropdown] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
@@ -112,7 +112,7 @@ export const AddMember = ({ initialFamilyId, onProceedToCaseEntry, onNavigateToF
     }
   }, [initialFamilyId]);
 
-  // When a family head is selected, pre-fill common reusable fields (Society, Area, Phone)
+  // When a family head is selected, pre-fill common reusable fields (House No, Society, Area, Phone)
   const selectFamily = (fam) => {
     setSelectedFamily(fam);
     setFamilySearch('');
@@ -121,8 +121,9 @@ export const AddMember = ({ initialFamilyId, onProceedToCaseEntry, onNavigateToF
 
     setFormData((prev) => ({
       ...prev,
-      society: fam.society || '',
-      area: fam.area || '',
+      houseNo: fam.houseNo || fam.headPatientId?.houseNo || '',
+      society: fam.society || fam.area || '',
+      area: fam.area || fam.society || '',
       phone: fam.phone || '',
     }));
   };
@@ -134,34 +135,17 @@ export const AddMember = ({ initialFamilyId, onProceedToCaseEntry, onNavigateToF
     }));
   };
 
-  const handleRelationChange = (val) => {
-    handleInputChange('relation', val);
-    if (val.trim()) {
-      const filtered = COMMON_RELATIONS.filter((r) =>
-        r.toLowerCase().includes(val.toLowerCase())
-      );
-      setRelationSuggestions(filtered.length > 0 ? filtered : COMMON_RELATIONS);
-    } else {
-      setRelationSuggestions(COMMON_RELATIONS);
-    }
-    setShowRelationDropdown(true);
-  };
-
-  const handleRelationSelect = (rel) => {
-    handleInputChange('relation', rel);
-    setShowRelationDropdown(false);
-  };
-
   const handleResetForm = () => {
     setFormData({
       name: '',
-      relation: '',
       age: '',
-      gender: 'Male',
+      dob: '',
+      gender: '',
       bloodGroup: '',
       allergy: '',
-      society: selectedFamily?.society || '',
-      area: selectedFamily?.area || '',
+      houseNo: selectedFamily?.houseNo || selectedFamily?.headPatientId?.houseNo || '',
+      society: selectedFamily?.society || selectedFamily?.area || '',
+      area: selectedFamily?.area || selectedFamily?.society || '',
       phone: selectedFamily?.phone || '',
     });
     setErrorMessage('');
@@ -183,11 +167,6 @@ export const AddMember = ({ initialFamilyId, onProceedToCaseEntry, onNavigateToF
       return;
     }
 
-    if (!formData.relation.trim()) {
-      setErrorMessage('Please specify Relation to Family Head.');
-      return;
-    }
-
     try {
       setIsSubmitting(true);
       const allergiesList = formData.allergy
@@ -198,12 +177,15 @@ export const AddMember = ({ initialFamilyId, onProceedToCaseEntry, onNavigateToF
       const payload = {
         familyId: selectedFamily.familyId,
         name: formData.name.trim(),
-        relation: formData.relation.trim(),
+        relation: 'Member',
         age: formData.age.trim(),
-        gender: formData.gender || 'Male',
+        dob: formData.dob || '',
+        ageRecordedAt: formData.age ? new Date().toISOString() : undefined,
+        gender: formData.gender || '',
         bloodGroup: formData.bloodGroup === '-- Select --' ? '' : formData.bloodGroup,
         allergies: allergiesList,
-        society: formData.society.trim(),
+        houseNo: formData.houseNo.trim(),
+        society: formData.area.trim() || formData.society.trim(),
         area: formData.area.trim(),
         phone: formData.phone.trim(),
       };
@@ -454,73 +436,28 @@ export const AddMember = ({ initialFamilyId, onProceedToCaseEntry, onNavigateToF
             </div>
           )}
 
-          {/* Registration Form (Matching Reference Image media_1793636589247_117aec1f.png) */}
+          {/* Registration Form */}
           <form onSubmit={handleSubmit} style={styles.form}>
-            {/* ROW 1: MEMBER FULL NAME * & RELATION TO HEAD (ENTER TO MATCH) * */}
-            <div className="cms-grid-responsive" style={styles.grid2}>
-              <div style={styles.inputGroup}>
-                <label style={styles.label}>
-                  MEMBER FULL NAME <span style={styles.requiredMark}>*</span>
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={formData.name}
-                  onChange={(e) => handleInputChange('name', e.target.value)}
-                  style={styles.inputHighlight}
-                  autoFocus
-                />
-              </div>
-
-              {/* RELATION TO HEAD */}
-              <div style={{ ...styles.inputGroup, position: 'relative' }}>
-                <label style={styles.label}>
-                  RELATION TO HEAD <span style={styles.requiredMark}>*</span>
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={formData.relation}
-                  onChange={(e) => handleRelationChange(e.target.value)}
-                  onFocus={() => setShowRelationDropdown(true)}
-                  style={styles.input}
-                />
-
-                {/* Quick Select Relation Dropdown */}
-                {showRelationDropdown && (
-                  <div style={styles.relationDropdown}>
-                    <div style={styles.relationDropdownHeader}>
-                      Quick Select Relation:
-                    </div>
-                    <div style={styles.relationChips}>
-                      {relationSuggestions.map((rel) => (
-                        <button
-                          key={rel}
-                          type="button"
-                          onClick={() => handleRelationSelect(rel)}
-                          style={{
-                            ...styles.relationChip,
-                            backgroundColor:
-                              formData.relation.toLowerCase() === rel.toLowerCase()
-                                ? 'var(--primary)'
-                                : 'var(--surface-alt)',
-                            color:
-                              formData.relation.toLowerCase() === rel.toLowerCase()
-                                ? '#FFFFFF'
-                                : 'var(--text)',
-                          }}
-                        >
-                          {rel}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </div>
+            {/* ROW 1: MEMBER FULL NAME * */}
+            <div style={styles.inputGroup}>
+              <label style={styles.label}>
+                MEMBER FULL NAME <span style={styles.requiredMark}>*</span>
+              </label>
+              <input
+                type="text"
+                required
+                value={formData.name}
+                onChange={(e) => handleInputChange('name', e.target.value)}
+                style={styles.inputHighlight}
+                autoFocus
+              />
             </div>
 
-            {/* ROW 2: AGE, GENDER, BLOOD GROUP */}
-            <div className="cms-grid-responsive" style={styles.grid3}>
+            {/* ROW 2: AGE, DOB, GENDER, BLOOD GROUP */}
+            <div
+              className="cms-grid-responsive"
+              style={{ ...styles.grid3, gridTemplateColumns: '0.75fr 1.1fr 1fr 1fr' }}
+            >
               <div style={styles.inputGroup}>
                 <label style={styles.label}>AGE</label>
                 <input
@@ -532,12 +469,36 @@ export const AddMember = ({ initialFamilyId, onProceedToCaseEntry, onNavigateToF
               </div>
 
               <div style={styles.inputGroup}>
+                <label style={styles.label}>DOB</label>
+                <input
+                  type="date"
+                  value={formData.dob}
+                  onChange={(e) => {
+                    const dobVal = e.target.value;
+                    let nextAge = formData.age;
+                    if (dobVal) {
+                      const calc = calculateContinuousAge('', null, dobVal);
+                      const yMatch = calc.match(/^(\d+)Y/i);
+                      if (yMatch && Number(yMatch[1]) > 0) {
+                        nextAge = yMatch[1];
+                      } else if (calc) {
+                        nextAge = calc.split(' ')[0];
+                      }
+                    }
+                    setFormData((prev) => ({ ...prev, dob: dobVal, age: nextAge }));
+                  }}
+                  style={styles.input}
+                />
+              </div>
+
+              <div style={styles.inputGroup}>
                 <label style={styles.label}>GENDER</label>
                 <select
                   value={formData.gender}
                   onChange={(e) => handleInputChange('gender', e.target.value)}
                   style={styles.select}
                 >
+                  <option value="">-- Select --</option>
                   {GENDER_OPTIONS.map((g) => (
                     <option key={g} value={g}>
                       {g}
@@ -576,12 +537,23 @@ export const AddMember = ({ initialFamilyId, onProceedToCaseEntry, onNavigateToF
               />
             </div>
 
-            {/* ROW 3: AREA / LOCATION (AUTO-FILLED, EDITABLE) */}
-            <div style={styles.grid1}>
+            {/* ROW 3: HOUSE NO., AREA / LOCATION, MOBILE NUMBER */}
+            <div
+              className="cms-grid-responsive"
+              style={{ ...styles.grid3, gridTemplateColumns: '0.75fr 1.25fr 1fr' }}
+            >
               <div style={styles.inputGroup}>
-                <label style={styles.label}>
-                  AREA / LOCATION
-                </label>
+                <label style={styles.label}>HOUSE NO.</label>
+                <input
+                  type="text"
+                  value={formData.houseNo}
+                  onChange={(e) => handleInputChange('houseNo', e.target.value)}
+                  style={styles.input}
+                />
+              </div>
+
+              <div style={styles.inputGroup}>
+                <label style={styles.label}>AREA / LOCATION</label>
                 <MasterDataInput
                   type="area"
                   value={formData.area}
@@ -589,19 +561,14 @@ export const AddMember = ({ initialFamilyId, onProceedToCaseEntry, onNavigateToF
                   inputStyle={styles.input}
                 />
               </div>
-            </div>
 
-            {/* ROW 4: CONTACT PHONE (OPTIONAL) */}
-            <div style={styles.grid1}>
               <div style={styles.inputGroup}>
-                <label style={styles.label}>
-                  CONTACT PHONE
-                </label>
+                <label style={styles.label}>MOBILE NUMBER</label>
                 <input
                   type="tel"
                   value={formData.phone}
                   onChange={(e) => handleInputChange('phone', e.target.value)}
-                  style={{ ...styles.input, maxWidth: '320px' }}
+                  style={styles.input}
                 />
               </div>
             </div>
