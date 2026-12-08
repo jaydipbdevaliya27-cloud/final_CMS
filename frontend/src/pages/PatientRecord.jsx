@@ -579,6 +579,7 @@ export const PatientRecord = ({
   };
 
   const [visitForm, setVisitForm] = useState(initialVisitForm);
+  const [receivedManuallyEdited, setReceivedManuallyEdited] = useState(false);
   const [isSavingVisit, setIsSavingVisit] = useState(false);
 
   // Preload master data in memory on component mount for zero-latency shortcut auto-resolve
@@ -1388,6 +1389,7 @@ export const PatientRecord = ({
     editingVisitIdRef.current = null;
     setEditingVisit(null);
     editingVisitRef.current = null;
+    setReceivedManuallyEdited(false);
     setAttachedReport(null);
     attachedReportRef.current = null;
     const cleanForm = {
@@ -1949,6 +1951,7 @@ export const PatientRecord = ({
     editingVisitIdRef.current = null;
     setEditingVisit(null);
     editingVisitRef.current = null;
+    setReceivedManuallyEdited(false);
     setAttachedReport(null);
     attachedReportRef.current = null;
 
@@ -2060,6 +2063,7 @@ export const PatientRecord = ({
     };
     setVisitForm(formVals);
     visitFormRef.current = formVals;
+    setReceivedManuallyEdited(String(visit.received ?? '') !== String(visit.charge ?? ''));
     setAttachedReport(visit.labReport || null);
     attachedReportRef.current = visit.labReport || null;
     if (!visit.labReport && visit.labReportId) {
@@ -2187,6 +2191,7 @@ export const PatientRecord = ({
         sosInstruction: '',
       });
       setShowInlineHistory(false);
+      setReceivedManuallyEdited(false);
       setVisitForm(initialVisitForm);
       visitFormRef.current = initialVisitForm;
       setEditingVisitId(null);
@@ -4580,19 +4585,29 @@ export const PatientRecord = ({
             </div>
 
             <div style={styles.photoCardBody}>
-              {/* Charge Field Row: Only Charged Amount and Received Amount */}
-              <div style={styles.photoRow2Col}>
+              {/* Charge Field Row: Charged Amount, Received Amount, and Patient Due */}
+              <div style={styles.photoRow3Col}>
                 <div style={styles.photoFieldGroup}>
                   <label style={styles.photoLabel}>Charged Amount (₹):</label>
                   <input
                     ref={chargeInputRef}
                     type="number"
                     min="0"
-                    value={currentPatient ? visitForm.charge : '0'}
-                    onChange={(e) => updateFormField('charge', e.target.value)}
+                    value={currentPatient ? visitForm.charge : ''}
+                    onChange={(e) => {
+                      const nextCharge = e.target.value;
+                      setVisitForm((prev) => {
+                        const updated = {
+                          ...prev,
+                          charge: nextCharge,
+                          ...(receivedManuallyEdited ? {} : { received: nextCharge }),
+                        };
+                        visitFormRef.current = updated;
+                        return updated;
+                      });
+                    }}
                     style={styles.photoInput}
                     disabled={!currentPatient}
-                    placeholder="0"
                   />
                 </div>
 
@@ -4601,11 +4616,28 @@ export const PatientRecord = ({
                   <input
                     type="number"
                     min="0"
-                    value={currentPatient ? visitForm.received : '0'}
-                    onChange={(e) => updateFormField('received', e.target.value)}
+                    value={currentPatient ? visitForm.received : ''}
+                    onChange={(e) => {
+                      setReceivedManuallyEdited(true);
+                      updateFormField('received', e.target.value);
+                    }}
                     style={styles.photoInput}
                     disabled={!currentPatient}
-                    placeholder="0"
+                  />
+                </div>
+
+                <div style={styles.photoFieldGroup}>
+                  <label style={styles.photoLabel}>Patient Due (₹):</label>
+                  <input
+                    type="text"
+                    readOnly
+                    value={currentPatient ? String(finalPatientDue) : ''}
+                    style={{
+                      ...styles.photoInput,
+                      backgroundColor: finalPatientDue > 0 ? '#FEF2F2' : '#F8FAFC',
+                      color: finalPatientDue > 0 ? '#DC2626' : '#0F172A',
+                      borderColor: finalPatientDue > 0 ? '#FCA5A5' : '#64748B',
+                    }}
                   />
                 </div>
               </div>
