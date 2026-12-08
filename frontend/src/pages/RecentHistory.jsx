@@ -2,7 +2,14 @@ import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { visitAPI, patientAPI } from '../services/api';
 import { useDebounce } from '../hooks/useDebounce';
-import { extractLabAlerts } from '../utils/labReportConfig';
+import {
+  ALL_LAB_TESTS,
+  LAB_FINDING_BOXES,
+  evaluateLabValue,
+  extractFlatLabValues,
+  extractFlatLabFindings,
+  isLabStatusAbnormal,
+} from '../utils/labReportConfig';
 import { PRINT_LANGUAGES, PRINT_TRANSLATIONS } from '../utils/printTranslations';
 import {
   Search,
@@ -535,15 +542,44 @@ export const RecentHistory = ({
     };
   };
 
-  // Helper: Generate Alert Badges (Strictly Lab Investigations & Attached Lab Reports - No Emojis)
+  // Helper: Generate Lab Report Column Badges in exact order: BP, SUGAR, OTHER, LAB, LAB ENTRY FIELDS
   const getLabAlerts = (visit) => {
     const alerts = [];
 
-    // Lab Investigations & Radiology (e.g. 'CBC', 'WIDAL', 'URINE RM', 'X-RAY', 'USG')
+    // 1. BP
+    if (visit.bp && String(visit.bp).trim()) {
+      alerts.push({
+        type: 'vital',
+        text: `BP: ${String(visit.bp).trim()}`,
+        variant: 'green',
+      });
+    }
+
+    // 2. SUGAR
+    if (visit.sugar && String(visit.sugar).trim()) {
+      alerts.push({
+        type: 'vital',
+        text: `SUGAR: ${String(visit.sugar).trim()}`,
+        variant: 'green',
+      });
+    }
+
+    // 3. OTHER
+    if (visit.other && String(visit.other).trim()) {
+      alerts.push({
+        type: 'vital',
+        text: `OTHER: ${String(visit.other).trim()}`,
+        variant: 'green',
+      });
+    }
+
+    // 4. LAB (Investigations & Radiology from Patient Record)
+    const seenLabItems = new Set();
     if (visit.investigation && visit.investigation.trim()) {
       const items = visit.investigation.split(',').map((i) => i.trim()).filter(Boolean);
       items.forEach((item) => {
         const upper = item.toUpperCase();
+        seenLabItems.add(upper);
         const hasStar = upper.includes('*');
         if (hasStar) {
           alerts.push({
@@ -575,66 +611,76 @@ export const RecentHistory = ({
       });
     }
 
-    // Attached Lab Report - Comprehensive out-of-range & '*' danger parameter highlighting
-    const rep = visit.labReport;
-    if (rep && typeof rep === 'object') {
-      alerts.push(...extractLabAlerts(rep));
-
-      // Special Findings (e.g. Urine, USG, X-RAY, CT/MRI, OTHERS)
-      if (rep.findings && typeof rep.findings === 'object') {
-        Object.entries(rep.findings).forEach(([k, notes]) => {
-          const nStr = String(notes || '').trim();
-          if (!nStr) return;
-          const lower = nStr.toLowerCase();
-          if (
-            nStr.includes('*') ||
-            lower.includes('pos') ||
-            lower.includes('abnorm') ||
-            lower.includes('stone') ||
-            lower.includes('infect')
-          ) {
-            alerts.push({ type: 'lab', text: `${k.toUpperCase()}: ${nStr.slice(0, 28)}`, variant: 'red' });
-          }
-        });
-      }
-
-      // Legacy Special Findings (e.g. Widal, Dengue, Urine, USG, Radiology)
-      if (Array.isArray(rep.specialFindings)) {
-        rep.specialFindings.forEach((sf) => {
-          if (sf && sf.notes && String(sf.notes).trim() !== '') {
-            const nStr = String(sf.notes).trim();
-            const lower = nStr.toLowerCase();
-            const isNormal = ['normal', 'negative', 'non-reactive', 'nil', 'not seen', 'absent', 'clear', 'wnl', 'nad'].includes(lower);
-            const isAbnormal =
-              nStr.includes('*') ||
-              lower.includes('pos') ||
-              lower.includes('react') ||
-              lower.includes('abnormal') ||
-              lower.includes('high') ||
-              lower.includes('low') ||
-              lower.includes('present') ||
-              lower.includes('+');
-
-            if (isAbnormal || (!isNormal && nStr.length > 0)) {
-              alerts.push({ type: 'lab', text: `${sf.title || 'Finding'}: ${nStr}`, variant: 'red' });
-            }
-          }
-        });
-      }
-    }
-
-    // Custom investigationList entries from Patient Record
     if (Array.isArray(visit.investigationList)) {
       visit.investigationList.forEach((inv) => {
-        if (inv && (inv.testName || inv.name)) {
-          const name = (inv.testName || inv.name || '').trim();
+        if (inv && (inv.testName || inv.name || inv.reportType)) {
+          const name = (inv.testName || inv.name || inv.reportType || '').trim();
           const res = inv.result ? String(inv.result).trim() : '';
           const isAbnormal = inv.isAbnormal || res.includes('*');
-          if (isAbnormal) {
-            alerts.push({ type: 'lab', text: `${name}: ${res || 'Abnormal'}`, variant: 'red' });
-          }
+          const upperName = name.toUpperCase();
+          if (seenLabItems.has(upperName) && !res) return;
+          seenLabItems.add(upperName);
+          alerts.push({
+            type: 'lab',
+            text: res ? `${name}: ${res}` : upperName,
+            variant: isAbnormal ? 'red' : 'purple',
+          });
         }
       });
+    }
+
+    // 5. LAB ENTRY FIELDS (All entered Lab Report fields without High/Low labels + End Section findings)
+    const rep = visit.labReport;
+    if (rep && typeof rep === 'object') {
+      const flatVals = extractFlatLabValues(rep);
+      for (const test of ALL_LAB_TESTS) {
+        const valStr = (flatVals[test.key] || '').trim();
+        if (!valStr) continue;
+        const status = evaluateLabValue(test, valStr);
+        alerts.push({
+          type: 'lab',
+          text: `${test.label}: ${valStr}`,
+          variant: isLabStatusAbnormal(status) ? 'red' : 'purple',
+        });
+      }
+
+      // End Section Findings (Urine Analysis, USG, X-RAY, CT / MRI, OTHERS)
+      const flatFindings = extractFlatLabFindings(rep);
+      const handledKeys = new Set();
+      for (const box of LAB_FINDING_BOXES) {
+        handledKeys.add(box.key);
+        if (box.legacyKey) handledKeys.add(box.legacyKey);
+        const nStr = String(flatFindings[box.key] || '').trim();
+        if (!nStr) continue;
+        const lower = nStr.toLowerCase();
+        const isAbnormal =
+          nStr.includes('*') ||
+          lower.includes('pos') ||
+          lower.includes('abnorm') ||
+          lower.includes('stone') ||
+          lower.includes('infect') ||
+          lower.includes('high') ||
+          lower.includes('low') ||
+          lower.includes('present') ||
+          lower.includes('+');
+        const cleanLabel = box.label.replace(/:$/, '').trim().toUpperCase();
+        alerts.push({
+          type: 'lab',
+          text: `${cleanLabel} : ${nStr}`,
+          variant: isAbnormal ? 'red' : 'blue',
+        });
+      }
+
+      // Any extra legacy specialFindings not covered by LAB_FINDING_BOXES
+      if (Array.isArray(rep.specialFindings)) {
+        rep.specialFindings.forEach((sf) => {
+          if (sf && sf.notes && String(sf.notes).trim() !== '' && !handledKeys.has(sf.key)) {
+            const nStr = String(sf.notes).trim();
+            const title = (sf.title || sf.key || 'Finding').replace(/:$/, '').trim().toUpperCase();
+            alerts.push({ type: 'lab', text: `${title} : ${nStr}`, variant: 'blue' });
+          }
+        });
+      }
     }
 
     return alerts;
@@ -932,11 +978,18 @@ export const RecentHistory = ({
                     )}
                     {alerts.length > 0 && (
                       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px', marginTop: '2px' }}>
-                        {alerts.map((al, aIdx) => (
-                          <span key={aIdx} style={{ fontSize: '10.5px', fontWeight: 700, color: '#991B1B', backgroundColor: '#FEF2F2', border: '1px solid #FECACA', padding: '1px 6px', borderRadius: '4px' }}>
-                            {al.label}: {al.value}
-                          </span>
-                        ))}
+                        {alerts.map((al, aIdx) => {
+                          let badgeStyle = styles.badgeRed;
+                          if (al.variant === 'blue') badgeStyle = styles.badgeBlue;
+                          if (al.variant === 'green') badgeStyle = styles.badgeGreen;
+                          if (al.variant === 'orange') badgeStyle = styles.badgeOrange;
+                          if (al.variant === 'purple') badgeStyle = styles.badgePurple;
+                          return (
+                            <span key={aIdx} style={badgeStyle}>
+                              {al.text}
+                            </span>
+                          );
+                        })}
                       </div>
                     )}
                   </div>
