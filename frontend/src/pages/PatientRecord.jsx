@@ -2024,7 +2024,7 @@ export const PatientRecord = ({
         : [];
 
     const formVals = {
-      visitDate: visit.visitDate || getTodayDateStr(),
+      visitDate: visit.visitDate ? String(visit.visitDate).split('T')[0] : getTodayDateStr(),
       bp: visit.bp || '',
       sugar: visit.sugar || '',
       other: visit.other || '',
