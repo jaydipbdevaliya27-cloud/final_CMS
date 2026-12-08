@@ -223,6 +223,7 @@ export const FamilyHeadRegistration = ({ onNavigateToAddMember, onNavigateToPati
       const res = await familyAPI.delete(fam.familyId);
       if (res.success) {
         removeCachedFamily(fam.familyId);
+        window.dispatchEvent(new CustomEvent('cms_patient_deleted', { detail: { familyId: fam.familyId } }));
         setSuccessMessage(res.message);
         if (editingFamily && editingFamily.familyId === fam.familyId) {
           handleCancelEdit();
@@ -288,6 +289,7 @@ export const FamilyHeadRegistration = ({ onNavigateToAddMember, onNavigateToPati
         const res = await familyAPI.update(editingFamily.familyId, payload);
         if (res.success) {
           removeCachedFamily(editingFamily.familyId);
+          window.dispatchEvent(new CustomEvent('cms_visit_saved', { detail: { familyId: editingFamily.familyId } }));
           setSuccessMessage(
             `Family FAM-${editingFamily.familyId} ("${payload.headName}") updated successfully!`
           );

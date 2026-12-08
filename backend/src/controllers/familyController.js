@@ -392,6 +392,15 @@ export const updateFamily = async (req, res) => {
       { new: true }
     );
 
+    // Sync Head Patient name across Visits, Lab Reports, and Certificates
+    if (headPatient?.patientId && family.headName) {
+      await Promise.all([
+        Visit.updateMany({ patientId: headPatient.patientId }, { $set: { patientName: family.headName } }),
+        LabReport.updateMany({ patientId: headPatient.patientId }, { $set: { patientName: family.headName } }),
+        Certificate.updateMany({ patientId: headPatient.patientId }, { $set: { patientName: family.headName } }),
+      ]);
+    }
+
     // Auto-save any new area or allergies to Master Data
     if (family.area) await autoSaveMasterItem('area', family.area);
     if (patientAllergies.length > 0) {

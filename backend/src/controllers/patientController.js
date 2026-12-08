@@ -497,12 +497,36 @@ export const updatePatient = async (req, res) => {
       linkedFamily = await Family.findOne({ familyId: patient.familyId });
     }
 
-    // If patient name changed, sync across visit records and family
+    // If patient name changed, sync across visit, lab report, certificate records and family
     if (updateData.name && updateData.name.trim() !== oldName) {
       const newName = updateData.name.trim();
-      await Visit.updateMany({ patientId: patient.patientId }, { patientName: newName });
+      await Promise.all([
+        Visit.updateMany({ patientId: patient.patientId }, { $set: { patientName: newName } }),
+        LabReport.updateMany({ patientId: patient.patientId }, { $set: { patientName: newName } }),
+        Certificate.updateMany({ patientId: patient.patientId }, { $set: { patientName: newName } }),
+      ]);
       if (patient.isHead && patient.familyId) {
-        await Family.findOneAndUpdate({ familyId: patient.familyId }, { headName: newName });
+        linkedFamily = await Family.findOneAndUpdate(
+          { familyId: patient.familyId },
+          { $set: { headName: newName } },
+          { new: true }
+        );
+      }
+    }
+
+    // If this patient is the Family Head, sync shared address/contact fields back to Family
+    if (patient.isHead && patient.familyId) {
+      const famSync = {};
+      if (updateData.houseNo !== undefined) famSync.houseNo = patient.houseNo || '';
+      if (updateData.area !== undefined) famSync.area = patient.area || '';
+      if (updateData.society !== undefined) famSync.society = patient.society || '';
+      if (updateData.phone !== undefined) famSync.phone = patient.phone || '';
+      if (Object.keys(famSync).length > 0) {
+        linkedFamily = await Family.findOneAndUpdate(
+          { familyId: patient.familyId },
+          { $set: famSync },
+          { new: true }
+        );
       }
     }
 
