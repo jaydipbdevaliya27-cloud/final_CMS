@@ -3389,7 +3389,7 @@ export const PatientRecord = ({
                       readOnly
                       value={calculateDetailedAge(patientDob)}
                       title="Auto-calculated exact age in Years, Months, and Days from DOB"
-                      style={{ ...styles.photoInput, flex: 1, backgroundColor: '#F8FAFC', color: '#1E40AF', fontWeight: 600, fontSize: '10px' }}
+                      style={{ ...styles.photoInput, flex: 1, backgroundColor: '#F8FAFC', color: '#1E40AF', fontWeight: 700, fontSize: '12px' }}
                     />
                   </div>
                 </div>
@@ -6828,10 +6828,10 @@ const styles = {
   },
   photoInput: {
     width: '100%',
-    height: '28px',
+    height: '30px',
     padding: '2px 7px',
-    fontSize: '12px',
-    fontWeight: 600,
+    fontSize: '14px',
+    fontWeight: 700,
     border: '1.5px solid #64748B',
     borderRadius: '5px',
     outline: 'none',
@@ -6842,9 +6842,9 @@ const styles = {
   },
   photoSelect: {
     width: '100%',
-    height: '28px',
+    height: '30px',
     padding: '1px 5px',
-    fontSize: '11.5px',
+    fontSize: '14px',
     fontWeight: 700,
     border: '1.5px solid #64748B',
     borderRadius: '5px',
@@ -9000,12 +9000,13 @@ const styles = {
   },
   modalInput: {
     width: '100%',
-    height: '32px',
+    height: '34px',
     backgroundColor: '#FFFFFF',
     border: '1px solid var(--border)',
     borderRadius: '5px',
     padding: '0 10px',
-    fontSize: '12px',
+    fontSize: '14px',
+    fontWeight: 700,
     color: 'var(--text)',
   },
   formGrid2: {
@@ -9201,8 +9202,9 @@ const styles = {
   },
   dietarySearchInput: {
     width: '100%',
-    height: '28px',
-    fontSize: '11px',
+    height: '30px',
+    fontSize: '13.5px',
+    fontWeight: 700,
     backgroundColor: 'var(--surface-alt)',
     border: '1px solid var(--border)',
     borderRadius: '4px',
