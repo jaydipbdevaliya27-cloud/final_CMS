@@ -2461,15 +2461,16 @@ export const PatientRecord = ({
     setEditFormData({
       name: currentPatient.name || '',
       relation: currentPatient.relation || 'Member',
-      age: currentPatient.age || '',
-      gender: currentPatient.gender || 'Male',
+      age: currentPatient.age || patientAge || '',
+      dob: currentPatient.dob || patientDob || '',
+      gender: currentPatient.gender || patientGender || 'Male',
       bloodGroup: currentPatient.bloodGroup || '',
       allergies: Array.isArray(currentPatient.allergies)
         ? currentPatient.allergies.join(', ')
         : currentPatient.allergies || '',
-      society: currentPatient.society || '',
-      area: currentPatient.area || '',
-      phone: currentPatient.phone || '',
+      houseNo: currentPatient.houseNo || patientHouseNo || currentPatient.family?.houseNo || '',
+      area: currentPatient.area || currentPatient.society || patientArea || patientSociety || '',
+      phone: currentPatient.phone || patientPhone || '',
     });
     const curHeadName = currentPatient.family?.headName || (currentPatient.isHead ? currentPatient.name : '');
     setEditHeadSearch(curHeadName);
@@ -2492,7 +2493,10 @@ export const PatientRecord = ({
     }
     try {
       setEditSaving(true);
-      const updatePayload = { ...editFormData };
+      const updatePayload = {
+        ...editFormData,
+        society: editFormData.area || '',
+      };
       if (String(editFormData.age || '').trim() !== String(currentPatient.age || '').trim()) {
         updatePayload.ageRecordedAt = new Date().toISOString();
       }
@@ -2516,11 +2520,28 @@ export const PatientRecord = ({
         setCurrentPatient(updatedPatient);
         currentPatientRef.current = updatedPatient;
         updateCachedPatient(updatedPatient);
-        if (res.patient.age !== undefined && res.patient.age !== null) {
-          setPatientAge(String(res.patient.age));
-          setPatientAgeRecordedAt(res.patient.ageRecordedAt || res.patient.createdAt || res.patient.updatedAt || null);
-          setAgeManuallyEdited(false);
+
+        const nextDob = res.patient.dob || '';
+        const nextRecAt = res.patient.ageRecordedAt || res.patient.createdAt || res.patient.updatedAt || null;
+        const nextRawAge = res.patient.age !== undefined && res.patient.age !== null ? String(res.patient.age) : '';
+        const calc = calculateContinuousAge(nextRawAge, nextRecAt, nextDob, visitForm.visitDate || null);
+        const yMatch = calc.match(/^(\d+)Y/i);
+
+        setPatientDob(nextDob);
+        setPatientAge(yMatch ? yMatch[1] : nextRawAge);
+        setPatientAgeRecordedAt(nextRecAt);
+        setAgeManuallyEdited(false);
+        setPatientGender(res.patient.gender && res.patient.gender !== 'Not Specified' ? res.patient.gender : 'Male');
+        setPatientPhone(res.patient.phone || '');
+        setPatientHouseNo(res.patient.houseNo || '');
+        const resolvedLoc = res.patient.area || res.patient.society || '';
+        setPatientArea(resolvedLoc);
+        setPatientSociety(resolvedLoc);
+        restoreExistingPatientHeadState(updatedPatient);
+        if (Array.isArray(res.patient.allergies)) {
+          updateFormField('allergyList', res.patient.allergies);
         }
+
         setShowEditModal(false);
         showToast('Patient details updated successfully!');
       }
@@ -4971,7 +4992,7 @@ export const PatientRecord = ({
                 />
               </div>
 
-              <div style={styles.formGrid2}>
+              <div className="cms-grid-responsive" style={{ display: 'grid', gridTemplateColumns: '1fr 0.75fr 1fr', gap: '10px' }}>
                 <div style={styles.formGroup}>
                   <label style={styles.formLabel}>Relation to Family Head</label>
                   <input
@@ -4988,13 +5009,32 @@ export const PatientRecord = ({
                 </div>
 
                 <div style={styles.formGroup}>
-                  <label style={styles.formLabel}>Age (e.g. 45, 6M, 2Y)</label>
+                  <label style={styles.formLabel}>Age (e.g. 45, 6M)</label>
                   <input
                     type="text"
                     value={editFormData.age}
                     onChange={(e) =>
                       setEditFormData({ ...editFormData, age: e.target.value })
                     }
+                    style={styles.modalInput}
+                  />
+                </div>
+
+                <div style={styles.formGroup}>
+                  <label style={styles.formLabel}>DOB</label>
+                  <input
+                    type="date"
+                    value={editFormData.dob || ''}
+                    onChange={(e) => {
+                      const dobVal = e.target.value;
+                      let nextAge = editFormData.age;
+                      if (dobVal) {
+                        const calc = calculateContinuousAge('', null, dobVal, visitForm.visitDate || null);
+                        const yMatch = calc.match(/^(\d+)Y/i);
+                        if (yMatch) nextAge = yMatch[1];
+                      }
+                      setEditFormData({ ...editFormData, dob: dobVal, age: nextAge });
+                    }}
                     style={styles.modalInput}
                   />
                 </div>
@@ -5071,15 +5111,15 @@ export const PatientRecord = ({
 
               <div style={styles.formGrid2}>
                 <div style={styles.formGroup}>
-                  <label style={styles.formLabel}>Society / Flat</label>
-                  <MasterDataInput
-                    type="area"
-                    value={editFormData.society}
-                    onChange={(val) =>
-                      setEditFormData({ ...editFormData, society: val })
+                  <label style={styles.formLabel}>House No.</label>
+                  <input
+                    type="text"
+                    value={editFormData.houseNo || ''}
+                    onChange={(e) =>
+                      setEditFormData({ ...editFormData, houseNo: e.target.value })
                     }
-                    placeholder="e.g. Shanti Niketan"
-                    inputStyle={styles.modalInput}
+                    placeholder="House #"
+                    style={styles.modalInput}
                   />
                 </div>
 
