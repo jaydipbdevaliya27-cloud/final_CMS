@@ -3802,7 +3802,7 @@ export const PatientRecord = ({
             <div style={styles.photoHeaderBlue}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                 <Pill size={14} color="#1E40AF" />
-                <span style={styles.photoHeaderTitle}>1. Clinic Medicine</span>
+                <span style={styles.photoHeaderTitle}>Clinic Medicine</span>
               </div>
             </div>
             <div style={{ ...styles.photoCardBody, flex: 1, minHeight: 0, overflow: 'visible' }}>
@@ -3843,7 +3843,7 @@ export const PatientRecord = ({
                 <div style={{ width: '48px', flexShrink: 0 }}>
                   <input
                     ref={clinicMedQtyRef}
-                    type="number"
+                    type="text"
                     min="1"
                     value={clinicMedForm.qty}
                     onChange={(e) => setClinicMedForm((prev) => ({ ...prev, qty: e.target.value }))}
@@ -4032,7 +4032,7 @@ export const PatientRecord = ({
             <div style={styles.photoHeaderBlue}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                 <FileText size={14} color="#1E40AF" />
-                <span style={styles.photoHeaderTitle}>2. Prescription</span>
+                <span style={styles.photoHeaderTitle}>Prescription</span>
               </div>
             </div>
             <div style={{ ...styles.photoCardBody, flex: 1, minHeight: 0, overflow: 'visible' }}>
@@ -4073,7 +4073,7 @@ export const PatientRecord = ({
                 <div style={{ width: '45px', flexShrink: 0 }}>
                   <input
                     ref={rxQtyRef}
-                    type="number"
+                    type="text"
                     min="1"
                     value={rxForm.qty}
                     onChange={(e) => setRxForm((prev) => ({ ...prev, qty: e.target.value }))}
@@ -4289,8 +4289,8 @@ export const PatientRecord = ({
                                   ? `SOS${rx.sosInstruction ? ` (${rx.sosInstruction})` : ''}`
                                   : rx.timing === 'BF'
                                     ? 'Before Food'
-                                    : rx.timing === 'AF'
-                                      ? 'After Food'
+                                : rx.timing === 'AF'
+                                ? 'After Food'
                                       : '-'}
                               </td>
                               <td style={{ ...styles.photoTd, textAlign: 'center' }}>

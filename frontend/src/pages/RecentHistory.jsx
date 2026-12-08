@@ -110,7 +110,7 @@ export const RecentHistory = ({
     setPrintMode(mode);
     try {
       localStorage.setItem('cms_print_mode', mode);
-    } catch (e) {}
+    } catch (e) { }
   };
 
   // Fetch recent visits (instant cache + background sync with stale-request guard)
@@ -450,7 +450,7 @@ export const RecentHistory = ({
     setPrintLanguage(langKey);
     try {
       localStorage.setItem('cms_print_language', langKey);
-    } catch (e) {}
+    } catch (e) { }
     setShowLanguageModal(false);
     setPrintModalOpen(true);
     if (autoTrigger) {
@@ -501,7 +501,7 @@ export const RecentHistory = ({
             hour12: true,
           });
         }
-      } catch (e) {}
+      } catch (e) { }
     }
     if (!timeStr) {
       timeStr = '-';
@@ -529,7 +529,7 @@ export const RecentHistory = ({
               hour12: true,
             });
           }
-        } catch (e) {}
+        } catch (e) { }
       }
     }
 
@@ -906,11 +906,11 @@ export const RecentHistory = ({
               const rawCaseDue = isDueCollection
                 ? 0
                 : Math.max(
-                    0,
-                    visit.due !== undefined && visit.due !== null
-                      ? Number(visit.due)
-                      : caseCharge - caseReceived
-                  );
+                  0,
+                  visit.due !== undefined && visit.due !== null
+                    ? Number(visit.due)
+                    : caseCharge - caseReceived
+                );
               const caseDue = visit.patientTotalDue === 0 ? 0 : rawCaseDue;
               const rawAllergies = visit.allergies || [];
               const allergiesList = (Array.isArray(rawAllergies) ? rawAllergies : [rawAllergies])
@@ -1054,409 +1054,409 @@ export const RecentHistory = ({
           )}
         </div>
       ) : (
-      /* MAIN TABLE CONTAINER MATCHING PHOTO */
-      <div style={styles.tableCard}>
-        <div
-          style={styles.tableScroll}
-          onScroll={(e) => {
-            const el = e.currentTarget;
-            if (hasMore && !loadingMore && el.scrollTop + el.clientHeight >= el.scrollHeight - 160) {
-              handleLoadMore();
-            }
-          }}
-        >
-          <table style={styles.table}>
-            <thead>
-              <tr style={styles.theadRow}>
-                <th style={{ ...styles.th, width: '8%' }}>Date & Time</th>
-                <th style={{ ...styles.th, width: '14%' }}>Patient Name</th>
-                <th style={{ ...styles.th, width: '11%' }}>Complaints</th>
-                <th style={{ ...styles.th, width: '9%' }}>IPD Detail</th>
-                <th style={{ ...styles.th, width: '12%' }}>Clinic Med</th>
-                <th style={{ ...styles.th, width: '15%' }}>Prescription</th>
-                <th style={{ ...styles.th, width: '11%' }}>Lab Alerts</th>
-                <th style={{ ...styles.th, width: '6%', textAlign: 'right' }}>Charged</th>
-                <th style={{ ...styles.th, width: '6%', textAlign: 'right' }}>Due</th>
-                <th style={{ ...styles.th, width: '8%', textAlign: 'center' }}>Act</th>
-              </tr>
-            </thead>
-            <tbody>
-              {loading ? (
-                <tr>
-                  <td colSpan={10} style={styles.loadingCell}>
-                    <div style={styles.spinner} />
-                    <span>Loading recent history...</span>
-                  </td>
+        /* MAIN TABLE CONTAINER MATCHING PHOTO */
+        <div style={styles.tableCard}>
+          <div
+            style={styles.tableScroll}
+            onScroll={(e) => {
+              const el = e.currentTarget;
+              if (hasMore && !loadingMore && el.scrollTop + el.clientHeight >= el.scrollHeight - 160) {
+                handleLoadMore();
+              }
+            }}
+          >
+            <table style={styles.table}>
+              <thead>
+                <tr style={styles.theadRow}>
+                  <th style={{ ...styles.th, width: '8%' }}>Date & Time</th>
+                  <th style={{ ...styles.th, width: '14%' }}>Patient Name</th>
+                  <th style={{ ...styles.th, width: '11%' }}>Complaints</th>
+                  <th style={{ ...styles.th, width: '9%' }}>IPD Detail</th>
+                  <th style={{ ...styles.th, width: '12%' }}>Clinic Med</th>
+                  <th style={{ ...styles.th, width: '15%' }}>Prescription</th>
+                  <th style={{ ...styles.th, width: '11%' }}>Lab Alerts</th>
+                  <th style={{ ...styles.th, width: '6%', textAlign: 'right' }}>Charged</th>
+                  <th style={{ ...styles.th, width: '6%', textAlign: 'right' }}>Due</th>
+                  <th style={{ ...styles.th, width: '8%', textAlign: 'center' }}>Act</th>
                 </tr>
-              ) : displayedVisits.length === 0 ? (
-                <tr>
-                  <td colSpan={10} style={styles.emptyCell}>
-                    <Clock size={28} color="#94A3B8" style={{ marginBottom: 6 }} />
-                    <p style={{ margin: 0, fontWeight: 600, color: '#334155' }}>
-                      No recent patient visits found
-                    </p>
-                    <span style={{ fontSize: '12px', color: '#64748B' }}>
-                      Try selecting another date filter or clearing your search.
-                    </span>
-                  </td>
-                </tr>
-              ) : (
-                displayedVisits.map((visit, idx) => {
-                  const {
-                    dateStr,
-                    timeStr,
-                    isEdited,
-                    editedDateStr,
-                    editedTimeStr,
-                  } = formatDateTime(visit);
-                  const isDueCollection = Boolean(
-                    (visit.reference &&
-                      visit.reference.toUpperCase().includes('DUE COLLECTION')) ||
-                    (Number(visit.charge || 0) === 0 &&
-                      Number(visit.received || 0) > 0 &&
-                      (!visit.prescriptions || visit.prescriptions.length === 0) &&
-                      (!visit.treatments || visit.treatments.length === 0))
-                  );
+              </thead>
+              <tbody>
+                {loading ? (
+                  <tr>
+                    <td colSpan={10} style={styles.loadingCell}>
+                      <div style={styles.spinner} />
+                      <span>Loading recent history...</span>
+                    </td>
+                  </tr>
+                ) : displayedVisits.length === 0 ? (
+                  <tr>
+                    <td colSpan={10} style={styles.emptyCell}>
+                      <Clock size={28} color="#94A3B8" style={{ marginBottom: 6 }} />
+                      <p style={{ margin: 0, fontWeight: 600, color: '#334155' }}>
+                        No recent patient visits found
+                      </p>
+                      <span style={{ fontSize: '12px', color: '#64748B' }}>
+                        Try selecting another date filter or clearing your search.
+                      </span>
+                    </td>
+                  </tr>
+                ) : (
+                  displayedVisits.map((visit, idx) => {
+                    const {
+                      dateStr,
+                      timeStr,
+                      isEdited,
+                      editedDateStr,
+                      editedTimeStr,
+                    } = formatDateTime(visit);
+                    const isDueCollection = Boolean(
+                      (visit.reference &&
+                        visit.reference.toUpperCase().includes('DUE COLLECTION')) ||
+                      (Number(visit.charge || 0) === 0 &&
+                        Number(visit.received || 0) > 0 &&
+                        (!visit.prescriptions || visit.prescriptions.length === 0) &&
+                        (!visit.treatments || visit.treatments.length === 0))
+                    );
 
-                  // Format complaints
-                  const complaints = isDueCollection
-                    ? '-'
-                    : visit.complaint
-                    ? visit.complaint.toUpperCase()
-                    : '-';
+                    // Format complaints
+                    const complaints = isDueCollection
+                      ? '-'
+                      : visit.complaint
+                        ? visit.complaint.toUpperCase()
+                        : '-';
 
-                  // Format IPD details
-                  let ipdList = [];
-                  if (!isDueCollection && visit.ipdDetails) {
-                    if (Array.isArray(visit.ipdDetails)) {
-                      ipdList = visit.ipdDetails
-                        .map((i) => (typeof i === 'string' ? i.trim() : (i?.item || '').trim()))
-                        .filter(Boolean);
-                    } else if (typeof visit.ipdDetails === 'string' && visit.ipdDetails.trim()) {
-                      ipdList = visit.ipdDetails.split(',').map((s) => s.trim()).filter(Boolean);
+                    // Format IPD details
+                    let ipdList = [];
+                    if (!isDueCollection && visit.ipdDetails) {
+                      if (Array.isArray(visit.ipdDetails)) {
+                        ipdList = visit.ipdDetails
+                          .map((i) => (typeof i === 'string' ? i.trim() : (i?.item || '').trim()))
+                          .filter(Boolean);
+                      } else if (typeof visit.ipdDetails === 'string' && visit.ipdDetails.trim()) {
+                        ipdList = visit.ipdDetails.split(',').map((s) => s.trim()).filter(Boolean);
+                      }
                     }
-                  }
 
-                  // Format Clinic Meds (treatments)
-                  const clinicMeds =
-                    !isDueCollection && Array.isArray(visit.treatments) && visit.treatments.length > 0
-                      ? visit.treatments
-                      : [];
+                    // Format Clinic Meds (treatments)
+                    const clinicMeds =
+                      !isDueCollection && Array.isArray(visit.treatments) && visit.treatments.length > 0
+                        ? visit.treatments
+                        : [];
 
-                  // Format Prescriptions
-                  const rxMeds =
-                    !isDueCollection && Array.isArray(visit.prescriptions) && visit.prescriptions.length > 0
-                      ? visit.prescriptions
-                      : [];
+                    // Format Prescriptions
+                    const rxMeds =
+                      !isDueCollection && Array.isArray(visit.prescriptions) && visit.prescriptions.length > 0
+                        ? visit.prescriptions
+                        : [];
 
-                  // Lab Alerts
-                  const alerts = getLabAlerts(visit);
+                    // Lab Alerts
+                    const alerts = getLabAlerts(visit);
 
-                  // Case-specific charge, received, due, deposit for this particular case/visit ONLY
-                  const caseCharge = Number(visit.charge) || 0;
-                  const caseReceived = Number(visit.received) || 0;
-                  const rawCaseDue = isDueCollection
-                    ? 0
-                    : Math.max(
+                    // Case-specific charge, received, due, deposit for this particular case/visit ONLY
+                    const caseCharge = Number(visit.charge) || 0;
+                    const caseReceived = Number(visit.received) || 0;
+                    const rawCaseDue = isDueCollection
+                      ? 0
+                      : Math.max(
                         0,
                         visit.due !== undefined && visit.due !== null
                           ? Number(visit.due)
                           : caseCharge - caseReceived
                       );
-                  const caseDue = visit.patientTotalDue === 0 ? 0 : rawCaseDue;
-                  const caseDeposit = Math.max(0, caseReceived - caseCharge);
+                    const caseDue = visit.patientTotalDue === 0 ? 0 : rawCaseDue;
+                    const caseDeposit = Math.max(0, caseReceived - caseCharge);
 
-                  // Extract known allergies for prominent highlight
-                  const rawAllergies = visit.allergies || [];
-                  const allergiesList = (Array.isArray(rawAllergies) ? rawAllergies : [rawAllergies])
-                    .flatMap((a) => (typeof a === 'string' ? a.split(',') : [String(a || '')]))
-                    .map((a) => a.trim())
-                    .filter(Boolean);
+                    // Extract known allergies for prominent highlight
+                    const rawAllergies = visit.allergies || [];
+                    const allergiesList = (Array.isArray(rawAllergies) ? rawAllergies : [rawAllergies])
+                      .flatMap((a) => (typeof a === 'string' ? a.split(',') : [String(a || '')]))
+                      .map((a) => a.trim())
+                      .filter(Boolean);
 
-                  const isEven = idx % 2 === 0;
+                    const isEven = idx % 2 === 0;
 
-                  return (
-                    <tr
-                      key={visit._id || idx}
-                      style={{
-                        ...styles.tr,
-                        backgroundColor: isDueCollection
-                          ? '#F0FDF4'
-                          : isEven
-                          ? '#FFFFFF'
-                          : '#F8FAFC',
-                      }}
-                    >
-                      {/* 1. Date & Time */}
-                      <td style={styles.tdDateTime}>
-                        <div style={styles.dateText}>{dateStr}</div>
-                        <div style={{ marginTop: '2px' }}>
-                          <span style={styles.timeBadge}>{timeStr}</span>
-                        </div>
-                      </td>
+                    return (
+                      <tr
+                        key={visit._id || idx}
+                        style={{
+                          ...styles.tr,
+                          backgroundColor: isDueCollection
+                            ? '#F0FDF4'
+                            : isEven
+                              ? '#FFFFFF'
+                              : '#F8FAFC',
+                        }}
+                      >
+                        {/* 1. Date & Time */}
+                        <td style={styles.tdDateTime}>
+                          <div style={styles.dateText}>{dateStr}</div>
+                          <div style={{ marginTop: '2px' }}>
+                            <span style={styles.timeBadge}>{timeStr}</span>
+                          </div>
+                        </td>
 
-                      {/* 2. Patient Name & Highlighted Allergies Only */}
-                      <td style={styles.tdPatient}>
-                        <div style={styles.patientName}>{visit.patientName || 'PATIENT'}</div>
-                        {isDueCollection && (
-                          <div style={{ marginTop: '3px' }}>
-                            <span
+                        {/* 2. Patient Name & Highlighted Allergies Only */}
+                        <td style={styles.tdPatient}>
+                          <div style={styles.patientName}>{visit.patientName || 'PATIENT'}</div>
+                          {isDueCollection && (
+                            <div style={{ marginTop: '3px' }}>
+                              <span
+                                style={{
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: '4px',
+                                  backgroundColor: '#ECFDF5',
+                                  color: '#065F46',
+                                  border: '1px solid #6EE7B7',
+                                  padding: '1px 6px',
+                                  borderRadius: '4px',
+                                  fontSize: '10px',
+                                  fontWeight: 800,
+                                  lineHeight: 1.25,
+                                  whiteSpace: 'normal',
+                                  wordBreak: 'break-word',
+                                  maxWidth: '100%',
+                                  boxSizing: 'border-box',
+                                }}
+                                title={`Due payment of ₹${visit.received || 0} collected`}
+                              >
+                                <CheckCircle2 size={11} color="#059669" style={{ flexShrink: 0 }} />
+                                <span>DUE COLLECTED: ₹{(visit.received || 0).toLocaleString('en-IN')}</span>
+                              </span>
+                            </div>
+                          )}
+                          {allergiesList.length > 0 && (
+                            <div
                               style={{
+                                marginTop: '4px',
                                 display: 'inline-flex',
-                                alignItems: 'center',
+                                alignItems: 'flex-start',
                                 gap: '4px',
-                                backgroundColor: '#ECFDF5',
-                                color: '#065F46',
-                                border: '1px solid #6EE7B7',
-                                padding: '1px 6px',
+                                backgroundColor: '#FEE2E2',
+                                color: '#B91C1C',
+                                border: '1px solid #FCA5A5',
+                                padding: '2px 7px',
                                 borderRadius: '4px',
-                                fontSize: '10px',
-                                fontWeight: 800,
+                                fontSize: '11px',
+                                fontWeight: '700',
                                 lineHeight: 1.25,
                                 whiteSpace: 'normal',
                                 wordBreak: 'break-word',
                                 maxWidth: '100%',
                                 boxSizing: 'border-box',
                               }}
-                              title={`Due payment of ₹${visit.received || 0} collected`}
+                              title={`Known Allergies: ${allergiesList.join(', ')}`}
                             >
-                              <CheckCircle2 size={11} color="#059669" style={{ flexShrink: 0 }} />
-                              <span>DUE COLLECTED: ₹{(visit.received || 0).toLocaleString('en-IN')}</span>
+                              <ShieldAlert size={12} color="#DC2626" style={{ flexShrink: 0 }} />
+                              <span>ALLERGY: {allergiesList.join(', ')}</span>
+                            </div>
+                          )}
+                        </td>
+
+                        {/* 3. Complaints */}
+                        <td style={styles.tdComplaints}>
+                          {isDueCollection ? (
+                            <div
+                              style={{
+                                display: 'inline-flex',
+                                flexDirection: 'column',
+                                gap: '2px',
+                                backgroundColor: '#DCFCE7',
+                                border: '1px solid #86EFAC',
+                                borderRadius: '5px',
+                                padding: '4px 8px',
+                              }}
+                            >
+                              <span style={{ fontSize: '11px', fontWeight: 800, color: '#166534', letterSpacing: '0.2px' }}>
+                                DUE COLLECTED: ₹{(visit.received || 0).toLocaleString('en-IN')}
+                              </span>
+                              <span style={{ fontSize: '10px', fontWeight: 600, color: '#15803D' }}>
+                                {visit.reference || 'Payment Settled'}
+                              </span>
+                            </div>
+                          ) : complaints === '-' ? (
+                            <span style={styles.nilText}>-</span>
+                          ) : (
+                            <span style={styles.complaintText}>{complaints}</span>
+                          )}
+                        </td>
+
+                        {/* 4. IPD Detail */}
+                        <td style={styles.tdIpd}>
+                          {ipdList.length === 0 ? (
+                            <span style={styles.nilText}>-</span>
+                          ) : (
+                            <span style={styles.complaintText}>
+                              {ipdList.map((item) => item.toUpperCase()).join(', ')}
                             </span>
-                          </div>
-                        )}
-                        {allergiesList.length > 0 && (
-                          <div
-                            style={{
-                              marginTop: '4px',
-                              display: 'inline-flex',
-                              alignItems: 'flex-start',
-                              gap: '4px',
-                              backgroundColor: '#FEE2E2',
-                              color: '#B91C1C',
-                              border: '1px solid #FCA5A5',
-                              padding: '2px 7px',
-                              borderRadius: '4px',
-                              fontSize: '11px',
-                              fontWeight: '700',
-                              lineHeight: 1.25,
-                              whiteSpace: 'normal',
-                              wordBreak: 'break-word',
-                              maxWidth: '100%',
-                              boxSizing: 'border-box',
-                            }}
-                            title={`Known Allergies: ${allergiesList.join(', ')}`}
-                          >
-                            <ShieldAlert size={12} color="#DC2626" style={{ flexShrink: 0 }} />
-                            <span>ALLERGY: {allergiesList.join(', ')}</span>
-                          </div>
-                        )}
-                      </td>
+                          )}
+                        </td>
 
-                      {/* 3. Complaints */}
-                      <td style={styles.tdComplaints}>
-                        {isDueCollection ? (
-                          <div
-                            style={{
-                              display: 'inline-flex',
-                              flexDirection: 'column',
-                              gap: '2px',
-                              backgroundColor: '#DCFCE7',
-                              border: '1px solid #86EFAC',
-                              borderRadius: '5px',
-                              padding: '4px 8px',
-                            }}
-                          >
-                            <span style={{ fontSize: '11px', fontWeight: 800, color: '#166534', letterSpacing: '0.2px' }}>
-                              DUE COLLECTED: ₹{(visit.received || 0).toLocaleString('en-IN')}
+                        {/* 5. Clinic Med */}
+                        <td style={styles.tdMeds}>
+                          {clinicMeds.length === 0 ? (
+                            <span style={styles.nilText}>-</span>
+                          ) : (
+                            <div style={styles.medsList}>
+                              {clinicMeds.map((t, tIdx) => (
+                                <div key={t._id || tIdx} style={styles.medItem}>
+                                  <span style={styles.bullet}>•</span>
+                                  <span style={styles.medName}>
+                                    {t.item} {t.qty ? `(${t.qty})` : ''}
+                                  </span>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </td>
+
+                        {/* 6. Prescription */}
+                        <td style={styles.tdMeds}>
+                          {isDueCollection ? (
+                            <span style={{ fontSize: '11px', color: '#047857', fontWeight: 600 }}>
+                              Due Payment Receipt
                             </span>
-                            <span style={{ fontSize: '10px', fontWeight: 600, color: '#15803D' }}>
-                              {visit.reference || 'Payment Settled'}
+                          ) : rxMeds.length === 0 ? (
+                            <span style={styles.nilText}>-</span>
+                          ) : (
+                            <div style={styles.medsList}>
+                              {rxMeds.map((p, pIdx) => (
+                                <div key={p._id || pIdx} style={styles.medItem}>
+                                  <span style={styles.bullet}>•</span>
+                                  <span style={styles.medName}>
+                                    {p.medicine} {p.qty ? `(${p.qty})` : ''}
+                                  </span>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </td>
+
+                        {/* 7. Lab Alerts (Out-of-range & '*' danger values only, no modal button) */}
+                        <td style={styles.tdAlerts}>
+                          {alerts.length === 0 ? (
+                            <span style={styles.nilText}>-</span>
+                          ) : (
+                            <div style={styles.alertsList}>
+                              {alerts.map((alt, aIdx) => {
+                                let badgeStyle = styles.badgeRed;
+                                if (alt.variant === 'blue') badgeStyle = styles.badgeBlue;
+                                if (alt.variant === 'green') badgeStyle = styles.badgeGreen;
+                                if (alt.variant === 'orange') badgeStyle = styles.badgeOrange;
+                                if (alt.variant === 'purple') badgeStyle = styles.badgePurple;
+
+                                return (
+                                  <span key={aIdx} style={badgeStyle}>
+                                    {alt.text}
+                                  </span>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </td>
+
+                        {/* 8. Charged (₹) */}
+                        <td style={styles.tdCharged}>
+                          <span style={styles.chargedText}>₹{visit.charge || 0}</span>
+                        </td>
+
+                        {/* 9. Due (₹) - Strictly for this particular case record */}
+                        <td style={styles.tdDue}>
+                          {isDueCollection ? (
+                            <span
+                              style={{
+                                backgroundColor: '#DCFCE7',
+                                color: '#166534',
+                                border: '1px solid #86EFAC',
+                                padding: '2px 8px',
+                                borderRadius: '4px',
+                                fontSize: '11px',
+                                fontWeight: 800,
+                                display: 'inline-block',
+                                whiteSpace: 'nowrap',
+                              }}
+                              title={`Due Collected: ₹${visit.received || 0}`}
+                            >
+                              ₹{(visit.received || 0).toLocaleString('en-IN')} Paid
                             </span>
+                          ) : caseDue > 0 ? (
+                            <span
+                              style={{
+                                ...styles.dueText,
+                                color: '#DC2626',
+                                fontWeight: '700',
+                              }}
+                            >
+                              ₹{caseDue}
+                            </span>
+                          ) : (
+                            <span style={{ color: '#94A3B8', fontSize: '12px', fontWeight: '500' }}>
+                              ₹0
+                            </span>
+                          )}
+                        </td>
+
+                        {/* 10. Act (4 Action Buttons side by side) */}
+                        <td style={styles.tdAct}>
+                          <div style={styles.actButtonGroup}>
+                            {/* Button 1: New Case Entry (Blue) */}
+                            <button
+                              type="button"
+                              onClick={() => handleActionNewCase(visit)}
+                              style={styles.btnNewCase}
+                              title="New Case Entry for this patient (Opens Patient Record)"
+                            >
+                              <FilePlus size={14} color="#0284C7" />
+                            </button>
+
+                            {/* Button 2: Edit Case (Amber) */}
+                            <button
+                              type="button"
+                              onClick={() => handleActionEditCase(visit)}
+                              disabled={isDueCollection}
+                              style={{
+                                ...styles.btnEditCase,
+                                opacity: isDueCollection ? 0.35 : 1,
+                                cursor: isDueCollection ? 'not-allowed' : 'pointer',
+                              }}
+                              title={
+                                isDueCollection
+                                  ? 'Due collection record cannot be edited'
+                                  : 'Edit this clinical case record'
+                              }
+                            >
+                              <Pencil size={14} color="#D97706" />
+                            </button>
+
+                            {/* Button 3: Print (Cyan/Teal) */}
+                            <button
+                              type="button"
+                              onClick={() => handleActionPrint(visit)}
+                              style={styles.btnPrint}
+                              title="Print Prescription / Case Memo"
+                            >
+                              <Printer size={14} color="#0F766E" />
+                            </button>
+
+                            {/* Button 4: Delete (Red - Password Protected) */}
+                            <button
+                              type="button"
+                              onClick={() => handleOpenDelete(visit)}
+                              style={styles.btnDelete}
+                              title="Delete this visit record (Doctor Password Required)"
+                            >
+                              <Trash2 size={14} color="#DC2626" />
+                            </button>
                           </div>
-                        ) : complaints === '-' ? (
-                          <span style={styles.nilText}>-</span>
-                        ) : (
-                          <span style={styles.complaintText}>{complaints}</span>
-                        )}
-                      </td>
-
-                      {/* 4. IPD Detail */}
-                      <td style={styles.tdIpd}>
-                        {ipdList.length === 0 ? (
-                          <span style={styles.nilText}>-</span>
-                        ) : (
-                          <span style={styles.complaintText}>
-                            {ipdList.map((item) => item.toUpperCase()).join(', ')}
-                          </span>
-                        )}
-                      </td>
-
-                      {/* 5. Clinic Med */}
-                      <td style={styles.tdMeds}>
-                        {clinicMeds.length === 0 ? (
-                          <span style={styles.nilText}>-</span>
-                        ) : (
-                          <div style={styles.medsList}>
-                            {clinicMeds.map((t, tIdx) => (
-                              <div key={t._id || tIdx} style={styles.medItem}>
-                                <span style={styles.bullet}>•</span>
-                                <span style={styles.medName}>
-                                  {t.item} {t.qty ? `(${t.qty})` : ''}
-                                </span>
-                              </div>
-                            ))}
-                          </div>
-                        )}
-                      </td>
-
-                      {/* 6. Prescription */}
-                      <td style={styles.tdMeds}>
-                        {isDueCollection ? (
-                          <span style={{ fontSize: '11px', color: '#047857', fontWeight: 600 }}>
-                            Due Payment Receipt
-                          </span>
-                        ) : rxMeds.length === 0 ? (
-                          <span style={styles.nilText}>-</span>
-                        ) : (
-                          <div style={styles.medsList}>
-                            {rxMeds.map((p, pIdx) => (
-                              <div key={p._id || pIdx} style={styles.medItem}>
-                                <span style={styles.bullet}>•</span>
-                                <span style={styles.medName}>
-                                  {p.medicine} {p.qty ? `(${p.qty})` : ''}
-                                </span>
-                              </div>
-                            ))}
-                          </div>
-                        )}
-                      </td>
-
-                      {/* 7. Lab Alerts (Out-of-range & '*' danger values only, no modal button) */}
-                      <td style={styles.tdAlerts}>
-                        {alerts.length === 0 ? (
-                          <span style={styles.nilText}>-</span>
-                        ) : (
-                          <div style={styles.alertsList}>
-                            {alerts.map((alt, aIdx) => {
-                              let badgeStyle = styles.badgeRed;
-                              if (alt.variant === 'blue') badgeStyle = styles.badgeBlue;
-                              if (alt.variant === 'green') badgeStyle = styles.badgeGreen;
-                              if (alt.variant === 'orange') badgeStyle = styles.badgeOrange;
-                              if (alt.variant === 'purple') badgeStyle = styles.badgePurple;
-
-                              return (
-                                <span key={aIdx} style={badgeStyle}>
-                                  {alt.text}
-                                </span>
-                              );
-                            })}
-                          </div>
-                        )}
-                      </td>
-
-                      {/* 8. Charged (₹) */}
-                      <td style={styles.tdCharged}>
-                        <span style={styles.chargedText}>₹{visit.charge || 0}</span>
-                      </td>
-
-                      {/* 9. Due (₹) - Strictly for this particular case record */}
-                      <td style={styles.tdDue}>
-                        {isDueCollection ? (
-                          <span
-                            style={{
-                              backgroundColor: '#DCFCE7',
-                              color: '#166534',
-                              border: '1px solid #86EFAC',
-                              padding: '2px 8px',
-                              borderRadius: '4px',
-                              fontSize: '11px',
-                              fontWeight: 800,
-                              display: 'inline-block',
-                              whiteSpace: 'nowrap',
-                            }}
-                            title={`Due Collected: ₹${visit.received || 0}`}
-                          >
-                            ₹{(visit.received || 0).toLocaleString('en-IN')} Paid
-                          </span>
-                        ) : caseDue > 0 ? (
-                          <span
-                            style={{
-                              ...styles.dueText,
-                              color: '#DC2626',
-                              fontWeight: '700',
-                            }}
-                          >
-                            ₹{caseDue}
-                          </span>
-                        ) : (
-                          <span style={{ color: '#94A3B8', fontSize: '12px', fontWeight: '500' }}>
-                            ₹0
-                          </span>
-                        )}
-                      </td>
-
-                      {/* 10. Act (4 Action Buttons side by side) */}
-                      <td style={styles.tdAct}>
-                        <div style={styles.actButtonGroup}>
-                          {/* Button 1: New Case Entry (Blue) */}
-                          <button
-                            type="button"
-                            onClick={() => handleActionNewCase(visit)}
-                            style={styles.btnNewCase}
-                            title="New Case Entry for this patient (Opens Patient Record)"
-                          >
-                            <FilePlus size={14} color="#0284C7" />
-                          </button>
-
-                          {/* Button 2: Edit Case (Amber) */}
-                          <button
-                            type="button"
-                            onClick={() => handleActionEditCase(visit)}
-                            disabled={isDueCollection}
-                            style={{
-                              ...styles.btnEditCase,
-                              opacity: isDueCollection ? 0.35 : 1,
-                              cursor: isDueCollection ? 'not-allowed' : 'pointer',
-                            }}
-                            title={
-                              isDueCollection
-                                ? 'Due collection record cannot be edited'
-                                : 'Edit this clinical case record'
-                            }
-                          >
-                            <Pencil size={14} color="#D97706" />
-                          </button>
-
-                          {/* Button 3: Print (Cyan/Teal) */}
-                          <button
-                            type="button"
-                            onClick={() => handleActionPrint(visit)}
-                            style={styles.btnPrint}
-                            title="Print Prescription / Case Memo"
-                          >
-                            <Printer size={14} color="#0F766E" />
-                          </button>
-
-                          {/* Button 4: Delete (Red - Password Protected) */}
-                          <button
-                            type="button"
-                            onClick={() => handleOpenDelete(visit)}
-                            style={styles.btnDelete}
-                            title="Delete this visit record (Doctor Password Required)"
-                          >
-                            <Trash2 size={14} color="#DC2626" />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
         </div>
-      </div>
       )}
 
       {/* MODAL 1: DOCTOR PASSWORD AUTHENTICATION FOR DELETION */}
@@ -1595,7 +1595,7 @@ export const RecentHistory = ({
                     setPrintLanguage(lang);
                     try {
                       localStorage.setItem('cms_print_language', lang);
-                    } catch (err) {}
+                    } catch (err) { }
                   }}
                   style={{
                     padding: '3px 6px',
@@ -1735,148 +1735,148 @@ export const RecentHistory = ({
                 const t = PRINT_TRANSLATIONS[printLanguage] || PRINT_TRANSLATIONS.gu;
                 return (
                   <>
-              <div className="rhPatientInfoBlock" style={styles.rhPatientInfoBlock}>
-                <div style={styles.rhPatientRow}>
-                  <div style={{ width: '58%', display: 'flex', gap: '4px' }}>
-                    <span style={{ fontWeight: 700 }}>Patient:</span>{' '}
-                    <span style={{ fontWeight: 800, textTransform: 'uppercase' }}>
-                      {visitToPrint.patientName}
-                    </span>
-                  </div>
-                  <div style={{ width: '42%', display: 'flex', gap: '4px' }}>
-                    <span style={{ fontWeight: 700 }}>Date:</span>{' '}
-                    <span>
-                      {(() => {
-                        let d = visitToPrint.visitDate || '';
-                        if (d.includes('-')) {
-                          const p = d.split('-');
-                          if (p.length === 3 && p[0].length === 4) d = `${p[2]}-${p[1]}-${p[0]}`;
-                        }
-                        let tm = '';
-                        if (visitToPrint.createdAt) {
-                          try {
-                            tm = new Date(visitToPrint.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true });
-                          } catch (e) {}
-                        }
-                        return tm ? `${d}, ${tm}` : d;
-                      })()}
-                    </span>
-                  </div>
-                </div>
+                    <div className="rhPatientInfoBlock" style={styles.rhPatientInfoBlock}>
+                      <div style={styles.rhPatientRow}>
+                        <div style={{ width: '58%', display: 'flex', gap: '4px' }}>
+                          <span style={{ fontWeight: 700 }}>Patient:</span>{' '}
+                          <span style={{ fontWeight: 800, textTransform: 'uppercase' }}>
+                            {visitToPrint.patientName}
+                          </span>
+                        </div>
+                        <div style={{ width: '42%', display: 'flex', gap: '4px' }}>
+                          <span style={{ fontWeight: 700 }}>Date:</span>{' '}
+                          <span>
+                            {(() => {
+                              let d = visitToPrint.visitDate || '';
+                              if (d.includes('-')) {
+                                const p = d.split('-');
+                                if (p.length === 3 && p[0].length === 4) d = `${p[2]}-${p[1]}-${p[0]}`;
+                              }
+                              let tm = '';
+                              if (visitToPrint.createdAt) {
+                                try {
+                                  tm = new Date(visitToPrint.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true });
+                                } catch (e) { }
+                              }
+                              return tm ? `${d}, ${tm}` : d;
+                            })()}
+                          </span>
+                        </div>
+                      </div>
 
-                <div style={styles.rhPatientRow}>
-                  <div style={{ width: '58%', display: 'flex', gap: '4px' }}>
-                    <span style={{ fontWeight: 700 }}>Age:</span>{' '}
-                    <span>{visitToPrint.age ? `${visitToPrint.age} Y` : '—'}</span>
-                  </div>
-                  <div style={{ width: '42%', display: 'flex', gap: '4px' }}>
-                    <span style={{ fontWeight: 700 }}>B.P.:</span>{' '}
-                    <span>{visitToPrint.bp || '-'}</span>
-                  </div>
-                </div>
+                      <div style={styles.rhPatientRow}>
+                        <div style={{ width: '58%', display: 'flex', gap: '4px' }}>
+                          <span style={{ fontWeight: 700 }}>Age:</span>{' '}
+                          <span>{visitToPrint.age ? `${visitToPrint.age} Y` : '—'}</span>
+                        </div>
+                        <div style={{ width: '42%', display: 'flex', gap: '4px' }}>
+                          <span style={{ fontWeight: 700 }}>B.P.:</span>{' '}
+                          <span>{visitToPrint.bp || '-'}</span>
+                        </div>
+                      </div>
 
-                <div style={styles.rhPatientRow}>
-                  <div style={{ width: '58%', display: 'flex', gap: '4px' }}>
-                    <span style={{ fontWeight: 700 }}>Mobile:</span>{' '}
-                    <span>{visitToPrint.phone || '-'}</span>
-                  </div>
-                  <div style={{ width: '42%', display: 'flex', gap: '4px' }}>
-                    <span style={{ fontWeight: 700 }}>Sugar:</span>{' '}
-                    <span>{visitToPrint.sugar || '-'}</span>
-                  </div>
-                </div>
-              </div>
+                      <div style={styles.rhPatientRow}>
+                        <div style={{ width: '58%', display: 'flex', gap: '4px' }}>
+                          <span style={{ fontWeight: 700 }}>Mobile:</span>{' '}
+                          <span>{visitToPrint.phone || '-'}</span>
+                        </div>
+                        <div style={{ width: '42%', display: 'flex', gap: '4px' }}>
+                          <span style={{ fontWeight: 700 }}>Sugar:</span>{' '}
+                          <span>{visitToPrint.sugar || '-'}</span>
+                        </div>
+                      </div>
+                    </div>
 
-              {/* Horizontal Line Divider */}
-              <div style={styles.rhBlackDivider} />
+                    {/* Horizontal Line Divider */}
+                    <div style={styles.rhBlackDivider} />
 
-              {/* 3. ℞ SYMBOL & TABLE */}
-              <div style={{ margin: '2px 0 4px', fontSize: '22px', fontWeight: 900, fontFamily: 'serif' }}>
-                &#8478;
-              </div>
+                    {/* 3. ℞ SYMBOL & TABLE */}
+                    <div style={{ margin: '2px 0 4px', fontSize: '22px', fontWeight: 900, fontFamily: 'serif' }}>
+                      &#8478;
+                    </div>
 
-              <table className="rhRxTable" style={styles.rhRxTable}>
-                <thead>
-                  <tr>
-                    <th style={{ width: '42%', textAlign: 'left', padding: '4px 6px', borderBottom: '1.5px solid #000', fontWeight: 700, fontSize: '11px' }}>{t.colMedicine}</th>
-                    <th style={{ width: '12%', textAlign: 'center', padding: '4px 6px', borderBottom: '1.5px solid #000', fontWeight: 700, fontSize: '11px' }}>{t.colQty}</th>
-                    <th style={{ width: '26%', textAlign: 'center', padding: '4px 6px', borderBottom: '1.5px solid #000', fontWeight: 700, fontSize: '11px' }}>{t.colDose}</th>
-                    <th style={{ width: '20%', textAlign: 'left', padding: '4px 6px', borderBottom: '1.5px solid #000', fontWeight: 700, fontSize: '11px' }}>{t.colInstruction}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {visitToPrint.prescriptions && visitToPrint.prescriptions.length > 0 ? (
-                    visitToPrint.prescriptions.map((p, idx) => {
-                      const isSos = p.timing === 'SOS';
-                      const hasDose = (p.morning && p.morning !== '0') || (p.noon && p.noon !== '0') || (p.evening && p.evening !== '0') || (p.night && p.night !== '0');
-                      let instr = '';
-                      if (isSos) {
-                        instr = p.sosInstruction?.trim() || t.feverSos || 'SOS';
-                      } else if (p.timing === 'BF') {
-                        instr = t.beforeFood;
-                      } else {
-                        instr = t.afterFood;
-                      }
-
-                      return (
-                        <tr key={idx} style={{ borderBottom: '1px solid #E2E8F0' }}>
-                          <td style={{ padding: '7px 6px', fontWeight: 800, textTransform: 'uppercase', fontSize: '12px' }}>
-                            {p.medicine}
-                          </td>
-                          <td style={{ padding: '7px 6px', textAlign: 'center', fontWeight: 800, fontSize: '12px' }}>
-                            {p.qty || '-'}
-                          </td>
-                          <td style={{ padding: '5px 4px', textAlign: 'center' }}>
-                            {isSos || !hasDose ? (
-                              <span style={{ fontSize: '13px', fontWeight: 700 }}>-</span>
-                            ) : (
-                              <table style={styles.rhDoseMiniTable}>
-                                <thead>
-                                  <tr>
-                                    <th style={styles.rhDoseMiniTh}>{t.morning}</th>
-                                    <th style={styles.rhDoseMiniTh}>{t.noon}</th>
-                                    <th style={styles.rhDoseMiniTh}>{t.evening}</th>
-                                    <th style={{ ...styles.rhDoseMiniTh, borderRight: 'none' }}>{t.night}</th>
-                                  </tr>
-                                </thead>
-                                <tbody>
-                                  <tr>
-                                    <td style={styles.rhDoseMiniTd}>{p.morning && p.morning !== '0' ? p.morning : ''}</td>
-                                    <td style={styles.rhDoseMiniTd}>{p.noon && p.noon !== '0' ? p.noon : ''}</td>
-                                    <td style={styles.rhDoseMiniTd}>{p.evening && p.evening !== '0' ? p.evening : ''}</td>
-                                    <td style={{ ...styles.rhDoseMiniTd, borderRight: 'none' }}>{p.night && p.night !== '0' ? p.night : ''}</td>
-                                  </tr>
-                                </tbody>
-                              </table>
-                            )}
-                          </td>
-                          <td style={{ padding: '7px 6px', fontWeight: 700, fontSize: '11px' }}>
-                            {instr}
-                          </td>
+                    <table className="rhRxTable" style={styles.rhRxTable}>
+                      <thead>
+                        <tr>
+                          <th style={{ width: '42%', textAlign: 'left', padding: '4px 6px', borderBottom: '1.5px solid #000', fontWeight: 700, fontSize: '11px' }}>{t.colMedicine}</th>
+                          <th style={{ width: '12%', textAlign: 'center', padding: '4px 6px', borderBottom: '1.5px solid #000', fontWeight: 700, fontSize: '11px' }}>{t.colQty}</th>
+                          <th style={{ width: '26%', textAlign: 'center', padding: '4px 6px', borderBottom: '1.5px solid #000', fontWeight: 700, fontSize: '11px' }}>{t.colDose}</th>
+                          <th style={{ width: '20%', textAlign: 'left', padding: '4px 6px', borderBottom: '1.5px solid #000', fontWeight: 700, fontSize: '11px' }}>{t.colInstruction}</th>
                         </tr>
-                      );
-                    })
-                  ) : (
-                    <tr>
-                      <td colSpan={4} style={{ padding: '16px', textAlign: 'center', color: '#64748B', fontStyle: 'italic' }}>
-                        {t.noPrescription}
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
+                      </thead>
+                      <tbody>
+                        {visitToPrint.prescriptions && visitToPrint.prescriptions.length > 0 ? (
+                          visitToPrint.prescriptions.map((p, idx) => {
+                            const isSos = p.timing === 'SOS';
+                            const hasDose = (p.morning && p.morning !== '0') || (p.noon && p.noon !== '0') || (p.evening && p.evening !== '0') || (p.night && p.night !== '0');
+                            let instr = '';
+                            if (isSos) {
+                              instr = p.sosInstruction?.trim() || t.feverSos || 'SOS';
+                            } else if (p.timing === 'BF') {
+                              instr = t.beforeFood;
+                            } else {
+                              instr = t.afterFood;
+                            }
 
-              {/* 4. ADVICE BOX - ONLY IF GIVEN */}
-              {Boolean(visitToPrint.dietary && visitToPrint.dietary.trim()) && (
-                <div className="rhAdviceBox" style={styles.rhAdviceBox}>
-                  <span style={{ fontWeight: 800, textDecoration: 'underline' }}>
-                    {t.adviceTitle}{' '}
-                  </span>
-                  <span style={{ fontWeight: 700 }}>
-                    {visitToPrint.dietary.trim()}
-                  </span>
-                </div>
-              )}
+                            return (
+                              <tr key={idx} style={{ borderBottom: '1px solid #E2E8F0' }}>
+                                <td style={{ padding: '7px 6px', fontWeight: 800, textTransform: 'uppercase', fontSize: '12px' }}>
+                                  {p.medicine}
+                                </td>
+                                <td style={{ padding: '7px 6px', textAlign: 'center', fontWeight: 800, fontSize: '12px' }}>
+                                  {p.qty || '-'}
+                                </td>
+                                <td style={{ padding: '5px 4px', textAlign: 'center' }}>
+                                  {isSos || !hasDose ? (
+                                    <span style={{ fontSize: '13px', fontWeight: 700 }}>-</span>
+                                  ) : (
+                                    <table style={styles.rhDoseMiniTable}>
+                                      <thead>
+                                        <tr>
+                                          <th style={styles.rhDoseMiniTh}>{t.morning}</th>
+                                          <th style={styles.rhDoseMiniTh}>{t.noon}</th>
+                                          <th style={styles.rhDoseMiniTh}>{t.evening}</th>
+                                          <th style={{ ...styles.rhDoseMiniTh, borderRight: 'none' }}>{t.night}</th>
+                                        </tr>
+                                      </thead>
+                                      <tbody>
+                                        <tr>
+                                          <td style={styles.rhDoseMiniTd}>{p.morning && p.morning !== '0' ? p.morning : ''}</td>
+                                          <td style={styles.rhDoseMiniTd}>{p.noon && p.noon !== '0' ? p.noon : ''}</td>
+                                          <td style={styles.rhDoseMiniTd}>{p.evening && p.evening !== '0' ? p.evening : ''}</td>
+                                          <td style={{ ...styles.rhDoseMiniTd, borderRight: 'none' }}>{p.night && p.night !== '0' ? p.night : ''}</td>
+                                        </tr>
+                                      </tbody>
+                                    </table>
+                                  )}
+                                </td>
+                                <td style={{ padding: '7px 6px', fontWeight: 700, fontSize: '11px' }}>
+                                  {instr}
+                                </td>
+                              </tr>
+                            );
+                          })
+                        ) : (
+                          <tr>
+                            <td colSpan={4} style={{ padding: '16px', textAlign: 'center', color: '#64748B', fontStyle: 'italic' }}>
+                              {t.noPrescription}
+                            </td>
+                          </tr>
+                        )}
+                      </tbody>
+                    </table>
+
+                    {/* 4. ADVICE BOX - ONLY IF GIVEN */}
+                    {Boolean(visitToPrint.dietary && visitToPrint.dietary.trim()) && (
+                      <div className="rhAdviceBox" style={styles.rhAdviceBox}>
+                        <span style={{ fontWeight: 800, textDecoration: 'underline' }}>
+                          {t.adviceTitle}{' '}
+                        </span>
+                        <span style={{ fontWeight: 700 }}>
+                          {visitToPrint.dietary.trim()}
+                        </span>
+                      </div>
+                    )}
                   </>
                 );
               })()}
@@ -1994,8 +1994,8 @@ export const RecentHistory = ({
                       border: isHighlighted
                         ? `2.5px solid ${lang.color}`
                         : isCurrent
-                        ? `2px solid ${lang.color}`
-                        : `1.5px solid ${lang.border}`,
+                          ? `2px solid ${lang.color}`
+                          : `1.5px solid ${lang.border}`,
                       borderRadius: '8px',
                       cursor: 'pointer',
                       textAlign: 'left',
