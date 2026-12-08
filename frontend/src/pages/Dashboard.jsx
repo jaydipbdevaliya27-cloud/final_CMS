@@ -395,7 +395,6 @@ export const Dashboard = () => {
           overallDue: 0,
         };
         const recentVisits = dashboardData?.recentVisits || [];
-        const recentPatients = dashboardData?.recentPatients || [];
         const last7Days = dashboardData?.last7Days || [];
 
         const maxDayCount = Math.max(1, ...last7Days.map((d) => d.count || 0));
@@ -825,76 +824,6 @@ export const Dashboard = () => {
                         })}
                       </tbody>
                     </table>
-                  </div>
-                )}
-              </div>
-
-              {/* Card C: Recently Registered Patients (Moved to the End of Dashboard) */}
-              <div style={{ ...styles.dashCard, width: '100%' }}>
-                <div style={styles.dashCardHeader}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <UserCheck size={16} color="var(--primary)" />
-                    <h3 style={styles.dashCardTitle}>Recently Registered Patients</h3>
-                    <span style={styles.dashCountBadge}>{recentPatients.length}</span>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab('add-member')}
-                    style={styles.dashHeaderLink}
-                  >
-                    <Plus size={13} />
-                    <span>Add Patient</span>
-                  </button>
-                </div>
-
-                {recentPatients.length === 0 ? (
-                  <div style={styles.dashEmptyMini}>
-                    <p style={{ margin: 0, fontSize: '12px', color: 'var(--text-muted)' }}>
-                      No patients enrolled yet.
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => setActiveTab('family-head')}
-                      style={styles.dashLinkButton}
-                    >
-                      Register First Family Head &rarr;
-                    </button>
-                  </div>
-                ) : (
-                  <div style={styles.recentPatientsGrid}>
-                    {recentPatients.map((p) => (
-                      <div
-                        key={p._id}
-                        style={styles.recentPatientItem}
-                        onClick={() => {
-                          setSelectedPatientId(p.patientId || p._id);
-                          setActiveTab('patient-record');
-                        }}
-                      >
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                            <strong style={{ fontSize: '13px', color: 'var(--text)' }}>
-                              {p.name || p.fullName}
-                            </strong>
-                            {p.isFamilyHead && (
-                              <span style={styles.headTagMini}>Head</span>
-                            )}
-                          </div>
-                          <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-                            PID: {p.patientId} &bull; Age: {p.age || '-'} &bull; {p.gender || '-'} &bull; {p.area || p.society || 'Surat'}
-                          </span>
-                        </div>
-
-                        <button
-                          type="button"
-                          style={styles.launchCaseBtn}
-                          title="Start Consultation"
-                        >
-                          <Stethoscope size={13} />
-                        </button>
-                      </div>
-                    ))}
                   </div>
                 )}
               </div>
