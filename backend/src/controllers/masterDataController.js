@@ -1,4 +1,6 @@
 import MasterData, { getMasterModel, getAllMasterModels, MASTER_COLLECTION_MAP } from '../models/MasterData.js';
+import Cut from '../models/Cut.js';
+import Expense from '../models/Expense.js';
 import { toUpperTrim } from '../utils/textUtils.js';
 
 // Escape regex special characters
@@ -140,6 +142,49 @@ export const cleanupCompositeMasterData = async () => {
         });
       }
       console.log('[Master Data] Seeded default SOS instruction entries.');
+    }
+
+    // Migrate legacy 'center' and 'company' MasterData entries to dedicated collections
+    const legacyCenters = await MasterData.find({ type: 'center' });
+    for (const c of legacyCenters) {
+      await autoSaveMasterItem('cut_company', c.value, c.shortcut);
+      await MasterData.findByIdAndDelete(c._id);
+    }
+    const legacyCompanies = await MasterData.find({ type: 'company' });
+    for (const comp of legacyCompanies) {
+      await autoSaveMasterItem('expense_company', comp.value, comp.shortcut);
+      await MasterData.findByIdAndDelete(comp._id);
+    }
+
+    // Sync existing Cut & Expense records into Master Data if their collections are empty
+    const CutCompanyModel = getMasterModel('cut_company');
+    if ((await CutCompanyModel.countDocuments({})) === 0) {
+      const cutCenters = await Cut.distinct('centerName');
+      for (const center of cutCenters) {
+        if (center && String(center).trim()) {
+          await autoSaveMasterItem('cut_company', String(center));
+        }
+      }
+    }
+
+    const ExpenseCompanyModel = getMasterModel('expense_company');
+    if ((await ExpenseCompanyModel.countDocuments({})) === 0) {
+      const expCompanies = await Expense.distinct('companyName');
+      for (const comp of expCompanies) {
+        if (comp && String(comp).trim()) {
+          await autoSaveMasterItem('expense_company', String(comp));
+        }
+      }
+    }
+
+    const ExpenseCategoryModel = getMasterModel('expense_category');
+    if ((await ExpenseCategoryModel.countDocuments({})) === 0) {
+      const expCategories = await Expense.distinct('category');
+      for (const cat of expCategories) {
+        if (cat && String(cat).trim()) {
+          await autoSaveMasterItem('expense_category', String(cat));
+        }
+      }
     }
   } catch (e) {
     console.error('Error cleaning composite master data:', e.message);
@@ -305,17 +350,22 @@ export const updateMasterItem = async (req, res) => {
   try {
     const { value, shortcut, type } = req.body;
     let item = null;
-    if (type && MASTER_COLLECTION_MAP[String(type).trim().toLowerCase()]) {
-      item = await getMasterModel(type).findById(req.params.id);
+    let resolvedType = type ? String(type).trim().toLowerCase() : '';
+    if (resolvedType && MASTER_COLLECTION_MAP[resolvedType]) {
+      item = await getMasterModel(resolvedType).findById(req.params.id);
     }
     if (!item) {
-      for (const { model } of getAllMasterModels()) {
+      for (const { type: t, model } of getAllMasterModels()) {
         item = await model.findById(req.params.id);
-        if (item) break;
+        if (item) {
+          resolvedType = t;
+          break;
+        }
       }
     }
     if (!item) {
       item = await MasterData.findById(req.params.id);
+      if (item && item.type) resolvedType = String(item.type).trim().toLowerCase();
     }
 
     if (!item) {
@@ -325,6 +375,7 @@ export const updateMasterItem = async (req, res) => {
       });
     }
 
+    const oldValue = item.value;
     if (value && value.trim()) {
       item.value = item.type === 'dietary' ? value.trim() : toUpperTrim(value);
     }
@@ -333,6 +384,18 @@ export const updateMasterItem = async (req, res) => {
     }
 
     await item.save();
+
+    // Cascade rename to linked Cut Master / Expense Tracker records for consistency
+    if (oldValue && item.value && oldValue !== item.value) {
+      const oldRegex = new RegExp(`^${escapeRegex(oldValue.trim())}$`, 'i');
+      if (resolvedType === 'cut_company') {
+        await Cut.updateMany({ centerName: { $regex: oldRegex } }, { $set: { centerName: item.value } });
+      } else if (resolvedType === 'expense_company') {
+        await Expense.updateMany({ companyName: { $regex: oldRegex } }, { $set: { companyName: item.value } });
+      } else if (resolvedType === 'expense_category') {
+        await Expense.updateMany({ category: { $regex: oldRegex } }, { $set: { category: item.value } });
+      }
+    }
 
     return res.status(200).json({
       success: true,
@@ -355,17 +418,22 @@ export const deleteMasterItem = async (req, res) => {
   try {
     const type = req.query.type || req.body?.type;
     let item = null;
-    if (type && MASTER_COLLECTION_MAP[String(type).trim().toLowerCase()]) {
-      item = await getMasterModel(type).findByIdAndDelete(req.params.id);
+    let resolvedType = type ? String(type).trim().toLowerCase() : '';
+    if (resolvedType && MASTER_COLLECTION_MAP[resolvedType]) {
+      item = await getMasterModel(resolvedType).findByIdAndDelete(req.params.id);
     }
     if (!item) {
-      for (const { model } of getAllMasterModels()) {
+      for (const { type: t, model } of getAllMasterModels()) {
         item = await model.findByIdAndDelete(req.params.id);
-        if (item) break;
+        if (item) {
+          resolvedType = t;
+          break;
+        }
       }
     }
     if (!item) {
       item = await MasterData.findByIdAndDelete(req.params.id);
+      if (item && item.type) resolvedType = String(item.type).trim().toLowerCase();
     }
 
     if (!item) {
@@ -375,9 +443,29 @@ export const deleteMasterItem = async (req, res) => {
       });
     }
 
+    // Cascade delete any Cut Master / Expense Tracker records using this deleted Master Data item
+    let deletedLinkedCount = 0;
+    if (item.value && item.value.trim()) {
+      const valRegex = new RegExp(`^${escapeRegex(item.value.trim())}$`, 'i');
+      if (resolvedType === 'cut_company') {
+        const delRes = await Cut.deleteMany({ centerName: { $regex: valRegex } });
+        deletedLinkedCount = delRes.deletedCount || 0;
+      } else if (resolvedType === 'expense_company') {
+        const delRes = await Expense.deleteMany({ companyName: { $regex: valRegex } });
+        deletedLinkedCount = delRes.deletedCount || 0;
+      } else if (resolvedType === 'expense_category') {
+        const delRes = await Expense.deleteMany({ category: { $regex: valRegex } });
+        deletedLinkedCount = delRes.deletedCount || 0;
+      }
+    }
+
     return res.status(200).json({
       success: true,
-      message: 'Master item deleted successfully',
+      deletedLinkedCount,
+      message:
+        deletedLinkedCount > 0
+          ? `Master item deleted along with ${deletedLinkedCount} linked record(s)`
+          : 'Master item deleted successfully',
     });
   } catch (error) {
     return res.status(500).json({

@@ -171,7 +171,7 @@ export const createExpense = async (req, res) => {
       await autoSaveMasterItem('expense_category', cleanCategory);
     }
     if (cleanCompany) {
-      await autoSaveMasterItem('company', cleanCompany);
+      await autoSaveMasterItem('expense_company', cleanCompany);
     }
 
     return res.status(201).json({
@@ -218,7 +218,7 @@ export const updateExpense = async (req, res) => {
     if (companyName !== undefined) {
       expense.companyName = companyName.trim().toUpperCase();
       if (expense.companyName) {
-        await autoSaveMasterItem('company', expense.companyName);
+        await autoSaveMasterItem('expense_company', expense.companyName);
       }
     }
     if (category !== undefined && category.trim()) {

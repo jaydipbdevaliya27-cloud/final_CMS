@@ -170,9 +170,9 @@ export const createCut = async (req, res) => {
       notes: notes.trim(),
     });
 
-    // Auto-save category & center name in Master Data
+    // Auto-save category & cut company name in Master Data
     await autoSaveMasterItem('cut_category', cleanCategory);
-    await autoSaveMasterItem('center', cleanCenter);
+    await autoSaveMasterItem('cut_company', cleanCenter);
 
     return res.status(201).json({
       success: true,
@@ -218,7 +218,7 @@ export const updateCut = async (req, res) => {
     if (date !== undefined) cut.date = date;
     if (centerName !== undefined && centerName.trim()) {
       cut.centerName = centerName.trim().toUpperCase();
-      await autoSaveMasterItem('center', cut.centerName);
+      await autoSaveMasterItem('cut_company', cut.centerName);
     }
     if (patientName !== undefined) cut.patientName = patientName.trim();
     if (category !== undefined && category.trim()) {

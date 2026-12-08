@@ -46,7 +46,7 @@ export const CutMaster = ({ onNavigateToDashboard, onLock }) => {
 
   const loadSuggestions = async () => {
     try {
-      const res = await masterDataAPI.getItems('center', '', 1, 150);
+      const res = await masterDataAPI.getItems('cut_company', '', 1, 200);
       if (res?.success && Array.isArray(res.data)) {
         const list = res.data.map((c) => c.value?.toUpperCase()).filter(Boolean);
         setCompanySuggestions([...new Set(list)]);

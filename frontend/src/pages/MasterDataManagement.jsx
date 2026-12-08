@@ -140,6 +140,45 @@ export const CATEGORIES = [
     namePlaceholder: 'e.g. Penicillin',
     codePlaceholder: 'e.g. PEN',
   },
+  {
+    id: 'cut_company',
+    label: 'Cut Companies',
+    icon: Building,
+    title: 'All Cut Master Diagnostic Centers & Companies',
+    singular: 'Cut Company',
+    plural: 'Cut Companies',
+    codeHeader: 'SHORTCUT / CODE',
+    nameHeader: 'CUT MASTER COMPANY / CENTER NAME',
+    searchPlaceholder: 'Search cut company or code...',
+    namePlaceholder: 'e.g. APOLLO DIAGNOSTICS, RADIANCE LAB',
+    codePlaceholder: 'e.g. APL, RAD',
+  },
+  {
+    id: 'expense_company',
+    label: 'Expense Companies',
+    icon: Building,
+    title: 'All Expense Tracker Companies & Vendors',
+    singular: 'Expense Company',
+    plural: 'Expense Companies',
+    codeHeader: 'SHORTCUT / CODE',
+    nameHeader: 'EXPENSE COMPANY / VENDOR NAME',
+    searchPlaceholder: 'Search expense company or code...',
+    namePlaceholder: 'e.g. SHREE RAM PHARMA, GUJARAT MEDICAL',
+    codePlaceholder: 'e.g. SRP, GMA',
+  },
+  {
+    id: 'expense_category',
+    label: 'Expense Categories',
+    icon: Layers,
+    title: 'All Expense Tracker Categories',
+    singular: 'Expense Category',
+    plural: 'Expense Categories',
+    codeHeader: 'SHORTCUT / CODE',
+    nameHeader: 'EXPENSE CATEGORY NAME',
+    searchPlaceholder: 'Search expense category or code...',
+    namePlaceholder: 'e.g. MEDICINE PURCHASE, ELECTRICITY BILL',
+    codePlaceholder: 'e.g. MED, ELEC',
+  },
 ];
 
 export const NAVIGATION_TARGETS = [
@@ -457,6 +496,7 @@ export const MasterDataManagement = () => {
       setIsSaving(true);
       if (editingItem) {
         const res = await masterDataAPI.updateItem(editingItem._id, {
+          type: activeCategory.id,
           value: finalVal,
           shortcut: finalShort,
         });
@@ -494,18 +534,21 @@ export const MasterDataManagement = () => {
   };
 
   const handleDelete = async (item) => {
-    if (
-      !window.confirm(
-        `Are you sure you want to delete "${item.value}" from ${activeCategory.plural}?`
-      )
-    ) {
+    const isCascadeCategory = ['cut_company', 'expense_company', 'expense_category'].includes(
+      activeCategory.id
+    );
+    const confirmMsg = isCascadeCategory
+      ? `Are you sure you want to delete "${item.value}" from ${activeCategory.plural}?\n\nAll linked records using "${item.value}" will also be permanently deleted.`
+      : `Are you sure you want to delete "${item.value}" from ${activeCategory.plural}?`;
+
+    if (!window.confirm(confirmMsg)) {
       return;
     }
 
     try {
-      const res = await masterDataAPI.deleteItem(item._id);
+      const res = await masterDataAPI.deleteItem(item._id, activeCategory.id);
       if (res.success) {
-        showToast(`Deleted "${item.value}" from master records.`);
+        showToast(res.message || `Deleted "${item.value}" from master records.`);
         invalidateMasterCache(activeCategory.id);
         if (activeCategory.id === 'navigation') {
           window.dispatchEvent(new CustomEvent('cms-navigation-shortcuts-updated'));

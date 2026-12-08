@@ -43,29 +43,10 @@ export const ExpenseMaster = ({ onNavigateToDashboard, onLock }) => {
   const [filterFrom, setFilterFrom] = useState('');
   const [filterTo, setFilterTo] = useState('');
 
-  // Autocomplete Datalists for Company and Category
-  const [companyList, setCompanyList] = useState([
-    'SHREE RAM PHARMA',
-    'GUJARAT MEDICAL AGENCY',
-    'SUN PHARMA DISTRIBUTORS',
-    'CIPLA MEDICAL STORE',
-    'APOLLO HEALTHCARE',
-    'KALYAN PHARMA',
-  ]);
+  // Autocomplete Datalists for Company and Category (synced with Master Data)
+  const [companyList, setCompanyList] = useState([]);
 
-  const [categoryList, setCategoryList] = useState([
-    'BILL',
-    'MEDICINE PURCHASE',
-    'ELECTRICITY BILL',
-    'CLINIC RENT',
-    'STAFF SALARY',
-    'TEA & REFRESHMENTS',
-    'STATIONERY & PRINTING',
-    'CLEANING & MAINTENANCE',
-    'DISPOSABLES / SYRINGES',
-    'TELEPHONE & INTERNET',
-    'MISCELLANEOUS',
-  ]);
+  const [categoryList, setCategoryList] = useState([]);
 
   // Toast notifications
   const [toast, setToast] = useState({ show: false, text: '', type: 'success' });
@@ -86,22 +67,18 @@ export const ExpenseMaster = ({ onNavigateToDashboard, onLock }) => {
   const loadMasterData = async () => {
     try {
       const [compRes, catRes] = await Promise.allSettled([
-        masterDataAPI.getItems('company', '', 1, 100),
-        masterDataAPI.getItems('expense_category', '', 1, 100),
+        masterDataAPI.getItems('expense_company', '', 1, 200),
+        masterDataAPI.getItems('expense_category', '', 1, 200),
       ]);
 
       if (compRes.status === 'fulfilled' && compRes.value?.success && Array.isArray(compRes.value.data)) {
         const comps = compRes.value.data.map((c) => c.value?.toUpperCase()).filter(Boolean);
-        if (comps.length > 0) {
-          setCompanyList((prev) => [...new Set([...prev, ...comps])]);
-        }
+        setCompanyList([...new Set(comps)]);
       }
 
       if (catRes.status === 'fulfilled' && catRes.value?.success && Array.isArray(catRes.value.data)) {
         const cats = catRes.value.data.map((c) => c.value?.toUpperCase()).filter(Boolean);
-        if (cats.length > 0) {
-          setCategoryList((prev) => [...new Set([...prev, ...cats])]);
-        }
+        setCategoryList([...new Set(cats)]);
       }
     } catch (e) {
       console.warn('Could not load master data:', e);

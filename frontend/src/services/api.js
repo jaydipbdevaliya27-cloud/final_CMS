@@ -119,8 +119,10 @@ export const masterDataAPI = {
     const response = await api.put(`/master-data/${id}`, data);
     return response.data;
   },
-  deleteItem: async (id) => {
-    const response = await api.delete(`/master-data/${id}`);
+  deleteItem: async (id, type = '') => {
+    const response = await api.delete(`/master-data/${id}`, {
+      params: type ? { type } : {},
+    });
     return response.data;
   },
 };
