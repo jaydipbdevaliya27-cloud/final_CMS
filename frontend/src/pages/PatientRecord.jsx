@@ -4629,7 +4629,7 @@ export const PatientRecord = ({
                 {/* Charge Field Row: Charged Amount, Received Amount, and Patient Due */}
                 <div style={styles.photoRow3Col}>
                   <div style={styles.photoFieldGroup}>
-                    <label style={styles.photoLabel}>Charged Amount (₹):</label>
+                    <label style={{ ...styles.photoLabel, fontSize: '11.5px', fontWeight: 800 }}>Charged Amount (₹):</label>
                     <input
                       ref={chargeInputRef}
                       type="number"
@@ -4654,13 +4654,13 @@ export const PatientRecord = ({
                           receivedInputRef.current?.select?.();
                         }
                       }}
-                      style={styles.photoInput}
+                      style={{ ...styles.photoInput, height: '34px', fontSize: '16px', fontWeight: 800 }}
                       disabled={!currentPatient}
                     />
                   </div>
 
                   <div style={styles.photoFieldGroup}>
-                    <label style={styles.photoLabel}>Received Amount (₹):</label>
+                    <label style={{ ...styles.photoLabel, fontSize: '11.5px', fontWeight: 800 }}>Received Amount (₹):</label>
                     <input
                       ref={receivedInputRef}
                       type="number"
@@ -4676,13 +4676,13 @@ export const PatientRecord = ({
                           saveBtnRef.current?.focus();
                         }
                       }}
-                      style={styles.photoInput}
+                      style={{ ...styles.photoInput, height: '34px', fontSize: '16px', fontWeight: 800 }}
                       disabled={!currentPatient}
                     />
                   </div>
 
                   <div style={styles.photoFieldGroup}>
-                    <label style={styles.photoLabel}>Patient Due (₹):</label>
+                    <label style={{ ...styles.photoLabel, fontSize: '11.5px', fontWeight: 800 }}>Patient Due (₹):</label>
                     <input
                       type="text"
                       readOnly
@@ -4690,6 +4690,9 @@ export const PatientRecord = ({
                       value={currentPatient ? String(finalPatientDue) : ''}
                       style={{
                         ...styles.photoInput,
+                        height: '34px',
+                        fontSize: '16px',
+                        fontWeight: 800,
                         backgroundColor: finalPatientDue > 0 ? '#FEF2F2' : '#F8FAFC',
                         color: finalPatientDue > 0 ? '#DC2626' : '#0F172A',
                         borderColor: finalPatientDue > 0 ? '#FCA5A5' : '#64748B',
