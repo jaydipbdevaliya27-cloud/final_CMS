@@ -2774,7 +2774,6 @@ export const PatientRecord = ({
                     ref={patientSearchInputRef}
                     type="text"
                     value={currentPatient ? currentPatient.name : patientSearch}
-                    placeholder="Search Patient Name..."
                     onChange={(e) => {
                       if (currentPatient) {
                         handleClearActivePatient();
@@ -3254,7 +3253,6 @@ export const PatientRecord = ({
                             }
                           }
                         }}
-                        placeholder="Search or enter Family Head..."
                         style={{
                           ...styles.photoInput,
                           backgroundColor: selectedFamily ? '#EFF6FF' : (currentPatient.isNewPatient ? '#F0FDF4' : '#FFFFFF'),
@@ -3359,7 +3357,6 @@ export const PatientRecord = ({
                       type="text"
                       disabled
                       value=""
-                      placeholder="Family Head / ID"
                       style={{
                         ...styles.photoInput,
                         backgroundColor: '#F8FAFC',
@@ -3385,14 +3382,12 @@ export const PatientRecord = ({
                         setAgeManuallyEdited(true);
                       }}
                       onKeyDown={(e) => handlePatientDetailEnter(e, patientAge, dobInputRef)}
-                      placeholder="e.g. 23"
                       style={{ ...styles.photoInput, width: '42px', flexShrink: 0 }}
                     />
                     <input
                       type="text"
                       readOnly
                       value={calculateDetailedAge(patientDob)}
-                      placeholder="Age (Y M D)"
                       title="Auto-calculated exact age in Years, Months, and Days from DOB"
                       style={{ ...styles.photoInput, flex: 1, backgroundColor: '#F8FAFC', color: '#1E40AF', fontWeight: 600, fontSize: '10px' }}
                     />
@@ -3437,7 +3432,6 @@ export const PatientRecord = ({
                     value={patientPhone}
                     onChange={(e) => setPatientPhone(e.target.value)}
                     onKeyDown={(e) => handlePatientDetailEnter(e, patientPhone, houseNoInputRef)}
-                    placeholder="Mobile No"
                     style={styles.photoInput}
                   />
                 </div>
@@ -3453,7 +3447,6 @@ export const PatientRecord = ({
                     value={patientHouseNo}
                     onChange={(e) => setPatientHouseNo(e.target.value)}
                     onKeyDown={(e) => handlePatientDetailEnter(e, patientHouseNo, societyInputRef)}
-                    placeholder="House #"
                     style={styles.photoInput}
                   />
                 </div>
@@ -3478,7 +3471,6 @@ export const PatientRecord = ({
                     onTabEmptyNext={() => {
                       bpInputRef.current?.focus();
                     }}
-                    placeholder="Society / Area"
                     inputStyle={styles.photoInput}
                   />
                 </div>
@@ -3494,7 +3486,6 @@ export const PatientRecord = ({
                     value={visitForm.bp}
                     onChange={(e) => updateFormField('bp', e.target.value)}
                     onKeyDown={(e) => handlePatientDetailEnter(e, visitForm.bp, sugarInputRef)}
-                    placeholder="e.g. 120/80"
                     style={styles.photoInput}
                   />
                 </div>
@@ -3507,7 +3498,6 @@ export const PatientRecord = ({
                     value={visitForm.sugar}
                     onChange={(e) => updateFormField('sugar', e.target.value)}
                     onKeyDown={(e) => handlePatientDetailEnter(e, visitForm.sugar, otherInputRef)}
-                    placeholder="mg/dL"
                     style={styles.photoInput}
                   />
                 </div>
@@ -3527,7 +3517,6 @@ export const PatientRecord = ({
                         handlePatientDetailEnter(e, visitForm.other, allergyInputRef);
                       }
                     }}
-                    placeholder="Pulse / Spo2"
                     style={styles.photoInput}
                   />
                 </div>

@@ -468,7 +468,6 @@ export const FamilyHeadRegistration = ({ onNavigateToAddMember, onNavigateToPati
               <input
                 type="text"
                 required
-                placeholder="(SURNAME NAME FATHER'S NAME)"
                 value={formData.headName}
                 onChange={(e) => handleInputChange('headName', e.target.value)}
                 style={styles.input}
@@ -485,7 +484,6 @@ export const FamilyHeadRegistration = ({ onNavigateToAddMember, onNavigateToPati
                 <label style={styles.label}>AGE</label>
                 <input
                   type="text"
-                  placeholder="e.g. 45, 6M"
                   value={formData.age}
                   onChange={(e) => handleInputChange('age', e.target.value)}
                   style={styles.input}
@@ -555,7 +553,6 @@ export const FamilyHeadRegistration = ({ onNavigateToAddMember, onNavigateToPati
               <MasterDataInput
                 type="allergy"
                 allowMultiple={true}
-                placeholder="e.g. PEN -> Penicillin"
                 value={formData.allergy}
                 onChange={(val) => handleInputChange('allergy', val)}
                 inputStyle={styles.input}
@@ -571,7 +568,6 @@ export const FamilyHeadRegistration = ({ onNavigateToAddMember, onNavigateToPati
                 <label style={styles.label}>HOUSE NO.</label>
                 <input
                   type="text"
-                  placeholder="House #"
                   value={formData.houseNo}
                   onChange={(e) => handleInputChange('houseNo', e.target.value)}
                   style={styles.input}
@@ -584,7 +580,6 @@ export const FamilyHeadRegistration = ({ onNavigateToAddMember, onNavigateToPati
                 </label>
                 <MasterDataInput
                   type="area"
-                  placeholder="e.g. Vastrapur"
                   value={formData.area}
                   onChange={(val) => handleInputChange('area', val)}
                   inputStyle={styles.input}
@@ -617,7 +612,6 @@ export const FamilyHeadRegistration = ({ onNavigateToAddMember, onNavigateToPati
                 <label style={styles.label}>PHONE NUMBER</label>
                 <input
                   type="tel"
-                  placeholder="10-digit mobile"
                   value={formData.phone}
                   onChange={(e) => handleInputChange('phone', e.target.value)}
                   style={styles.input}
