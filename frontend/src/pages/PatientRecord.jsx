@@ -528,23 +528,23 @@ export const PatientRecord = ({
   const [tempAllergy, setTempAllergy] = useState('');
   const [tempComplaint, setTempComplaint] = useState('');
   const [tempInvestigation, setTempInvestigation] = useState('');
-  const [tempLabName, setTempLabName] = useState('CARE');
+  const [tempLabName, setTempLabName] = useState('');
   const [tempIpd, setTempIpd] = useState('');
   const [clinicMedForm, setClinicMedForm] = useState({
     medicine: '',
-    qty: '1',
-    morning: '1',
-    noon: '0',
-    evening: '1',
+    qty: '',
+    morning: '',
+    noon: '',
+    evening: '',
   });
   const [rxForm, setRxForm] = useState({
     medicine: '',
-    qty: '10',
-    morning: '1',
-    noon: '0',
-    evening: '1',
-    night: '0',
-    timing: 'AF',
+    qty: '',
+    morning: '',
+    noon: '',
+    evening: '',
+    night: '',
+    timing: '',
     sosInstruction: '',
   });
   const [editingTreatmentId, setEditingTreatmentId] = useState(null);
@@ -574,8 +574,8 @@ export const PatientRecord = ({
     treatments: [],
     prescriptions: [],
     dietary: '',
-    charge: '0',
-    received: '0',
+    charge: '',
+    received: '',
   };
 
   const [visitForm, setVisitForm] = useState(initialVisitForm);
@@ -1277,11 +1277,6 @@ export const PatientRecord = ({
     setSelectedFamily(fam);
     setFamilyHeadName(fam.headName || '');
     setShowFamilyHeadDropdown(false);
-    // Auto-populate address & phone from selected family if currently blank
-    if (!patientHouseNo && fam.houseNo) setPatientHouseNo(fam.houseNo);
-    if (!patientSociety && fam.society) setPatientSociety(fam.society);
-    if (!patientArea && fam.area) setPatientArea(fam.area);
-    if (!patientPhone && fam.phone) setPatientPhone(fam.phone);
     focusAgeField();
   };
 
@@ -1409,9 +1404,9 @@ export const PatientRecord = ({
       treatments: [],
       prescriptions: [],
       dietary: '',
-      charge: '0',
-      received: '0',
-      due: '0',
+      charge: '',
+      received: '',
+      due: '',
     };
     setVisitForm(cleanForm);
     visitFormRef.current = cleanForm;
@@ -1554,7 +1549,7 @@ export const PatientRecord = ({
   const handleAddInvestigation = (valToAdd = null) => {
     const repType = (typeof valToAdd === 'string' && valToAdd.trim() ? valToAdd : tempInvestigation).trim().toUpperCase();
     if (!repType) return;
-    const labName = (tempLabName.trim() || 'CARE').toUpperCase();
+    const labName = tempLabName.trim().toUpperCase();
     setVisitForm((prev) => {
       const current = prev || visitFormRef.current || visitForm;
       const list = current.investigationList || [];
@@ -1616,10 +1611,10 @@ export const PatientRecord = ({
     const updatedItem = {
       id: editingTreatmentId || Date.now() + '-' + Math.random(),
       item: resolvedMed,
-      qty: String(clinicMedForm.qty || '1').trim() || '1',
-      morning: String(clinicMedForm.morning || '1').trim(),
-      noon: String(clinicMedForm.noon || '0').trim(),
-      evening: String(clinicMedForm.evening || '1').trim(),
+      qty: String(clinicMedForm.qty || '').trim(),
+      morning: String(clinicMedForm.morning || '').trim(),
+      noon: String(clinicMedForm.noon || '').trim(),
+      evening: String(clinicMedForm.evening || '').trim(),
     };
     setVisitForm((prev) => {
       const current = prev || visitFormRef.current || visitForm;
@@ -1632,7 +1627,7 @@ export const PatientRecord = ({
       return updated;
     });
     setEditingTreatmentId(null);
-    setClinicMedForm({ medicine: '', qty: '1', morning: '1', noon: '0', evening: '1' });
+    setClinicMedForm({ medicine: '', qty: '', morning: '', noon: '', evening: '' });
     setTimeout(() => {
       clinicMedInputRef.current?.focus();
     }, 40);
@@ -1662,11 +1657,11 @@ export const PatientRecord = ({
       id: editingRxId || Date.now() + '-' + Math.random(),
       medicine: resolvedMed,
       qty: String(rxForm.qty || '').trim(),
-      morning: String(rxForm.morning || '1').trim(),
-      noon: String(rxForm.noon || '0').trim(),
-      evening: String(rxForm.evening || '1').trim(),
-      night: String(rxForm.night || '0').trim(),
-      timing: rxForm.timing || 'AF',
+      morning: String(rxForm.morning || '').trim(),
+      noon: String(rxForm.noon || '').trim(),
+      evening: String(rxForm.evening || '').trim(),
+      night: String(rxForm.night || '').trim(),
+      timing: rxForm.timing || '',
       sosInstruction: resolvedSos,
     };
     setVisitForm((prev) => {
@@ -1680,7 +1675,7 @@ export const PatientRecord = ({
       return updated;
     });
     setEditingRxId(null);
-    setRxForm({ medicine: '', qty: '10', morning: '1', noon: '0', evening: '1', night: '0', timing: 'AF', sosInstruction: '' });
+    setRxForm({ medicine: '', qty: '', morning: '', noon: '', evening: '', night: '', timing: '', sosInstruction: '' });
     setTimeout(() => {
       rxMedInputRef.current?.focus();
     }, 40);
@@ -1977,9 +1972,9 @@ export const PatientRecord = ({
       treatments: [],
       prescriptions: [],
       dietary: '',
-      charge: '0',
-      received: '0',
-      due: '0',
+      charge: '',
+      received: '',
+      due: '',
     };
     visitFormRef.current = freshForm;
     setVisitForm(freshForm);
@@ -2009,7 +2004,7 @@ export const PatientRecord = ({
         ? visit.investigation.split(',').map((i, idx) => ({
           id: `${Date.now()}-${idx}`,
           reportType: i.trim().toUpperCase(),
-          labName: 'CARE',
+          labName: '',
         }))
         : []);
     const ipdList = Array.isArray(visit.ipdDetails)
@@ -2180,15 +2175,15 @@ export const PatientRecord = ({
       setTempIpd('');
       setDietaryTextInput('');
       setDietaryCodeInput('');
-      setClinicMedForm({ medicine: '', qty: '', morning: '1', noon: '0', evening: '1' });
+      setClinicMedForm({ medicine: '', qty: '', morning: '', noon: '', evening: '' });
       setRxForm({
         medicine: '',
         qty: '',
-        morning: '1',
-        noon: '0',
-        evening: '1',
-        night: '0',
-        timing: 'AF',
+        morning: '',
+        noon: '',
+        evening: '',
+        night: '',
+        timing: '',
         sosInstruction: '',
       });
       setShowInlineHistory(false);
@@ -2332,7 +2327,7 @@ export const PatientRecord = ({
         investigationList: (form.investigationList || []).map((i) => ({
           ...i,
           reportType: upper(i?.reportType),
-          labName: upper(i?.labName || 'CARE'),
+          labName: upper(i?.labName || ''),
         })),
         complaint: upper(cleanComplaints),
         complaintList: (form.complaintList || []).map((c) => upper(c)).filter(Boolean),
@@ -3729,7 +3724,7 @@ export const PatientRecord = ({
                       (visitForm.investigationList || []).map((inv) => (
                         <tr key={inv.id} style={styles.photoTableTr}>
                           <td style={styles.photoTdBold}>{inv.reportType}</td>
-                          <td style={styles.photoTd}>{inv.labName || 'CARE'}</td>
+                          <td style={styles.photoTd}>{inv.labName || '-'}</td>
                           <td style={{ ...styles.photoTd, textAlign: 'center' }}>
                             <button
                               type="button"
@@ -3951,7 +3946,7 @@ export const PatientRecord = ({
                       type="button"
                       onClick={() => {
                         setEditingTreatmentId(null);
-                        setClinicMedForm({ medicine: '', qty: '1', morning: '1', noon: '0', evening: '1' });
+                        setClinicMedForm({ medicine: '', qty: '', morning: '', noon: '', evening: '' });
                       }}
                       style={{ ...styles.photoRowDeleteBtn, height: '28px', width: '28px', border: '1px solid #CBD5E1', borderRadius: '4px' }}
                       title="Cancel edit"
@@ -3988,9 +3983,11 @@ export const PatientRecord = ({
                           return (
                             <tr key={tr.id || idx} style={{ ...styles.photoTableTr, backgroundColor: isEditingRow ? '#FEF3C7' : undefined }}>
                               <td style={styles.photoTdBold}>{tr.item}</td>
-                              <td style={{ ...styles.photoTd, textAlign: 'center' }}>{tr.qty || '1'}</td>
+                              <td style={{ ...styles.photoTd, textAlign: 'center' }}>{tr.qty || '-'}</td>
                               <td style={{ ...styles.photoTd, textAlign: 'center' }}>
-                                {tr.morning || '1'}-{tr.noon || '0'}-{tr.evening || '1'}
+                                {tr.morning || tr.noon || tr.evening
+                                  ? `${tr.morning || '0'}-${tr.noon || '0'}-${tr.evening || '0'}`
+                                  : '-'}
                               </td>
                               <td style={{ ...styles.photoTd, textAlign: 'center' }}>
                                 <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
@@ -4182,6 +4179,7 @@ export const PatientRecord = ({
                     }}
                     style={styles.photoSelect}
                   >
+                    <option value="">-- Select --</option>
                     <option value="AF">After Food</option>
                     <option value="BF">Before Food</option>
                     <option value="SOS">SOS</option>
@@ -4242,7 +4240,7 @@ export const PatientRecord = ({
                       type="button"
                       onClick={() => {
                         setEditingRxId(null);
-                        setRxForm({ medicine: '', qty: '10', morning: '1', noon: '0', evening: '1', night: '0', timing: 'AF', sosInstruction: '' });
+                        setRxForm({ medicine: '', qty: '', morning: '', noon: '', evening: '', night: '', timing: '', sosInstruction: '' });
                       }}
                       style={{ ...styles.photoRowDeleteBtn, height: '28px', width: '28px', border: '1px solid #CBD5E1', borderRadius: '4px' }}
                       title="Cancel edit"
@@ -4282,14 +4280,18 @@ export const PatientRecord = ({
                               <td style={styles.photoTdBold}>{rx.medicine}</td>
                               <td style={{ ...styles.photoTd, textAlign: 'center' }}>{rx.qty || '-'}</td>
                               <td style={{ ...styles.photoTd, textAlign: 'center' }}>
-                                {rx.morning || '1'}-{rx.noon || '0'}-{rx.evening || '1'}-{rx.night || '0'}
+                                {rx.morning || rx.noon || rx.evening || rx.night
+                                  ? `${rx.morning || '0'}-${rx.noon || '0'}-${rx.evening || '0'}-${rx.night || '0'}`
+                                  : '-'}
                               </td>
                               <td style={{ ...styles.photoTd, textAlign: 'center' }}>
                                 {rx.timing === 'SOS'
                                   ? `SOS${rx.sosInstruction ? ` (${rx.sosInstruction})` : ''}`
                                   : rx.timing === 'BF'
                                     ? 'Before Food'
-                                    : 'After Food'}
+                                    : rx.timing === 'AF'
+                                      ? 'After Food'
+                                      : '-'}
                               </td>
                               <td style={{ ...styles.photoTd, textAlign: 'center' }}>
                                 <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
@@ -4308,7 +4310,7 @@ export const PatientRecord = ({
                                     onClick={() => {
                                       if (isEditingRow) {
                                         setEditingRxId(null);
-                                        setRxForm({ medicine: '', qty: '10', morning: '1', noon: '0', evening: '1', night: '0', timing: 'AF', sosInstruction: '' });
+                                        setRxForm({ medicine: '', qty: '', morning: '', noon: '', evening: '', night: '', timing: '', sosInstruction: '' });
                                       }
                                       handleRemovePrescription(rx.id, idx);
                                     }}
