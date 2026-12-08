@@ -30,6 +30,10 @@ let recentVisitsCache = null;
 export const clearRecentVisitsCache = () => {
   recentVisitsCache = null;
 };
+if (typeof window !== 'undefined') {
+  window.addEventListener('cms_visit_saved', clearRecentVisitsCache);
+  window.addEventListener('cms_patient_deleted', clearRecentVisitsCache);
+}
 
 export const RecentHistory = ({
   onNavigateToNewCase,

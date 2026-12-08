@@ -916,23 +916,12 @@ export const getRecentVisits = async (req, res) => {
     const todayStr = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 
     if (period === 'today') {
-      const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
-      query.$or = [
-        { visitDate: todayStr },
-        { updatedAt: { $gte: startOfToday } },
-        { createdAt: { $gte: startOfToday } },
-      ];
+      query.visitDate = todayStr;
     } else if (period === 'yesterday') {
       const yDate = new Date();
       yDate.setDate(yDate.getDate() - 1);
       const yStr = `${yDate.getFullYear()}-${pad(yDate.getMonth() + 1)}-${pad(yDate.getDate())}`;
-      const startOfYesterday = new Date(yDate.getFullYear(), yDate.getMonth(), yDate.getDate(), 0, 0, 0, 0);
-      const endOfYesterday = new Date(yDate.getFullYear(), yDate.getMonth(), yDate.getDate(), 23, 59, 59, 999);
-      query.$or = [
-        { visitDate: yStr },
-        { updatedAt: { $gte: startOfYesterday, $lte: endOfYesterday } },
-        { createdAt: { $gte: startOfYesterday, $lte: endOfYesterday } },
-      ];
+      query.visitDate = yStr;
     } else if (period === 'custom' && date) {
       query.visitDate = date;
     }
