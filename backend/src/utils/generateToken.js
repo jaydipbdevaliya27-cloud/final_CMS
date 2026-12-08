@@ -16,7 +16,7 @@ export const generateTokenAndSetCookie = (res, doctorId) => {
     httpOnly: true, // Prevents XSS attacks
     secure: isProduction, // Uses HTTPS in production
     sameSite: isCrossOrigin ? 'none' : 'lax', // 'none' for cross-domain cookies on HTTPS, 'lax' for single-domain
-    maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
+    maxAge: 1 * 24 * 60 * 60 * 1000, // 2 days
   });
 
   return token;

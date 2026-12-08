@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { familyAPI } from '../services/api';
+import { familyAPI, patientAPI } from '../services/api';
 import { MasterDataInput } from '../components/common/MasterDataInput';
 import { useDebounce } from '../hooks/useDebounce';
-import { removeCachedFamily } from '../utils/patientCache';
+import { removeCachedFamily, removeCachedPatient } from '../utils/patientCache';
 import {
   ListChecks,
   Network,
@@ -221,6 +221,33 @@ export const FamilyHeadRegistration = ({ onNavigateToAddMember, onNavigateToPati
       }
     } catch (err) {
       const msg = err.response?.data?.message || err.message || 'Failed to delete family';
+      setErrorMessage(msg);
+    }
+  };
+
+  // Delete Individual Patient (Head or Member)
+  const handleDeletePatientMember = async (member, fam) => {
+    const targetId = member?._id || member?.patientId;
+    if (!targetId) {
+      setErrorMessage('Patient record ID not found.');
+      return;
+    }
+    const patName = member?.name || member?.fullName || fam?.headName || 'Patient';
+    const confirmDelete = window.confirm(
+      `Are you sure you want to permanently delete patient "${patName}"${member?.patientId ? ` (${member.patientId})` : ''} and all their visit/lab records?`
+    );
+    if (!confirmDelete) return;
+
+    try {
+      const res = await patientAPI.delete(targetId);
+      if (res.success) {
+        removeCachedPatient(member?.patientId, member?._id);
+        setSuccessMessage(res.message || `Patient "${patName}" deleted successfully.`);
+        await loadFamilies(debouncedDirectorySearch);
+        await loadNextId();
+      }
+    } catch (err) {
+      const msg = err.response?.data?.message || err.message || 'Failed to delete patient';
       setErrorMessage(msg);
     }
   };
@@ -727,10 +754,39 @@ export const FamilyHeadRegistration = ({ onNavigateToAddMember, onNavigateToPati
                           type="button"
                           onClick={(e) => {
                             e.stopPropagation();
+                            const headMember =
+                              (fam.members || []).find((m) => m.isHead) ||
+                              (fam.headPatientId
+                                ? (typeof fam.headPatientId === 'object'
+                                    ? fam.headPatientId
+                                    : { _id: fam.headPatientId, name: fam.headName })
+                                : null);
+                            if (headMember) {
+                              handleDeletePatientMember(headMember, fam);
+                            } else {
+                              setErrorMessage('Head patient record not found for this family.');
+                            }
+                          }}
+                          style={{
+                            ...styles.cardEditBtn,
+                            color: '#B91C1C',
+                            borderColor: '#FCA5A5',
+                            backgroundColor: '#FEF2F2',
+                          }}
+                          title="Delete Head Patient Only"
+                        >
+                          <Trash2 size={13} color="#DC2626" />
+                          <span>Del Patient</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
                             handleDeleteFamily(fam);
                           }}
                           style={styles.cardDeleteBtn}
-                          title="Delete Family and Linked Records"
+                          title="Delete Entire Family and All Linked Records"
                         >
                           <Trash2 size={16} color="#DC2626" />
                         </button>
@@ -784,19 +840,38 @@ export const FamilyHeadRegistration = ({ onNavigateToAddMember, onNavigateToPati
                                   </div>
                                 </div>
 
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    if (onNavigateToPatient) {
-                                      onNavigateToPatient(m.patientId || m._id);
-                                    }
-                                  }}
-                                  style={styles.memberRedirectBtn}
-                                  title={`Open Patient Record for ${m.name || m.fullName || fam.headName}`}
-                                >
-                                  <span>{displayPid} &rarr;</span>
-                                </button>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      if (onNavigateToPatient) {
+                                        onNavigateToPatient(m.patientId || m._id);
+                                      }
+                                    }}
+                                    style={styles.memberRedirectBtn}
+                                    title={`Open Patient Record for ${m.name || m.fullName || fam.headName}`}
+                                  >
+                                    <span>{displayPid} &rarr;</span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      handleDeletePatientMember(m, fam);
+                                    }}
+                                    style={{
+                                      ...styles.cardDeleteBtn,
+                                      padding: '4px 6px',
+                                      borderRadius: '6px',
+                                      border: '1px solid #FCA5A5',
+                                      backgroundColor: '#FEF2F2',
+                                    }}
+                                    title={`Delete Patient ${m.name || m.fullName || fam.headName}`}
+                                  >
+                                    <Trash2 size={13} color="#DC2626" />
+                                  </button>
+                                </div>
                               </div>
                             );
                           })}

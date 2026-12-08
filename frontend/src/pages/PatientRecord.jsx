@@ -5215,21 +5215,47 @@ export const PatientRecord = ({
                 )}
               </div>
 
-              <div style={styles.modalFooter}>
+              <div style={{ ...styles.modalFooter, justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
                 <button
                   type="button"
-                  onClick={() => setShowEditModal(false)}
-                  style={styles.modalCancelBtn}
+                  onClick={() => {
+                    setShowEditModal(false);
+                    setShowDeleteModal(true);
+                  }}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    padding: '7px 12px',
+                    borderRadius: '6px',
+                    border: '1px solid #FCA5A5',
+                    backgroundColor: '#FEF2F2',
+                    color: '#DC2626',
+                    fontSize: '12.5px',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                  }}
+                  title="Permanently delete this patient and all their records"
                 >
-                  Cancel
+                  <Trash2 size={14} />
+                  <span>Delete Patient</span>
                 </button>
-                <button
-                  type="submit"
-                  disabled={editSaving}
-                  style={styles.modalSubmitBtn}
-                >
-                  {editSaving ? 'Updating...' : 'Save Changes'}
-                </button>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <button
+                    type="button"
+                    onClick={() => setShowEditModal(false)}
+                    style={styles.modalCancelBtn}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={editSaving}
+                    style={styles.modalSubmitBtn}
+                  >
+                    {editSaving ? 'Updating...' : 'Save Changes'}
+                  </button>
+                </div>
               </div>
             </form>
           </div>
