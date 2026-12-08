@@ -3494,7 +3494,7 @@ export const PatientRecord = ({
               </div>
 
               {/* Row 5: Allergy (Static Patient Data inside Patient Details) */}
-              <div style={{ ...styles.photoFieldGroup, position: 'relative' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '1px', width: '100%', position: 'relative' }}>
                 <label style={{ ...styles.photoLabel, display: 'inline-flex', alignItems: 'center', gap: 4, color: '#991B1B' }}>
                   <ShieldAlert size={12} color="#DC2626" />
                   <span>Allergy:</span>
