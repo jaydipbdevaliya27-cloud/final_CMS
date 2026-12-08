@@ -190,6 +190,25 @@ export const cleanupCompositeMasterData = async () => {
           await autoSaveMasterItem('expense_company', String(exp.companyName), '', String(exp.category || ''));
         }
       }
+    } else {
+      // Backfill missing category on any existing expense_company items from Expense history
+      const missingCatCompanies = await ExpenseCompanyModel.find({
+        $or: [{ category: { $exists: false } }, { category: '' }, { category: null }],
+      });
+      for (const compDoc of missingCatCompanies) {
+        if (!compDoc.value) continue;
+        const latestExp = await Expense.findOne({
+          companyName: { $regex: new RegExp(`^${escapeRegex(compDoc.value.trim())}$`, 'i') },
+          category: { $nin: ['', null] },
+        })
+          .sort({ createdAt: -1 })
+          .select('category')
+          .lean();
+        if (latestExp?.category) {
+          compDoc.category = toUpperTrim(latestExp.category);
+          await compDoc.save();
+        }
+      }
     }
   } catch (e) {
     console.error('Error cleaning composite master data:', e.message);

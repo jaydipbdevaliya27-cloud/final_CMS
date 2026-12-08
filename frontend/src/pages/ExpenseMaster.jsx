@@ -199,12 +199,15 @@ export const ExpenseMaster = ({ onNavigateToDashboard, onLock }) => {
         invalidateMasterCache('expense_company');
         showToast(`Expense of ₹${numAmount.toLocaleString('en-IN')} saved successfully!`);
 
-        // Auto-update suggestions lists locally
+        // Auto-update suggestions lists & company->category map locally
         if (!companyList.includes(cleanCompany)) {
           setCompanyList((prev) => [...prev, cleanCompany]);
         }
-        if (!categoryList.includes(cleanCategory)) {
+        if (cleanCategory && !categoryList.includes(cleanCategory)) {
           setCategoryList((prev) => [...prev, cleanCategory]);
+        }
+        if (cleanCompany && cleanCategory) {
+          setCompanyCategoryMap((prev) => ({ ...prev, [cleanCompany]: cleanCategory }));
         }
 
         // Reset amount and keep company/category or focus on amount
@@ -427,7 +430,7 @@ export const ExpenseMaster = ({ onNavigateToDashboard, onLock }) => {
                 const upper = (nextVal || '').toUpperCase();
                 setCompanyName(upper);
                 const matchedCat = companyCategoryMap[upper.trim()];
-                if (matchedCat && !category.trim()) {
+                if (matchedCat) {
                   setCategory(matchedCat);
                 }
               }}
