@@ -573,59 +573,57 @@ export const RecentHistory = ({
       });
     }
 
-    // 4. LAB (Investigations & Radiology from Patient Record)
+    // 4. LAB (Investigations & Radiology from Patient Record, showing Report Type with Lab Name)
     const seenLabItems = new Set();
+    const getLabBadgeMeta = (upper) => {
+      if (upper.includes('*')) return { type: 'lab', variant: 'red' };
+      if (
+        upper.includes('XRAY') ||
+        upper.includes('X-RAY') ||
+        upper.includes('USG') ||
+        upper.includes('CT') ||
+        upper.includes('MRI') ||
+        upper.includes('SONO') ||
+        upper.includes('ECG')
+      ) {
+        return { type: 'radiology', variant: 'blue' };
+      }
+      return { type: 'lab', variant: 'purple' };
+    };
+
+    if (Array.isArray(visit.investigationList)) {
+      visit.investigationList.forEach((inv) => {
+        if (!inv) return;
+        const name = (typeof inv === 'string' ? inv : (inv.reportType || inv.testName || inv.name || '')).trim();
+        if (!name) return;
+        const upperName = name.toUpperCase();
+        const labName = typeof inv === 'object' && inv.labName ? String(inv.labName).trim().toUpperCase() : '';
+        const res = typeof inv === 'object' && inv.result ? String(inv.result).trim() : '';
+        const isAbnormal = (typeof inv === 'object' && inv.isAbnormal) || res.includes('*') || upperName.includes('*');
+        seenLabItems.add(upperName);
+
+        const baseMeta = getLabBadgeMeta(upperName);
+        const labelWithLab = labName ? `${upperName} (${labName})` : upperName;
+        alerts.push({
+          type: baseMeta.type,
+          text: res ? `${labelWithLab}: ${res}` : labelWithLab,
+          variant: isAbnormal ? 'red' : baseMeta.variant,
+        });
+      });
+    }
+
     if (visit.investigation && visit.investigation.trim()) {
       const items = visit.investigation.split(',').map((i) => i.trim()).filter(Boolean);
       items.forEach((item) => {
         const upper = item.toUpperCase();
+        if (seenLabItems.has(upper)) return;
         seenLabItems.add(upper);
-        const hasStar = upper.includes('*');
-        if (hasStar) {
-          alerts.push({
-            type: 'lab',
-            text: upper,
-            variant: 'red',
-          });
-        } else if (
-          upper.includes('XRAY') ||
-          upper.includes('X-RAY') ||
-          upper.includes('USG') ||
-          upper.includes('CT') ||
-          upper.includes('MRI') ||
-          upper.includes('SONO') ||
-          upper.includes('ECG')
-        ) {
-          alerts.push({
-            type: 'radiology',
-            text: upper,
-            variant: 'blue',
-          });
-        } else {
-          alerts.push({
-            type: 'lab',
-            text: upper,
-            variant: 'purple',
-          });
-        }
-      });
-    }
-
-    if (Array.isArray(visit.investigationList)) {
-      visit.investigationList.forEach((inv) => {
-        if (inv && (inv.testName || inv.name || inv.reportType)) {
-          const name = (inv.testName || inv.name || inv.reportType || '').trim();
-          const res = inv.result ? String(inv.result).trim() : '';
-          const isAbnormal = inv.isAbnormal || res.includes('*');
-          const upperName = name.toUpperCase();
-          if (seenLabItems.has(upperName) && !res) return;
-          seenLabItems.add(upperName);
-          alerts.push({
-            type: 'lab',
-            text: res ? `${name}: ${res}` : upperName,
-            variant: isAbnormal ? 'red' : 'purple',
-          });
-        }
+        const meta = getLabBadgeMeta(upper);
+        alerts.push({
+          type: meta.type,
+          text: upper,
+          variant: meta.variant,
+        });
       });
     }
 
