@@ -1768,7 +1768,7 @@ export const RecentHistory = ({
                       <div style={styles.rhPatientRow}>
                         <div style={{ width: '58%', display: 'flex', gap: '4px' }}>
                           <span style={{ fontWeight: 700 }}>Age:</span>{' '}
-                          <span>{visitToPrint.age ? `${visitToPrint.age} Y` : '—'}</span>
+                          <span>{(visitToPrint.age || visitToPrint.patient?.age) ? `${visitToPrint.age || visitToPrint.patient?.age} Y` : '—'}</span>
                         </div>
                         <div style={{ width: '42%', display: 'flex', gap: '4px' }}>
                           <span style={{ fontWeight: 700 }}>B.P.:</span>{' '}
@@ -1779,7 +1779,7 @@ export const RecentHistory = ({
                       <div style={styles.rhPatientRow}>
                         <div style={{ width: '58%', display: 'flex', gap: '4px' }}>
                           <span style={{ fontWeight: 700 }}>Mobile:</span>{' '}
-                          <span>{visitToPrint.phone || '-'}</span>
+                          <span>{visitToPrint.phone || visitToPrint.patient?.phone || '-'}</span>
                         </div>
                         <div style={{ width: '42%', display: 'flex', gap: '4px' }}>
                           <span style={{ fontWeight: 700 }}>Sugar:</span>{' '}
@@ -1799,10 +1799,10 @@ export const RecentHistory = ({
                     <table className="rhRxTable" style={styles.rhRxTable}>
                       <thead>
                         <tr>
-                          <th style={{ width: '42%', textAlign: 'left', padding: '4px 6px', borderBottom: '1.5px solid #000', fontWeight: 700, fontSize: '11px' }}>{t.colMedicine}</th>
-                          <th style={{ width: '12%', textAlign: 'center', padding: '4px 6px', borderBottom: '1.5px solid #000', fontWeight: 700, fontSize: '11px' }}>{t.colQty}</th>
-                          <th style={{ width: '26%', textAlign: 'center', padding: '4px 6px', borderBottom: '1.5px solid #000', fontWeight: 700, fontSize: '11px' }}>{t.colDose}</th>
-                          <th style={{ width: '20%', textAlign: 'left', padding: '4px 6px', borderBottom: '1.5px solid #000', fontWeight: 700, fontSize: '11px' }}>{t.colInstruction}</th>
+                          <th style={{ width: '39%', textAlign: 'left', padding: '4px 6px', borderBottom: '1.5px solid #000', fontWeight: 700, fontSize: '11px' }}>{t.colMedicine}</th>
+                          <th style={{ width: '11%', textAlign: 'center', padding: '4px 6px', borderBottom: '1.5px solid #000', fontWeight: 700, fontSize: '11px' }}>{t.colQty}</th>
+                          <th style={{ width: '29%', textAlign: 'center', padding: '4px 6px', borderBottom: '1.5px solid #000', fontWeight: 700, fontSize: '11px' }}>{t.colDose}</th>
+                          <th style={{ width: '21%', textAlign: 'left', padding: '4px 6px', borderBottom: '1.5px solid #000', fontWeight: 700, fontSize: '11px' }}>{t.colInstruction}</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -1831,21 +1831,21 @@ export const RecentHistory = ({
                                   {isSos || !hasDose ? (
                                     <span style={{ fontSize: '13px', fontWeight: 700 }}>-</span>
                                   ) : (
-                                    <table style={styles.rhDoseMiniTable}>
+                                    <table className="rhDoseMiniTable" style={styles.rhDoseMiniTable}>
                                       <thead>
                                         <tr>
-                                          <th style={styles.rhDoseMiniTh}>{t.morning}</th>
-                                          <th style={styles.rhDoseMiniTh}>{t.noon}</th>
-                                          <th style={styles.rhDoseMiniTh}>{t.evening}</th>
-                                          <th style={{ ...styles.rhDoseMiniTh, borderRight: 'none' }}>{t.night}</th>
+                                          <th className="rhDoseMiniTh" style={styles.rhDoseMiniTh}>{t.morning}</th>
+                                          <th className="rhDoseMiniTh" style={styles.rhDoseMiniTh}>{t.noon}</th>
+                                          <th className="rhDoseMiniTh" style={styles.rhDoseMiniTh}>{t.evening}</th>
+                                          <th className="rhDoseMiniTh" style={{ ...styles.rhDoseMiniTh, borderRight: 'none' }}>{t.night}</th>
                                         </tr>
                                       </thead>
                                       <tbody>
                                         <tr>
-                                          <td style={styles.rhDoseMiniTd}>{p.morning && p.morning !== '0' ? p.morning : ''}</td>
-                                          <td style={styles.rhDoseMiniTd}>{p.noon && p.noon !== '0' ? p.noon : ''}</td>
-                                          <td style={styles.rhDoseMiniTd}>{p.evening && p.evening !== '0' ? p.evening : ''}</td>
-                                          <td style={{ ...styles.rhDoseMiniTd, borderRight: 'none' }}>{p.night && p.night !== '0' ? p.night : ''}</td>
+                                          <td className="rhDoseMiniTd" style={styles.rhDoseMiniTd}>{p.morning && p.morning !== '0' ? p.morning : ''}</td>
+                                          <td className="rhDoseMiniTd" style={styles.rhDoseMiniTd}>{p.noon && p.noon !== '0' ? p.noon : ''}</td>
+                                          <td className="rhDoseMiniTd" style={styles.rhDoseMiniTd}>{p.evening && p.evening !== '0' ? p.evening : ''}</td>
+                                          <td className="rhDoseMiniTd" style={{ ...styles.rhDoseMiniTd, borderRight: 'none' }}>{p.night && p.night !== '0' ? p.night : ''}</td>
                                         </tr>
                                       </tbody>
                                     </table>
@@ -2879,13 +2879,15 @@ const styles = {
   },
   rhDoseMiniTable: {
     borderCollapse: 'collapse',
+    tableLayout: 'fixed',
+    width: '100%',
     border: '1px solid #000000',
     margin: '0 auto',
     fontSize: '9px',
     backgroundColor: '#FFFFFF',
   },
   rhDoseMiniTh: {
-    padding: '1px 5px',
+    padding: '2px 2px',
     borderRight: '1px solid #000000',
     borderBottom: '1px solid #000000',
     fontWeight: 600,
@@ -2895,14 +2897,15 @@ const styles = {
     whiteSpace: 'nowrap',
   },
   rhDoseMiniTd: {
-    padding: '2px 5px',
+    padding: '2px 2px',
     borderRight: '1px solid #000000',
+    borderBottom: '1px solid #000000',
     textAlign: 'center',
     fontWeight: 800,
     fontSize: '10px',
     color: '#000000',
     minWidth: '22px',
-    height: '14px',
+    height: '15px',
   },
   rhAdviceBox: {
     border: '1px solid #000000',

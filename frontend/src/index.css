@@ -336,6 +336,7 @@ input:focus, select:focus, textarea:focus {
   #printable-rx [style*="rhDoseMiniTable"] {
     border: 1px solid #000000 !important;
     border-collapse: collapse !important;
+    table-layout: fixed !important;
     width: 100% !important;
     box-sizing: border-box !important;
     font-size: 7.5px !important;
@@ -359,6 +360,7 @@ input:focus, select:focus, textarea:focus {
     font-size: 8px !important;
     font-weight: 800 !important;
     border-right: 1px solid #000000 !important;
+    border-bottom: 1px solid #000000 !important;
     box-sizing: border-box !important;
     text-align: center !important;
   }

@@ -2465,7 +2465,14 @@ export const PatientRecord = ({
           };
           const preparedVisit = {
             ...visitForPrint,
-            patient,
+            patientName: visitForPrint.patientName || payload.patientName,
+            age: visitForPrint.age || payload.age,
+            dob: visitForPrint.dob || payload.dob,
+            ageRecordedAt: visitForPrint.ageRecordedAt || payload.ageRecordedAt,
+            phone: visitForPrint.phone || payload.phone,
+            bp: visitForPrint.bp !== undefined ? visitForPrint.bp : payload.bp,
+            sugar: visitForPrint.sugar !== undefined ? visitForPrint.sugar : payload.sugar,
+            patient: savedPatientObj,
           };
           setPendingPrintVisit(preparedVisit);
           setPrintVisit(preparedVisit);
@@ -6340,12 +6347,27 @@ export const PatientRecord = ({
                   </div>
 
                   {/* 2. PATIENT INFO BLOCK (ALWAYS ENGLISH) */}
+                  {(() => {
+                    const rxPatient = printVisit.patient || currentPatient || {};
+                    const resolvedAge =
+                      calculateContinuousAge(
+                        rxPatient.age || printVisit.age,
+                        rxPatient.ageRecordedAt || rxPatient.createdAt || rxPatient.updatedAt || printVisit.ageRecordedAt,
+                        rxPatient.dob || printVisit.dob || patientDob,
+                        printVisit.visitDate || visitForm.visitDate || null
+                      ) ||
+                      rxPatient.age ||
+                      printVisit.age ||
+                      '—';
+                    const resolvedPhone = rxPatient.phone || printVisit.phone || '-';
+
+                    return (
                   <div className="photoPatientInfoBlock" style={styles.photoPatientInfoBlock}>
                     <div style={styles.photoPatientInfoRow}>
                       <div style={styles.photoPatientColLeft}>
                         <span style={styles.photoPatientLabel}>Patient:</span>{' '}
                         <span style={styles.photoPatientValueBold}>
-                          {printVisit.patientName || currentPatient?.name || '—'}
+                          {printVisit.patientName || rxPatient.name || '—'}
                         </span>
                       </div>
                       <div style={styles.photoPatientColRight}>
@@ -6384,14 +6406,7 @@ export const PatientRecord = ({
                     <div style={styles.photoPatientInfoRow}>
                       <div style={styles.photoPatientColLeft}>
                         <span style={styles.photoPatientLabel}>Age:</span>{' '}
-                        <span style={styles.photoPatientValue}>
-                          {calculateContinuousAge(
-                            currentPatient?.age || printVisit.age,
-                            currentPatient?.ageRecordedAt || currentPatient?.createdAt || currentPatient?.updatedAt,
-                            patientDob || currentPatient?.dob || printVisit.dob,
-                            visitForm.visitDate || printVisit.visitDate || null
-                          ) || '—'}
-                        </span>
+                        <span style={styles.photoPatientValue}>{resolvedAge}</span>
                       </div>
                       <div style={styles.photoPatientColRight}>
                         <span style={styles.photoPatientLabel}>B.P.:</span>{' '}
@@ -6404,9 +6419,7 @@ export const PatientRecord = ({
                     <div style={styles.photoPatientInfoRow}>
                       <div style={styles.photoPatientColLeft}>
                         <span style={styles.photoPatientLabel}>Mobile:</span>{' '}
-                        <span style={styles.photoPatientValue}>
-                          {currentPatient?.phone || printVisit.phone || '-'}
-                        </span>
+                        <span style={styles.photoPatientValue}>{resolvedPhone}</span>
                       </div>
                       <div style={styles.photoPatientColRight}>
                         <span style={styles.photoPatientLabel}>Sugar:</span>{' '}
@@ -6416,6 +6429,8 @@ export const PatientRecord = ({
                       </div>
                     </div>
                   </div>
+                    );
+                  })()}
 
                   {/* Solid horizontal line across page */}
                   <div style={styles.photoBlackDivider} />
@@ -6428,10 +6443,10 @@ export const PatientRecord = ({
                   <table className="photoRxTable" style={styles.photoRxTable}>
                     <thead>
                       <tr>
-                        <th style={{ ...styles.photoRxTh, width: '42%', textAlign: 'left' }}>{t.colMedicine || 'Medicine Name'}</th>
-                        <th style={{ ...styles.photoRxTh, width: '12%', textAlign: 'center' }}>{t.colQty || 'Qty'}</th>
-                        <th style={{ ...styles.photoRxTh, width: '26%', textAlign: 'center' }}>{t.colDose || 'Dose'}</th>
-                        <th style={{ ...styles.photoRxTh, width: '20%', textAlign: 'left' }}>{t.colInstruction || 'Instruction'}</th>
+                        <th style={{ ...styles.photoRxTh, width: '39%', textAlign: 'left' }}>{t.colMedicine || 'Medicine Name'}</th>
+                        <th style={{ ...styles.photoRxTh, width: '11%', textAlign: 'center' }}>{t.colQty || 'Qty'}</th>
+                        <th style={{ ...styles.photoRxTh, width: '29%', textAlign: 'center' }}>{t.colDose || 'Dose'}</th>
+                        <th style={{ ...styles.photoRxTh, width: '21%', textAlign: 'left' }}>{t.colInstruction || 'Instruction'}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -6471,27 +6486,27 @@ export const PatientRecord = ({
                                 {isSos || !hasDosageNumbers ? (
                                   <span style={styles.photoDashText}>-</span>
                                 ) : (
-                                  <table style={styles.photoDoseMiniTable}>
+                                  <table className="photoDoseMiniTable" style={styles.photoDoseMiniTable}>
                                     <thead>
                                       <tr>
-                                        <th style={styles.photoDoseMiniTh}>{t.morning || 'M'}</th>
-                                        <th style={styles.photoDoseMiniTh}>{t.noon || 'N'}</th>
-                                        <th style={styles.photoDoseMiniTh}>{t.evening || 'E'}</th>
-                                        <th style={{ ...styles.photoDoseMiniTh, borderRight: 'none' }}>{t.night || 'Nt'}</th>
+                                        <th className="photoDoseMiniTh" style={styles.photoDoseMiniTh}>{t.morning || 'M'}</th>
+                                        <th className="photoDoseMiniTh" style={styles.photoDoseMiniTh}>{t.noon || 'N'}</th>
+                                        <th className="photoDoseMiniTh" style={styles.photoDoseMiniTh}>{t.evening || 'E'}</th>
+                                        <th className="photoDoseMiniTh" style={{ ...styles.photoDoseMiniTh, borderRight: 'none' }}>{t.night || 'Nt'}</th>
                                       </tr>
                                     </thead>
                                     <tbody>
                                       <tr>
-                                        <td style={styles.photoDoseMiniTd}>
+                                        <td className="photoDoseMiniTd" style={styles.photoDoseMiniTd}>
                                           {rx.morning && rx.morning !== '0' ? rx.morning : ''}
                                         </td>
-                                        <td style={styles.photoDoseMiniTd}>
+                                        <td className="photoDoseMiniTd" style={styles.photoDoseMiniTd}>
                                           {rx.noon && rx.noon !== '0' ? rx.noon : ''}
                                         </td>
-                                        <td style={styles.photoDoseMiniTd}>
+                                        <td className="photoDoseMiniTd" style={styles.photoDoseMiniTd}>
                                           {rx.evening && rx.evening !== '0' ? rx.evening : ''}
                                         </td>
-                                        <td style={{ ...styles.photoDoseMiniTd, borderRight: 'none' }}>
+                                        <td className="photoDoseMiniTd" style={{ ...styles.photoDoseMiniTd, borderRight: 'none' }}>
                                           {rx.night && rx.night !== '0' ? rx.night : ''}
                                         </td>
                                       </tr>
@@ -9962,13 +9977,15 @@ export const PatientRecord = ({
   },
       photoDoseMiniTable: {
         borderCollapse: 'collapse',
+      tableLayout: 'fixed',
+      width: '100%',
       border: '1px solid #000000',
       margin: '0 auto',
       fontSize: '9px',
       backgroundColor: '#FFFFFF',
   },
       photoDoseMiniTh: {
-        padding: '1px 5px',
+        padding: '2px 2px',
       borderRight: '1px solid #000000',
       borderBottom: '1px solid #000000',
       fontWeight: 600,
@@ -9978,14 +9995,15 @@ export const PatientRecord = ({
       whiteSpace: 'nowrap',
   },
       photoDoseMiniTd: {
-        padding: '2px 5px',
+        padding: '2px 2px',
       borderRight: '1px solid #000000',
+      borderBottom: '1px solid #000000',
       textAlign: 'center',
       fontWeight: 800,
       fontSize: '10px',
       color: '#000000',
       minWidth: '22px',
-      height: '14px',
+      height: '15px',
   },
       photoDashText: {
         fontSize: '13px',
