@@ -482,6 +482,7 @@ export const PatientRecord = ({
   const [familyVisits, setFamilyVisits] = useState([]);
   const [familyDueTab, setFamilyDueTab] = useState('members'); // 'members' or 'visits'
   const [showHistoryModal, setShowHistoryModal] = useState(false);
+  const [collapsedHistoryIds, setCollapsedHistoryIds] = useState({});
   const [showInlineHistory, setShowInlineHistory] = useState(false);
 
   // Editable Demographics & Auto-calculated Age
@@ -3516,34 +3517,299 @@ export const PatientRecord = ({
               </div>
 
               {/* Row 5: Allergy (Static Patient Data inside Patient Details) */}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '1px', width: '100%', position: 'relative' }}>
-                <label style={{ ...styles.photoLabel, display: 'inline-flex', alignItems: 'center', gap: 4, color: '#991B1B' }}>
-                  <ShieldAlert size={12} color="#DC2626" />
-                  <span>Allergy:</span>
-                </label>
-                <MasterDataInput
-                  ref={allergyInputRef}
-                  inputRef={allergyInputRef}
-                  type="allergy"
-                  value={tempAllergy}
-                  onChange={(val) => setTempAllergy(val)}
-                  onTabEmptyNext={() => {
-                    bpInputRef.current?.focus();
-                  }}
-                  onEnterNext={(chosen) => handleAddAllergy(chosen)}
-                  onSelectCallback={(chosen) => setTempAllergy(chosen)}
-                  inputStyle={styles.photoInput}
-                />
-                {(visitForm.allergyList || []).length > 0 && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '1px', width: '100%', position: 'relative' }}>
+                  <label style={{ ...styles.photoLabel, display: 'inline-flex', alignItems: 'center', gap: 4, color: '#991B1B' }}>
+                    <ShieldAlert size={12} color="#DC2626" />
+                    <span>Allergy:</span>
+                  </label>
+                  <MasterDataInput
+                    ref={allergyInputRef}
+                    inputRef={allergyInputRef}
+                    type="allergy"
+                    value={tempAllergy}
+                    onChange={(val) => setTempAllergy(val)}
+                    onTabEmptyNext={() => {
+                      bpInputRef.current?.focus();
+                    }}
+                    onEnterNext={(chosen) => handleAddAllergy(chosen)}
+                    onSelectCallback={(chosen) => setTempAllergy(chosen)}
+                    inputStyle={styles.photoInput}
+                  />
+                  {(visitForm.allergyList || []).length > 0 && (
+                    <div style={styles.photoPillsContainer}>
+                      {(visitForm.allergyList || []).map((alg, idx) => (
+                        <span key={idx} style={styles.photoPillRed}>
+                          <ShieldAlert size={12} color="#FFFFFF" />
+                          <span>{alg}</span>
+                          <button
+                            type="button"
+                            tabIndex={-1}
+                            onClick={() => handleRemoveAllergy(alg)}
+                            style={styles.photoPillCloseBtn}
+                          >
+                            <X size={11} />
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* CARD 2: Vitals - B.P., Blood Sugar, Others (Dynamic Case Data) */}
+            <div className="pr-section-card" style={{ ...styles.photoCard, borderColor: '#FCA5A5', position: 'relative', zIndex: 40, overflow: 'visible' }}>
+              <div style={styles.photoHeaderRed}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <Activity size={14} color="#DC2626" />
+                  <span style={{ ...styles.photoHeaderTitle, color: '#991B1B' }}>Vitals</span>
+                </div>
+              </div>
+              <div style={{ ...styles.photoCardBody, overflow: 'visible' }}>
+                <div style={styles.photoRow3Col}>
+                  <div style={styles.photoFieldGroup}>
+                    <label style={styles.photoLabel}>B.P.:</label>
+                    <input
+                      ref={bpInputRef}
+                      type="text"
+                      value={visitForm.bp}
+                      onChange={(e) => updateFormField('bp', e.target.value)}
+                      onKeyDown={(e) => handlePatientDetailEnter(e, visitForm.bp, sugarInputRef)}
+                      style={styles.photoInput}
+                    />
+                  </div>
+
+                  <div style={styles.photoFieldGroup}>
+                    <label style={styles.photoLabel}>Blood Sugar:</label>
+                    <input
+                      ref={sugarInputRef}
+                      type="text"
+                      value={visitForm.sugar}
+                      onChange={(e) => updateFormField('sugar', e.target.value)}
+                      onKeyDown={(e) => handlePatientDetailEnter(e, visitForm.sugar, otherInputRef)}
+                      style={styles.photoInput}
+                    />
+                  </div>
+
+                  <div style={styles.photoFieldGroup}>
+                    <label style={styles.photoLabel}>Others:</label>
+                    <input
+                      ref={otherInputRef}
+                      type="text"
+                      value={visitForm.other}
+                      onChange={(e) => updateFormField('other', e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Tab' && !e.shiftKey) {
+                          e.preventDefault();
+                          complaintInputRef.current?.focus();
+                        } else {
+                          handlePatientDetailEnter(e, visitForm.other, complaintInputRef);
+                        }
+                      }}
+                      style={styles.photoInput}
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* CARD 3: Complaints (Green Theme) */}
+            <div className="pr-section-card" style={{ ...styles.photoCard, borderColor: '#6EE7B7', position: 'relative', zIndex: 30, overflow: 'visible' }}>
+              <div style={styles.photoHeaderGreen}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <Stethoscope size={14} color="#059669" />
+                  <span style={{ ...styles.photoHeaderTitle, color: '#065F46' }}>Complaints</span>
+                </div>
+              </div>
+              <div style={{ ...styles.photoCardBody, overflow: 'visible' }}>
+                <div style={{ ...styles.photoInputAddRow, position: 'relative' }}>
+                  <div style={{ flex: 1 }}>
+                    <MasterDataInput
+                      ref={complaintInputRef}
+                      inputRef={complaintInputRef}
+                      type="complaint"
+                      value={tempComplaint}
+                      onChange={(val) => setTempComplaint(val)}
+                      onTabEmptyNext={() => {
+                        investigationInputRef.current?.focus();
+                      }}
+                      onEnterNext={(chosen) => handleAddComplaint(chosen)}
+                      onSelectCallback={(chosen) => setTempComplaint(chosen)}
+                      placeholder="Complaint..."
+                      inputStyle={styles.photoInput}
+                    />
+                  </div>
+                </div>
+
+                {/* Pills row */}
+                {(visitForm.complaintList || []).length > 0 && (
                   <div style={styles.photoPillsContainer}>
-                    {(visitForm.allergyList || []).map((alg, idx) => (
-                      <span key={idx} style={styles.photoPillRed}>
-                        <ShieldAlert size={12} color="#FFFFFF" />
-                        <span>{alg}</span>
+                    {(visitForm.complaintList || []).map((cmp, idx) => (
+                      <span key={idx} style={styles.photoPillGreen}>
+                        <span>{cmp}</span>
                         <button
                           type="button"
                           tabIndex={-1}
-                          onClick={() => handleRemoveAllergy(alg)}
+                          onClick={() => handleRemoveComplaint(cmp)}
+                          style={styles.photoPillCloseBtn}
+                        >
+                          <X size={11} />
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* CARD 4: Lab Investigation (Purple Theme) */}
+            <div className="pr-section-card" style={{ ...styles.photoCard, borderColor: '#C4B5FD', position: 'relative', zIndex: 20, overflow: 'visible' }}>
+              <div style={styles.photoHeaderPurple}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <FlaskConical size={14} color="#7C3AED" />
+                  <span style={{ ...styles.photoHeaderTitle, color: '#5B21B6' }}>Lab Investigation</span>
+                </div>
+              </div>
+              <div style={{ ...styles.photoCardBody, overflow: 'visible' }}>
+                <div style={{ ...styles.photoInputAddRow, position: 'relative' }}>
+                  <div style={{ flex: '1 1 180px' }}>
+                    <MasterDataInput
+                      ref={investigationInputRef}
+                      inputRef={investigationInputRef}
+                      type="investigation"
+                      value={tempInvestigation}
+                      onChange={(val) => setTempInvestigation(val)}
+                      onTabEmptyNext={() => {
+                        ipdInputRef.current?.focus();
+                      }}
+                      onEnterNext={(chosen) => {
+                        if (chosen) {
+                          setTempInvestigation(chosen);
+                          labNameInputRef.current?.focus();
+                        }
+                      }}
+                      onSelectCallback={(chosen) => setTempInvestigation(chosen)}
+                      placeholder="Report Type..."
+                      inputStyle={styles.photoInput}
+                    />
+                  </div>
+                  <div style={{ width: '120px', flexShrink: 0 }}>
+                    <input
+                      ref={labNameInputRef}
+                      type="text"
+                      value={tempLabName}
+                      onChange={(e) => setTempLabName(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          handleAddInvestigation();
+                          investigationInputRef.current?.focus();
+                        } else if (e.key === 'Tab' && !e.shiftKey && !tempInvestigation.trim()) {
+                          e.preventDefault();
+                          ipdInputRef.current?.focus();
+                        }
+                      }}
+                      placeholder="Lab Name..."
+                      style={styles.photoInput}
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowAddReportModal(true)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Tab' && !e.shiftKey) {
+                        e.preventDefault();
+                        ipdInputRef.current?.focus();
+                      }
+                    }}
+                    style={styles.photoLabEntryBtn}
+                    title="Open Detailed Lab Report Values Modal"
+                  >
+                    <FileText size={12} />
+                    <span>Lab Entry</span>
+                  </button>
+                </div>
+
+                {/* Table of Added Investigations */}
+                <div style={styles.photoTableWrap}>
+                  <table style={styles.photoTable}>
+                    <thead>
+                      <tr style={styles.photoTableThTr}>
+                        <th style={styles.photoTh}>Report Type</th>
+                        <th style={styles.photoTh}>Lab Name</th>
+                        <th style={{ ...styles.photoTh, width: '32px', textAlign: 'center' }}>X</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {(visitForm.investigationList || []).length === 0 ? (
+                        <tr>
+                          <td colSpan={3} style={styles.photoTableEmptyTd}>
+                            No investigations
+                          </td>
+                        </tr>
+                      ) : (
+                        (visitForm.investigationList || []).map((inv) => (
+                          <tr key={inv.id} style={styles.photoTableTr}>
+                            <td style={styles.photoTdBold}>{inv.reportType}</td>
+                            <td style={styles.photoTd}>{inv.labName || '-'}</td>
+                            <td style={{ ...styles.photoTd, textAlign: 'center' }}>
+                              <button
+                                type="button"
+                                tabIndex={-1}
+                                onClick={() => handleRemoveInvestigation(inv.id)}
+                                style={styles.photoRowDeleteBtn}
+                              >
+                                <X size={12} color="#DC2626" />
+                              </button>
+                            </td>
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            {/* CARD 5: IPD Detail (Amber/Orange Theme) - Injections & IV Bottles */}
+            <div className="pr-section-card patient-card-ipd" style={{ ...styles.photoCard, ...styles.photoCardIpd, borderColor: '#FDBA74', position: 'relative', zIndex: 10, overflow: 'visible' }}>
+              <div style={styles.photoHeaderAmber}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <Syringe size={14} color="#EA580C" />
+                  <span style={{ ...styles.photoHeaderTitle, color: '#9A3412' }}>IPD Detail</span>
+                </div>
+              </div>
+              <div style={{ ...styles.photoCardBody, flex: 1, minHeight: 0, overflow: 'visible' }}>
+                <div style={{ ...styles.photoInputAddRow, position: 'relative' }}>
+                  <div style={{ flex: 1 }}>
+                    <MasterDataInput
+                      ref={ipdInputRef}
+                      inputRef={ipdInputRef}
+                      type="ipd"
+                      value={tempIpd}
+                      onChange={(val) => setTempIpd(val)}
+                      onTabEmptyNext={() => {
+                        clinicMedInputRef.current?.focus();
+                      }}
+                      onEnterNext={(chosen) => handleAddIpdDetail(chosen)}
+                      onSelectCallback={(chosen) => setTempIpd(chosen)}
+                      placeholder="IPD Detail / Injection..."
+                      inputStyle={styles.photoInput}
+                    />
+                  </div>
+                </div>
+
+                {/* Pills row */}
+                {(visitForm.ipdDetails || []).length > 0 && (
+                  <div style={styles.photoIpdPillsContainer}>
+                    {(visitForm.ipdDetails || []).map((ipd, idx) => (
+                      <span key={idx} style={styles.photoPillAmber}>
+                        <Syringe size={11} color="#EA580C" />
+                        <span>{typeof ipd === 'string' ? ipd : ipd?.item}</span>
+                        <button
+                          type="button"
+                          tabIndex={-1}
+                          onClick={() => handleRemoveIpdDetail(idx)}
                           style={styles.photoPillCloseBtn}
                         >
                           <X size={11} />
@@ -3556,2214 +3822,2310 @@ export const PatientRecord = ({
             </div>
           </div>
 
-          {/* CARD 2: Vitals - B.P., Blood Sugar, Others (Dynamic Case Data) */}
-          <div className="pr-section-card" style={{ ...styles.photoCard, borderColor: '#FCA5A5', position: 'relative', zIndex: 40, overflow: 'visible' }}>
-            <div style={styles.photoHeaderRed}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                <Activity size={14} color="#DC2626" />
-                <span style={{ ...styles.photoHeaderTitle, color: '#991B1B' }}>Vitals (B.P. / Blood Sugar / Others)</span>
-              </div>
-            </div>
-            <div style={{ ...styles.photoCardBody, overflow: 'visible' }}>
-              <div style={styles.photoRow3Col}>
-                <div style={styles.photoFieldGroup}>
-                  <label style={styles.photoLabel}>B.P.:</label>
-                  <input
-                    ref={bpInputRef}
-                    type="text"
-                    value={visitForm.bp}
-                    onChange={(e) => updateFormField('bp', e.target.value)}
-                    onKeyDown={(e) => handlePatientDetailEnter(e, visitForm.bp, sugarInputRef)}
-                    style={styles.photoInput}
-                  />
-                </div>
-
-                <div style={styles.photoFieldGroup}>
-                  <label style={styles.photoLabel}>Blood Sugar:</label>
-                  <input
-                    ref={sugarInputRef}
-                    type="text"
-                    value={visitForm.sugar}
-                    onChange={(e) => updateFormField('sugar', e.target.value)}
-                    onKeyDown={(e) => handlePatientDetailEnter(e, visitForm.sugar, otherInputRef)}
-                    style={styles.photoInput}
-                  />
-                </div>
-
-                <div style={styles.photoFieldGroup}>
-                  <label style={styles.photoLabel}>Others:</label>
-                  <input
-                    ref={otherInputRef}
-                    type="text"
-                    value={visitForm.other}
-                    onChange={(e) => updateFormField('other', e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Tab' && !e.shiftKey) {
-                        e.preventDefault();
-                        complaintInputRef.current?.focus();
-                      } else {
-                        handlePatientDetailEnter(e, visitForm.other, complaintInputRef);
-                      }
-                    }}
-                    style={styles.photoInput}
-                  />
+          {/* RIGHT COLUMN (~50% width on desktop, 100% on mobile/tablet) */}
+          <div className="patient-record-right-col" style={styles.photoRightCol}>
+            {/* CARD 1: 1. Clinic Medicine (Blue Theme) */}
+            <div className="pr-section-card patient-card-clinic-med" style={{ ...styles.photoCard, ...styles.photoCardClinicMed, borderColor: '#93C5FD', position: 'relative', zIndex: 40, overflow: 'visible' }}>
+              <div style={styles.photoHeaderBlue}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <Pill size={14} color="#1E40AF" />
+                  <span style={styles.photoHeaderTitle}>Clinic Medicine</span>
                 </div>
               </div>
-            </div>
-          </div>
-
-          {/* CARD 3: Complaints (Green Theme) */}
-          <div className="pr-section-card" style={{ ...styles.photoCard, borderColor: '#6EE7B7', position: 'relative', zIndex: 30, overflow: 'visible' }}>
-            <div style={styles.photoHeaderGreen}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                <Stethoscope size={14} color="#059669" />
-                <span style={{ ...styles.photoHeaderTitle, color: '#065F46' }}>Complaints</span>
-              </div>
-            </div>
-            <div style={{ ...styles.photoCardBody, overflow: 'visible' }}>
-              <div style={{ ...styles.photoInputAddRow, position: 'relative' }}>
-                <div style={{ flex: 1 }}>
-                  <MasterDataInput
-                    ref={complaintInputRef}
-                    inputRef={complaintInputRef}
-                    type="complaint"
-                    value={tempComplaint}
-                    onChange={(val) => setTempComplaint(val)}
-                    onTabEmptyNext={() => {
-                      investigationInputRef.current?.focus();
-                    }}
-                    onEnterNext={(chosen) => handleAddComplaint(chosen)}
-                    onSelectCallback={(chosen) => setTempComplaint(chosen)}
-                    placeholder="Complaint..."
-                    inputStyle={styles.photoInput}
-                  />
-                </div>
-              </div>
-
-              {/* Pills row */}
-              {(visitForm.complaintList || []).length > 0 && (
-                <div style={styles.photoPillsContainer}>
-                  {(visitForm.complaintList || []).map((cmp, idx) => (
-                    <span key={idx} style={styles.photoPillGreen}>
-                      <span>{cmp}</span>
-                      <button
-                        type="button"
-                        tabIndex={-1}
-                        onClick={() => handleRemoveComplaint(cmp)}
-                        style={styles.photoPillCloseBtn}
-                      >
-                        <X size={11} />
-                      </button>
-                    </span>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* CARD 4: Lab Investigation (Purple Theme) */}
-          <div className="pr-section-card" style={{ ...styles.photoCard, borderColor: '#C4B5FD', position: 'relative', zIndex: 20, overflow: 'visible' }}>
-            <div style={styles.photoHeaderPurple}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                <FlaskConical size={14} color="#7C3AED" />
-                <span style={{ ...styles.photoHeaderTitle, color: '#5B21B6' }}>Lab Investigation</span>
-              </div>
-            </div>
-            <div style={{ ...styles.photoCardBody, overflow: 'visible' }}>
-              <div style={{ ...styles.photoInputAddRow, position: 'relative' }}>
-                <div style={{ flex: '1 1 180px' }}>
-                  <MasterDataInput
-                    ref={investigationInputRef}
-                    inputRef={investigationInputRef}
-                    type="investigation"
-                    value={tempInvestigation}
-                    onChange={(val) => setTempInvestigation(val)}
-                    onTabEmptyNext={() => {
-                      ipdInputRef.current?.focus();
-                    }}
-                    onEnterNext={(chosen) => {
-                      if (chosen) {
-                        setTempInvestigation(chosen);
-                        labNameInputRef.current?.focus();
-                      }
-                    }}
-                    onSelectCallback={(chosen) => setTempInvestigation(chosen)}
-                    placeholder="Report Type..."
-                    inputStyle={styles.photoInput}
-                  />
-                </div>
-                <div style={{ width: '120px', flexShrink: 0 }}>
-                  <input
-                    ref={labNameInputRef}
-                    type="text"
-                    value={tempLabName}
-                    onChange={(e) => setTempLabName(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') {
-                        e.preventDefault();
-                        handleAddInvestigation();
-                        investigationInputRef.current?.focus();
-                      } else if (e.key === 'Tab' && !e.shiftKey && !tempInvestigation.trim()) {
-                        e.preventDefault();
-                        ipdInputRef.current?.focus();
-                      }
-                    }}
-                    placeholder="Lab Name..."
-                    style={styles.photoInput}
-                  />
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setShowAddReportModal(true)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Tab' && !e.shiftKey) {
-                      e.preventDefault();
-                      ipdInputRef.current?.focus();
-                    }
-                  }}
-                  style={styles.photoLabEntryBtn}
-                  title="Open Detailed Lab Report Values Modal"
-                >
-                  <FileText size={12} />
-                  <span>Lab Entry</span>
-                </button>
-              </div>
-
-              {/* Table of Added Investigations */}
-              <div style={styles.photoTableWrap}>
-                <table style={styles.photoTable}>
-                  <thead>
-                    <tr style={styles.photoTableThTr}>
-                      <th style={styles.photoTh}>Report Type</th>
-                      <th style={styles.photoTh}>Lab Name</th>
-                      <th style={{ ...styles.photoTh, width: '32px', textAlign: 'center' }}>X</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {(visitForm.investigationList || []).length === 0 ? (
-                      <tr>
-                        <td colSpan={3} style={styles.photoTableEmptyTd}>
-                          No investigations
-                        </td>
-                      </tr>
-                    ) : (
-                      (visitForm.investigationList || []).map((inv) => (
-                        <tr key={inv.id} style={styles.photoTableTr}>
-                          <td style={styles.photoTdBold}>{inv.reportType}</td>
-                          <td style={styles.photoTd}>{inv.labName || '-'}</td>
-                          <td style={{ ...styles.photoTd, textAlign: 'center' }}>
-                            <button
-                              type="button"
-                              tabIndex={-1}
-                              onClick={() => handleRemoveInvestigation(inv.id)}
-                              style={styles.photoRowDeleteBtn}
-                            >
-                              <X size={12} color="#DC2626" />
-                            </button>
-                          </td>
-                        </tr>
-                      ))
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </div>
-
-          {/* CARD 5: IPD Detail (Amber/Orange Theme) - Injections & IV Bottles */}
-          <div className="pr-section-card patient-card-ipd" style={{ ...styles.photoCard, ...styles.photoCardIpd, borderColor: '#FDBA74', position: 'relative', zIndex: 10, overflow: 'visible' }}>
-            <div style={styles.photoHeaderAmber}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                <Syringe size={14} color="#EA580C" />
-                <span style={{ ...styles.photoHeaderTitle, color: '#9A3412' }}>IPD Detail</span>
-              </div>
-            </div>
-            <div style={{ ...styles.photoCardBody, flex: 1, minHeight: 0, overflow: 'visible' }}>
-              <div style={{ ...styles.photoInputAddRow, position: 'relative' }}>
-                <div style={{ flex: 1 }}>
-                  <MasterDataInput
-                    ref={ipdInputRef}
-                    inputRef={ipdInputRef}
-                    type="ipd"
-                    value={tempIpd}
-                    onChange={(val) => setTempIpd(val)}
-                    onTabEmptyNext={() => {
-                      clinicMedInputRef.current?.focus();
-                    }}
-                    onEnterNext={(chosen) => handleAddIpdDetail(chosen)}
-                    onSelectCallback={(chosen) => setTempIpd(chosen)}
-                    placeholder="IPD Detail / Injection..."
-                    inputStyle={styles.photoInput}
-                  />
-                </div>
-              </div>
-
-              {/* Pills row */}
-              {(visitForm.ipdDetails || []).length > 0 && (
-                <div style={styles.photoIpdPillsContainer}>
-                  {(visitForm.ipdDetails || []).map((ipd, idx) => (
-                    <span key={idx} style={styles.photoPillAmber}>
-                      <Syringe size={11} color="#EA580C" />
-                      <span>{typeof ipd === 'string' ? ipd : ipd?.item}</span>
-                      <button
-                        type="button"
-                        tabIndex={-1}
-                        onClick={() => handleRemoveIpdDetail(idx)}
-                        style={styles.photoPillCloseBtn}
-                      >
-                        <X size={11} />
-                      </button>
-                    </span>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-
-        {/* RIGHT COLUMN (~50% width on desktop, 100% on mobile/tablet) */}
-        <div className="patient-record-right-col" style={styles.photoRightCol}>
-          {/* CARD 1: 1. Clinic Medicine (Blue Theme) */}
-          <div className="pr-section-card patient-card-clinic-med" style={{ ...styles.photoCard, ...styles.photoCardClinicMed, borderColor: '#93C5FD', position: 'relative', zIndex: 40, overflow: 'visible' }}>
-            <div style={styles.photoHeaderBlue}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                <Pill size={14} color="#1E40AF" />
-                <span style={styles.photoHeaderTitle}>Clinic Medicine</span>
-              </div>
-            </div>
-            <div style={{ ...styles.photoCardBody, flex: 1, minHeight: 0, overflow: 'visible' }}>
-              <div style={{ ...styles.photoInputAddRow, position: 'relative' }}>
-                <div style={{ flex: '1 1 200px' }}>
-                  <MasterDataInput
-                    ref={clinicMedInputRef}
-                    inputRef={clinicMedInputRef}
-                    type="medicine"
-                    value={clinicMedForm.medicine}
-                    onChange={(val) => setClinicMedForm((prev) => ({ ...prev, medicine: val }))}
-                    onTabEmptyNext={() => {
-                      rxMedInputRef.current?.focus();
-                    }}
-                    onEnterNext={(chosen) => {
-                      const med = chosen || clinicMedForm.medicine;
-                      if (med && med.trim()) {
-                        setClinicMedForm((prev) => ({ ...prev, medicine: med }));
+              <div style={{ ...styles.photoCardBody, flex: 1, minHeight: 0, overflow: 'visible' }}>
+                <div style={{ ...styles.photoInputAddRow, position: 'relative' }}>
+                  <div style={{ flex: '1 1 200px' }}>
+                    <MasterDataInput
+                      ref={clinicMedInputRef}
+                      inputRef={clinicMedInputRef}
+                      type="medicine"
+                      value={clinicMedForm.medicine}
+                      onChange={(val) => setClinicMedForm((prev) => ({ ...prev, medicine: val }))}
+                      onTabEmptyNext={() => {
+                        rxMedInputRef.current?.focus();
+                      }}
+                      onEnterNext={(chosen) => {
+                        const med = chosen || clinicMedForm.medicine;
+                        if (med && med.trim()) {
+                          setClinicMedForm((prev) => ({ ...prev, medicine: med }));
+                          setTimeout(() => {
+                            clinicMedQtyRef.current?.focus();
+                            clinicMedQtyRef.current?.select();
+                          }, 30);
+                        }
+                      }}
+                      onSelectCallback={(chosen) => {
+                        if (chosen) {
+                          setClinicMedForm((prev) => ({ ...prev, medicine: chosen }));
+                        }
                         setTimeout(() => {
                           clinicMedQtyRef.current?.focus();
                           clinicMedQtyRef.current?.select();
                         }, 30);
-                      }
-                    }}
-                    onSelectCallback={(chosen) => {
-                      if (chosen) {
-                        setClinicMedForm((prev) => ({ ...prev, medicine: chosen }));
-                      }
-                      setTimeout(() => {
-                        clinicMedQtyRef.current?.focus();
-                        clinicMedQtyRef.current?.select();
-                      }, 30);
-                    }}
-                    placeholder="MEDICINE..."
-                    inputStyle={styles.photoInput}
-                  />
-                </div>
-                <div style={{ width: '48px', flexShrink: 0 }}>
-                  <input
-                    ref={clinicMedQtyRef}
-                    type="text"
-                    min="1"
-                    value={clinicMedForm.qty}
-                    onChange={(e) => setClinicMedForm((prev) => ({ ...prev, qty: e.target.value }))}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') {
-                        e.preventDefault();
-                        clinicMedMorningRef.current?.focus();
-                        clinicMedMorningRef.current?.select();
-                      }
-                    }}
-                    placeholder="QTY"
-                    style={{ ...styles.photoInput, textAlign: 'center' }}
-                  />
-                </div>
-                {/* M, N, E dosage inputs */}
-                <div style={{ width: '30px', flexShrink: 0 }}>
-                  <input
-                    ref={clinicMedMorningRef}
-                    type="text"
-                    value={clinicMedForm.morning}
-                    onChange={(e) => setClinicMedForm((prev) => ({ ...prev, morning: e.target.value }))}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') {
-                        e.preventDefault();
-                        clinicMedNoonRef.current?.focus();
-                        clinicMedNoonRef.current?.select();
-                      }
-                    }}
-                    placeholder="M"
-                    style={{ ...styles.photoInput, textAlign: 'center' }}
-                    title="Morning"
-                  />
-                </div>
-                <div style={{ width: '30px', flexShrink: 0 }}>
-                  <input
-                    ref={clinicMedNoonRef}
-                    type="text"
-                    value={clinicMedForm.noon}
-                    onChange={(e) => setClinicMedForm((prev) => ({ ...prev, noon: e.target.value }))}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') {
-                        e.preventDefault();
-                        clinicMedEveningRef.current?.focus();
-                        clinicMedEveningRef.current?.select();
-                      }
-                    }}
-                    placeholder="N"
-                    style={{ ...styles.photoInput, textAlign: 'center' }}
-                    title="Noon"
-                  />
-                </div>
-                <div style={{ width: '30px', flexShrink: 0 }}>
-                  <input
-                    ref={clinicMedEveningRef}
-                    type="text"
-                    value={clinicMedForm.evening}
-                    onChange={(e) => setClinicMedForm((prev) => ({ ...prev, evening: e.target.value }))}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') {
-                        e.preventDefault();
-                        handleAddClinicMedicine();
-                      } else if (e.key === 'Tab' && !e.shiftKey) {
-                        if (clinicMedForm.medicine && clinicMedForm.medicine.trim()) {
+                      }}
+                      placeholder="MEDICINE..."
+                      inputStyle={styles.photoInput}
+                    />
+                  </div>
+                  <div style={{ width: '48px', flexShrink: 0 }}>
+                    <input
+                      ref={clinicMedQtyRef}
+                      type="text"
+                      min="1"
+                      value={clinicMedForm.qty}
+                      onChange={(e) => setClinicMedForm((prev) => ({ ...prev, qty: e.target.value }))}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          clinicMedMorningRef.current?.focus();
+                          clinicMedMorningRef.current?.select();
+                        }
+                      }}
+                      placeholder="QTY"
+                      style={{ ...styles.photoInput, textAlign: 'center' }}
+                    />
+                  </div>
+                  {/* M, N, E dosage inputs */}
+                  <div style={{ width: '30px', flexShrink: 0 }}>
+                    <input
+                      ref={clinicMedMorningRef}
+                      type="text"
+                      value={clinicMedForm.morning}
+                      onChange={(e) => setClinicMedForm((prev) => ({ ...prev, morning: e.target.value }))}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          clinicMedNoonRef.current?.focus();
+                          clinicMedNoonRef.current?.select();
+                        }
+                      }}
+                      placeholder="M"
+                      style={{ ...styles.photoInput, textAlign: 'center' }}
+                      title="Morning"
+                    />
+                  </div>
+                  <div style={{ width: '30px', flexShrink: 0 }}>
+                    <input
+                      ref={clinicMedNoonRef}
+                      type="text"
+                      value={clinicMedForm.noon}
+                      onChange={(e) => setClinicMedForm((prev) => ({ ...prev, noon: e.target.value }))}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          clinicMedEveningRef.current?.focus();
+                          clinicMedEveningRef.current?.select();
+                        }
+                      }}
+                      placeholder="N"
+                      style={{ ...styles.photoInput, textAlign: 'center' }}
+                      title="Noon"
+                    />
+                  </div>
+                  <div style={{ width: '30px', flexShrink: 0 }}>
+                    <input
+                      ref={clinicMedEveningRef}
+                      type="text"
+                      value={clinicMedForm.evening}
+                      onChange={(e) => setClinicMedForm((prev) => ({ ...prev, evening: e.target.value }))}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
                           e.preventDefault();
                           handleAddClinicMedicine();
-                        }
-                      }
-                    }}
-                    placeholder="E"
-                    style={{ ...styles.photoInput, textAlign: 'center' }}
-                    title="Evening"
-                  />
-                </div>
-                {editingTreatmentId !== null && (
-                  <>
-                    <button
-                      type="button"
-                      onClick={handleAddClinicMedicine}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Tab' && !e.shiftKey) {
-                          e.preventDefault();
+                        } else if (e.key === 'Tab' && !e.shiftKey) {
                           if (clinicMedForm.medicine && clinicMedForm.medicine.trim()) {
+                            e.preventDefault();
                             handleAddClinicMedicine();
-                          } else {
-                            clinicMedInputRef.current?.focus();
                           }
                         }
                       }}
-                      style={{
-                        ...styles.photoAddBtnBlue,
-                        width: 'auto',
-                        padding: '0 10px',
-                        backgroundColor: '#D97706',
-                      }}
-                      title="Update selected clinic medicine"
-                    >
-                      Update
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setEditingTreatmentId(null);
-                        setClinicMedForm({ medicine: '', qty: '', morning: '', noon: '', evening: '' });
-                      }}
-                      style={{ ...styles.photoRowDeleteBtn, height: '28px', width: '28px', border: '1px solid #CBD5E1', borderRadius: '4px' }}
-                      title="Cancel edit"
-                    >
-                      <X size={13} color="#475569" />
-                    </button>
-                  </>
-                )}
-              </div>
+                      placeholder="E"
+                      style={{ ...styles.photoInput, textAlign: 'center' }}
+                      title="Evening"
+                    />
+                  </div>
+                  {editingTreatmentId !== null && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={handleAddClinicMedicine}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Tab' && !e.shiftKey) {
+                            e.preventDefault();
+                            if (clinicMedForm.medicine && clinicMedForm.medicine.trim()) {
+                              handleAddClinicMedicine();
+                            } else {
+                              clinicMedInputRef.current?.focus();
+                            }
+                          }
+                        }}
+                        style={{
+                          ...styles.photoAddBtnBlue,
+                          width: 'auto',
+                          padding: '0 10px',
+                          backgroundColor: '#D97706',
+                        }}
+                        title="Update selected clinic medicine"
+                      >
+                        Update
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingTreatmentId(null);
+                          setClinicMedForm({ medicine: '', qty: '', morning: '', noon: '', evening: '' });
+                        }}
+                        style={{ ...styles.photoRowDeleteBtn, height: '28px', width: '28px', border: '1px solid #CBD5E1', borderRadius: '4px' }}
+                        title="Cancel edit"
+                      >
+                        <X size={13} color="#475569" />
+                      </button>
+                    </>
+                  )}
+                </div>
 
-              {/* Clinic Medicines Table (Expands to fill available space) */}
-              <div style={styles.photoTableWrapFlex}>
-                <table style={styles.photoTable}>
-                  <thead>
-                    <tr style={styles.photoTableThTr}>
-                      <th style={styles.photoTh}>Medicine</th>
-                      <th style={{ ...styles.photoTh, width: '45px', textAlign: 'center' }}>Qty</th>
-                      <th style={{ ...styles.photoTh, width: '70px', textAlign: 'center' }}>M N E</th>
-                      <th style={{ ...styles.photoTh, width: '62px', textAlign: 'center' }}>Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {(visitForm.treatments || []).filter((tr) => tr && tr.item && tr.item.trim()).length === 0 ? (
-                      <tr>
-                        <td colSpan={4} style={styles.photoTableEmptyTdFlex}>
-                          No clinic medicines
-                        </td>
+                {/* Clinic Medicines Table (Expands to fill available space) */}
+                <div style={styles.photoTableWrapFlex}>
+                  <table style={styles.photoTable}>
+                    <thead>
+                      <tr style={styles.photoTableThTr}>
+                        <th style={styles.photoTh}>Medicine</th>
+                        <th style={{ ...styles.photoTh, width: '45px', textAlign: 'center' }}>Qty</th>
+                        <th style={{ ...styles.photoTh, width: '70px', textAlign: 'center' }}>M N E</th>
+                        <th style={{ ...styles.photoTh, width: '62px', textAlign: 'center' }}>Actions</th>
                       </tr>
-                    ) : (
-                      (visitForm.treatments || [])
-                        .filter((tr) => tr && tr.item && tr.item.trim())
-                        .map((tr, idx) => {
-                          const isEditingRow = editingTreatmentId !== null && (tr.id || idx) === editingTreatmentId;
-                          return (
-                            <tr key={tr.id || idx} style={{ ...styles.photoTableTr, backgroundColor: isEditingRow ? '#FEF3C7' : undefined }}>
-                              <td style={styles.photoTdBold}>{tr.item}</td>
-                              <td style={{ ...styles.photoTd, textAlign: 'center' }}>{tr.qty || '-'}</td>
-                              <td style={{ ...styles.photoTd, textAlign: 'center' }}>
-                                {tr.morning || tr.noon || tr.evening
-                                  ? `${tr.morning || '0'}-${tr.noon || '0'}-${tr.evening || '0'}`
-                                  : '-'}
-                              </td>
-                              <td style={{ ...styles.photoTd, textAlign: 'center' }}>
-                                <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                                  <button
-                                    type="button"
-                                    tabIndex={-1}
-                                    onClick={() => handleEditClinicMedicine(tr, idx)}
-                                    style={styles.photoRowDeleteBtn}
-                                    title="Edit / Update medicine"
-                                  >
-                                    <Edit3 size={12} color="#D97706" />
-                                  </button>
-                                  <button
-                                    type="button"
-                                    tabIndex={-1}
-                                    onClick={() => {
-                                      if (isEditingRow) {
-                                        setEditingTreatmentId(null);
-                                        setClinicMedForm({ medicine: '', qty: '1', morning: '1', noon: '0', evening: '1' });
-                                      }
-                                      handleRemoveTreatment(tr.id, idx);
-                                    }}
-                                    style={styles.photoRowDeleteBtn}
-                                    title="Delete medicine"
-                                  >
-                                    <Trash2 size={12} color="#DC2626" />
-                                  </button>
-                                </div>
-                              </td>
-                            </tr>
-                          );
-                        })
-                    )}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody>
+                      {(visitForm.treatments || []).filter((tr) => tr && tr.item && tr.item.trim()).length === 0 ? (
+                        <tr>
+                          <td colSpan={4} style={styles.photoTableEmptyTdFlex}>
+                            No clinic medicines
+                          </td>
+                        </tr>
+                      ) : (
+                        (visitForm.treatments || [])
+                          .filter((tr) => tr && tr.item && tr.item.trim())
+                          .map((tr, idx) => {
+                            const isEditingRow = editingTreatmentId !== null && (tr.id || idx) === editingTreatmentId;
+                            return (
+                              <tr key={tr.id || idx} style={{ ...styles.photoTableTr, backgroundColor: isEditingRow ? '#FEF3C7' : undefined }}>
+                                <td style={styles.photoTdBold}>{tr.item}</td>
+                                <td style={{ ...styles.photoTd, textAlign: 'center' }}>{tr.qty || '-'}</td>
+                                <td style={{ ...styles.photoTd, textAlign: 'center' }}>
+                                  {tr.morning || tr.noon || tr.evening
+                                    ? `${tr.morning || '0'}-${tr.noon || '0'}-${tr.evening || '0'}`
+                                    : '-'}
+                                </td>
+                                <td style={{ ...styles.photoTd, textAlign: 'center' }}>
+                                  <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                                    <button
+                                      type="button"
+                                      tabIndex={-1}
+                                      onClick={() => handleEditClinicMedicine(tr, idx)}
+                                      style={styles.photoRowDeleteBtn}
+                                      title="Edit / Update medicine"
+                                    >
+                                      <Edit3 size={12} color="#D97706" />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      tabIndex={-1}
+                                      onClick={() => {
+                                        if (isEditingRow) {
+                                          setEditingTreatmentId(null);
+                                          setClinicMedForm({ medicine: '', qty: '1', morning: '1', noon: '0', evening: '1' });
+                                        }
+                                        handleRemoveTreatment(tr.id, idx);
+                                      }}
+                                      style={styles.photoRowDeleteBtn}
+                                      title="Delete medicine"
+                                    >
+                                      <Trash2 size={12} color="#DC2626" />
+                                    </button>
+                                  </div>
+                                </td>
+                              </tr>
+                            );
+                          })
+                      )}
+                    </tbody>
+                  </table>
+                </div>
               </div>
             </div>
-          </div>
 
-          {/* CARD 2: 2. Prescription (Blue Theme) */}
-          <div className="pr-section-card patient-card-prescription" style={{ ...styles.photoCard, ...styles.photoCardPrescription, borderColor: '#93C5FD', position: 'relative', zIndex: 30, overflow: 'visible' }}>
-            <div style={styles.photoHeaderBlue}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                <FileText size={14} color="#1E40AF" />
-                <span style={styles.photoHeaderTitle}>Prescription</span>
+            {/* CARD 2: 2. Prescription (Blue Theme) */}
+            <div className="pr-section-card patient-card-prescription" style={{ ...styles.photoCard, ...styles.photoCardPrescription, borderColor: '#93C5FD', position: 'relative', zIndex: 30, overflow: 'visible' }}>
+              <div style={styles.photoHeaderBlue}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <FileText size={14} color="#1E40AF" />
+                  <span style={styles.photoHeaderTitle}>Prescription</span>
+                </div>
               </div>
-            </div>
-            <div style={{ ...styles.photoCardBody, flex: 1, minHeight: 0, overflow: 'visible' }}>
-              <div style={{ ...styles.photoInputAddRow, position: 'relative' }}>
-                <div style={{ flex: '1 1 180px' }}>
-                  <MasterDataInput
-                    ref={rxMedInputRef}
-                    inputRef={rxMedInputRef}
-                    type="medicine"
-                    value={rxForm.medicine}
-                    onChange={(val) => setRxForm((prev) => ({ ...prev, medicine: val }))}
-                    onTabEmptyNext={() => {
-                      dietaryCodeInputRef.current?.focus();
-                    }}
-                    onEnterNext={(chosen) => {
-                      const med = chosen || rxForm.medicine;
-                      if (med && med.trim()) {
-                        setRxForm((prev) => ({ ...prev, medicine: med }));
+              <div style={{ ...styles.photoCardBody, flex: 1, minHeight: 0, overflow: 'visible' }}>
+                <div style={{ ...styles.photoInputAddRow, position: 'relative' }}>
+                  <div style={{ flex: '1 1 180px' }}>
+                    <MasterDataInput
+                      ref={rxMedInputRef}
+                      inputRef={rxMedInputRef}
+                      type="medicine"
+                      value={rxForm.medicine}
+                      onChange={(val) => setRxForm((prev) => ({ ...prev, medicine: val }))}
+                      onTabEmptyNext={() => {
+                        dietaryCodeInputRef.current?.focus();
+                      }}
+                      onEnterNext={(chosen) => {
+                        const med = chosen || rxForm.medicine;
+                        if (med && med.trim()) {
+                          setRxForm((prev) => ({ ...prev, medicine: med }));
+                          setTimeout(() => {
+                            rxQtyRef.current?.focus();
+                            rxQtyRef.current?.select();
+                          }, 30);
+                        }
+                      }}
+                      onSelectCallback={(chosen) => {
+                        if (chosen) {
+                          setRxForm((prev) => ({ ...prev, medicine: chosen }));
+                        }
                         setTimeout(() => {
                           rxQtyRef.current?.focus();
                           rxQtyRef.current?.select();
                         }, 30);
-                      }
-                    }}
-                    onSelectCallback={(chosen) => {
-                      if (chosen) {
-                        setRxForm((prev) => ({ ...prev, medicine: chosen }));
-                      }
-                      setTimeout(() => {
-                        rxQtyRef.current?.focus();
-                        rxQtyRef.current?.select();
-                      }, 30);
-                    }}
-                    placeholder="MEDICINE..."
-                    inputStyle={styles.photoInput}
-                  />
-                </div>
-                <div style={{ width: '45px', flexShrink: 0 }}>
-                  <input
-                    ref={rxQtyRef}
-                    type="text"
-                    min="1"
-                    value={rxForm.qty}
-                    onChange={(e) => setRxForm((prev) => ({ ...prev, qty: e.target.value }))}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') {
-                        e.preventDefault();
-                        rxMorningRef.current?.focus();
-                        rxMorningRef.current?.select();
-                      }
-                    }}
-                    placeholder="QTY"
-                    style={{ ...styles.photoInput, textAlign: 'center' }}
-                  />
-                </div>
-                {/* M, N, E, NT */}
-                <div style={{ width: '26px', flexShrink: 0 }}>
-                  <input
-                    ref={rxMorningRef}
-                    type="text"
-                    value={rxForm.morning}
-                    onChange={(e) => setRxForm((prev) => ({ ...prev, morning: e.target.value }))}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') {
-                        e.preventDefault();
-                        rxNoonRef.current?.focus();
-                        rxNoonRef.current?.select();
-                      }
-                    }}
-                    placeholder="M"
-                    style={{ ...styles.photoInput, textAlign: 'center', padding: '2px 0' }}
-                    title="Morning"
-                  />
-                </div>
-                <div style={{ width: '26px', flexShrink: 0 }}>
-                  <input
-                    ref={rxNoonRef}
-                    type="text"
-                    value={rxForm.noon}
-                    onChange={(e) => setRxForm((prev) => ({ ...prev, noon: e.target.value }))}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') {
-                        e.preventDefault();
-                        rxEveningRef.current?.focus();
-                        rxEveningRef.current?.select();
-                      }
-                    }}
-                    placeholder="N"
-                    style={{ ...styles.photoInput, textAlign: 'center', padding: '2px 0' }}
-                    title="Noon"
-                  />
-                </div>
-                <div style={{ width: '26px', flexShrink: 0 }}>
-                  <input
-                    ref={rxEveningRef}
-                    type="text"
-                    value={rxForm.evening}
-                    onChange={(e) => setRxForm((prev) => ({ ...prev, evening: e.target.value }))}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') {
-                        e.preventDefault();
-                        rxNightRef.current?.focus();
-                        rxNightRef.current?.select();
-                      }
-                    }}
-                    placeholder="E"
-                    style={{ ...styles.photoInput, textAlign: 'center', padding: '2px 0' }}
-                    title="Evening"
-                  />
-                </div>
-                <div style={{ width: '26px', flexShrink: 0 }}>
-                  <input
-                    ref={rxNightRef}
-                    type="text"
-                    value={rxForm.night}
-                    onChange={(e) => setRxForm((prev) => ({ ...prev, night: e.target.value }))}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') {
-                        e.preventDefault();
-                        rxTimingRef.current?.focus();
-                      }
-                    }}
-                    placeholder="NT"
-                    style={{ ...styles.photoInput, textAlign: 'center', padding: '2px 0' }}
-                    title="Night"
-                  />
-                </div>
-                {/* Meal Instruction select with AF, BF, SOS */}
-                <div style={{ width: rxForm.timing === 'SOS' ? '70px' : '92px', flexShrink: 0 }}>
-                  <select
-                    ref={rxTimingRef}
-                    value={rxForm.timing}
-                    onChange={(e) => setRxForm((prev) => ({ ...prev, timing: e.target.value }))}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' && rxForm.timing !== 'SOS') {
-                        e.preventDefault();
-                        handleAddPrescriptionItem();
-                      } else if (e.key === 'Tab' && !e.shiftKey && rxForm.timing !== 'SOS') {
-                        if (rxForm.medicine && rxForm.medicine.trim()) {
-                          e.preventDefault();
-                          handleAddPrescriptionItem();
-                        }
-                      }
-                    }}
-                    style={styles.photoSelect}
-                  >
-                    <option value="">-- Select --</option>
-                    <option value="AF">After Food</option>
-                    <option value="BF">Before Food</option>
-                    <option value="SOS">SOS</option>
-                  </select>
-                </div>
-
-                {/* Custom SOS MasterData Input (Shown when SOS is selected) */}
-                {rxForm.timing === 'SOS' && (
-                  <div style={{ width: '165px', flexShrink: 0 }}>
-                    <MasterDataInput
-                      type="sos"
-                      value={rxForm.sosInstruction || ''}
-                      onChange={(val) => setRxForm((prev) => ({ ...prev, sosInstruction: val }))}
-                      onSelectCallback={(chosen) => setRxForm((prev) => ({ ...prev, sosInstruction: chosen }))}
-                      onEnterNext={(chosen) => {
-                        const val = typeof chosen === 'string' && chosen.trim() ? chosen.trim() : (rxForm.sosInstruction || '').trim();
-                        if (val) {
-                          rxForm.sosInstruction = resolveMasterShortcut('sos', val);
-                        }
-                        handleAddPrescriptionItem();
                       }}
-                      onTabEmptyNext={() => {
-                        if (rxForm.medicine && rxForm.medicine.trim()) {
-                          handleAddPrescriptionItem();
-                        }
-                      }}
-                      placeholder="SOS Instruction..."
+                      placeholder="MEDICINE..."
                       inputStyle={styles.photoInput}
                     />
                   </div>
-                )}
-                {editingRxId !== null && (
-                  <>
-                    <button
-                      type="button"
-                      onClick={handleAddPrescriptionItem}
+                  <div style={{ width: '45px', flexShrink: 0 }}>
+                    <input
+                      ref={rxQtyRef}
+                      type="text"
+                      min="1"
+                      value={rxForm.qty}
+                      onChange={(e) => setRxForm((prev) => ({ ...prev, qty: e.target.value }))}
                       onKeyDown={(e) => {
-                        if (e.key === 'Tab' && !e.shiftKey) {
+                        if (e.key === 'Enter') {
                           e.preventDefault();
+                          rxMorningRef.current?.focus();
+                          rxMorningRef.current?.select();
+                        }
+                      }}
+                      placeholder="QTY"
+                      style={{ ...styles.photoInput, textAlign: 'center' }}
+                    />
+                  </div>
+                  {/* M, N, E, NT */}
+                  <div style={{ width: '26px', flexShrink: 0 }}>
+                    <input
+                      ref={rxMorningRef}
+                      type="text"
+                      value={rxForm.morning}
+                      onChange={(e) => setRxForm((prev) => ({ ...prev, morning: e.target.value }))}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          rxNoonRef.current?.focus();
+                          rxNoonRef.current?.select();
+                        }
+                      }}
+                      placeholder="M"
+                      style={{ ...styles.photoInput, textAlign: 'center', padding: '2px 0' }}
+                      title="Morning"
+                    />
+                  </div>
+                  <div style={{ width: '26px', flexShrink: 0 }}>
+                    <input
+                      ref={rxNoonRef}
+                      type="text"
+                      value={rxForm.noon}
+                      onChange={(e) => setRxForm((prev) => ({ ...prev, noon: e.target.value }))}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          rxEveningRef.current?.focus();
+                          rxEveningRef.current?.select();
+                        }
+                      }}
+                      placeholder="N"
+                      style={{ ...styles.photoInput, textAlign: 'center', padding: '2px 0' }}
+                      title="Noon"
+                    />
+                  </div>
+                  <div style={{ width: '26px', flexShrink: 0 }}>
+                    <input
+                      ref={rxEveningRef}
+                      type="text"
+                      value={rxForm.evening}
+                      onChange={(e) => setRxForm((prev) => ({ ...prev, evening: e.target.value }))}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          rxNightRef.current?.focus();
+                          rxNightRef.current?.select();
+                        }
+                      }}
+                      placeholder="E"
+                      style={{ ...styles.photoInput, textAlign: 'center', padding: '2px 0' }}
+                      title="Evening"
+                    />
+                  </div>
+                  <div style={{ width: '26px', flexShrink: 0 }}>
+                    <input
+                      ref={rxNightRef}
+                      type="text"
+                      value={rxForm.night}
+                      onChange={(e) => setRxForm((prev) => ({ ...prev, night: e.target.value }))}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          rxTimingRef.current?.focus();
+                        }
+                      }}
+                      placeholder="NT"
+                      style={{ ...styles.photoInput, textAlign: 'center', padding: '2px 0' }}
+                      title="Night"
+                    />
+                  </div>
+                  {/* Meal Instruction select with AF, BF, SOS */}
+                  <div style={{ width: rxForm.timing === 'SOS' ? '70px' : '92px', flexShrink: 0 }}>
+                    <select
+                      ref={rxTimingRef}
+                      value={rxForm.timing}
+                      onChange={(e) => setRxForm((prev) => ({ ...prev, timing: e.target.value }))}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' && rxForm.timing !== 'SOS') {
+                          e.preventDefault();
+                          handleAddPrescriptionItem();
+                        } else if (e.key === 'Tab' && !e.shiftKey && rxForm.timing !== 'SOS') {
                           if (rxForm.medicine && rxForm.medicine.trim()) {
+                            e.preventDefault();
                             handleAddPrescriptionItem();
-                          } else {
-                            rxMedInputRef.current?.focus();
                           }
                         }
                       }}
-                      style={{
-                        ...styles.photoAddBtnBlue,
-                        width: 'auto',
-                        padding: '0 10px',
-                        backgroundColor: '#D97706',
-                      }}
-                      title="Update selected prescription"
+                      style={styles.photoSelect}
                     >
-                      Update
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setEditingRxId(null);
-                        setRxForm({ medicine: '', qty: '', morning: '', noon: '', evening: '', night: '', timing: '', sosInstruction: '' });
-                      }}
-                      style={{ ...styles.photoRowDeleteBtn, height: '28px', width: '28px', border: '1px solid #CBD5E1', borderRadius: '4px' }}
-                      title="Cancel edit"
-                    >
-                      <X size={13} color="#475569" />
-                    </button>
-                  </>
-                )}
-              </div>
+                      <option value="">-- Select --</option>
+                      <option value="AF">After Food</option>
+                      <option value="BF">Before Food</option>
+                      <option value="SOS">SOS</option>
+                    </select>
+                  </div>
 
-              {/* Prescription Table (Expands to fill available space) */}
-              <div style={styles.photoTableWrapFlex}>
-                <table style={styles.photoTable}>
-                  <thead>
-                    <tr style={styles.photoTableThTr}>
-                      <th style={styles.photoTh}>Medicine</th>
-                      <th style={{ ...styles.photoTh, width: '42px', textAlign: 'center' }}>Qty</th>
-                      <th style={{ ...styles.photoTh, width: '76px', textAlign: 'center' }}>M-N-E-Nt</th>
-                      <th style={{ ...styles.photoTh, width: '95px', textAlign: 'center' }}>Meal/Instruction</th>
-                      <th style={{ ...styles.photoTh, width: '62px', textAlign: 'center' }}>Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {(visitForm.prescriptions || []).filter((rx) => rx && rx.medicine && rx.medicine.trim()).length === 0 ? (
-                      <tr>
-                        <td colSpan={5} style={styles.photoTableEmptyTdFlex}>
-                          No prescriptions
-                        </td>
-                      </tr>
-                    ) : (
-                      (visitForm.prescriptions || [])
-                        .filter((rx) => rx && rx.medicine && rx.medicine.trim())
-                        .map((rx, idx) => {
-                          const isEditingRow = editingRxId !== null && (rx.id || idx) === editingRxId;
-                          return (
-                            <tr key={rx.id || idx} style={{ ...styles.photoTableTr, backgroundColor: isEditingRow ? '#FEF3C7' : undefined }}>
-                              <td style={styles.photoTdBold}>{rx.medicine}</td>
-                              <td style={{ ...styles.photoTd, textAlign: 'center' }}>{rx.qty || '-'}</td>
-                              <td style={{ ...styles.photoTd, textAlign: 'center' }}>
-                                {rx.morning || rx.noon || rx.evening || rx.night
-                                  ? `${rx.morning || '0'}-${rx.noon || '0'}-${rx.evening || '0'}-${rx.night || '0'}`
-                                  : '-'}
-                              </td>
-                              <td style={{ ...styles.photoTd, textAlign: 'center' }}>
-                                {rx.timing === 'SOS'
-                                  ? `SOS${rx.sosInstruction ? ` (${rx.sosInstruction})` : ''}`
-                                  : rx.timing === 'BF'
-                                    ? 'Before Food'
-                                    : rx.timing === 'AF'
-                                      ? 'After Food'
-                                      : '-'}
-                              </td>
-                              <td style={{ ...styles.photoTd, textAlign: 'center' }}>
-                                <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                                  <button
-                                    type="button"
-                                    tabIndex={-1}
-                                    onClick={() => handleEditPrescriptionItem(rx, idx)}
-                                    style={styles.photoRowDeleteBtn}
-                                    title="Edit / Update prescription"
-                                  >
-                                    <Edit3 size={12} color="#D97706" />
-                                  </button>
-                                  <button
-                                    type="button"
-                                    tabIndex={-1}
-                                    onClick={() => {
-                                      if (isEditingRow) {
-                                        setEditingRxId(null);
-                                        setRxForm({ medicine: '', qty: '', morning: '', noon: '', evening: '', night: '', timing: '', sosInstruction: '' });
-                                      }
-                                      handleRemovePrescription(rx.id, idx);
-                                    }}
-                                    style={styles.photoRowDeleteBtn}
-                                    title="Delete prescription"
-                                  >
-                                    <Trash2 size={12} color="#DC2626" />
-                                  </button>
-                                </div>
-                              </td>
-                            </tr>
-                          );
-                        })
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </div>
-
-          {/* CARD 3: 3. Advice / Diet / Food Instructions (Green Theme) */}
-          <div className="pr-section-card" style={{ ...styles.photoCard, borderColor: '#86EFAC', position: 'relative', zIndex: 20, overflow: 'visible' }}>
-            <div style={styles.photoHeaderGreen}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                <UtensilsCrossed size={14} color="#166534" />
-                <span style={{ ...styles.photoHeaderTitle, color: '#166534' }}>
-                  3. Advice / Diet / Food Instructions
-                </span>
-              </div>
-              {dietaryMasterList.length > 0 && (
-                <span style={{ fontSize: '10px', color: '#166534', fontWeight: 600 }}>
-
-                </span>
-              )}
-            </div>
-            <div style={{ ...styles.photoCardBody, overflow: 'visible' }}>
-              <div style={{ ...styles.photoInputAddRow, position: 'relative', zIndex: 60 }}>
-                {/* Dietary Code Input with Suggestions Dropdown */}
-                <div style={{ width: '135px', flexShrink: 0, position: 'relative' }} ref={dietaryCodeWrapRef}>
-                  <input
-                    ref={dietaryCodeInputRef}
-                    type="text"
-                    value={dietaryCodeInput}
-                    onChange={(e) => handleDietaryCodeChange(e.target.value)}
-                    onFocus={() => {
-                      const list = masterDataCache['dietary'] || dietaryMasterList || [];
-                      if (list.length > 0) {
-                        if (dietaryCodeInput.trim()) {
-                          const token = dietaryCodeInput.trim().toUpperCase();
-                          setDietarySuggestions(list.filter((i) => (i.shortcut || '').toUpperCase().includes(token) || (i.value || '').toUpperCase().includes(token)));
-                        } else {
-                          setDietarySuggestions(list.slice(0, 10));
-                        }
-                        setShowDietaryDropdown(true);
-                      }
-                    }}
-                    onKeyDown={(e) => {
-                      if (e.key === 'ArrowDown') {
-                        if (dietarySuggestions.length > 0) {
-                          e.preventDefault();
-                          if (!showDietaryDropdown) setShowDietaryDropdown(true);
-                          setDietaryHighlightIndex((prev) => (prev < dietarySuggestions.length - 1 ? prev + 1 : 0));
-                        }
-                      } else if (e.key === 'ArrowUp') {
-                        if (dietarySuggestions.length > 0) {
-                          e.preventDefault();
-                          setDietaryHighlightIndex((prev) => (prev > 0 ? prev - 1 : dietarySuggestions.length - 1));
-                        }
-                      } else if (e.key === 'Enter') {
-                        e.preventDefault();
-                        if (showDietaryDropdown && dietarySuggestions.length > 0 && dietaryHighlightIndex >= 0) {
-                          handleSelectDietarySuggestion(dietarySuggestions[dietaryHighlightIndex]);
-                        } else {
-                          handleApplyDietary();
-                        }
-                      } else if (e.key === 'Tab' && !e.shiftKey) {
-                        setShowDietaryDropdown(false);
-                        if (dietaryCodeInput.trim() && showDietaryDropdown && dietarySuggestions.length > 0 && dietaryHighlightIndex >= 0) {
-                          const item = dietarySuggestions[dietaryHighlightIndex];
-                          setDietaryCodeInput(item.shortcut || '');
-                          setDietaryTextInput(item.value || '');
-                        }
-                        e.preventDefault();
-                        dietaryAdviceInputRef.current?.focus();
-                      } else if (e.key === 'Escape') {
-                        setShowDietaryDropdown(false);
-                      }
-                    }}
-                    placeholder="Code..."
-                    style={styles.photoInput}
-                    title="Type dietary shortcut code from Master Data"
-                  />
-
-                  {/* Dropdown suggestions list for dietary codes */}
-                  {showDietaryDropdown && dietarySuggestions.length > 0 && (
-                    <ul style={styles.photoDietaryDropdown}>
-                      {dietarySuggestions.map((item, idx) => {
-                        const isHighlighted = idx === dietaryHighlightIndex;
-                        return (
-                          <li
-                            key={item._id || idx}
-                            onMouseDown={(e) => {
-                              e.preventDefault();
-                              handleSelectDietarySuggestion(item);
-                            }}
-                            onMouseEnter={() => setDietaryHighlightIndex(idx)}
-                            style={{
-                              ...styles.photoDietaryDropdownItem,
-                              backgroundColor: isHighlighted ? '#DCFCE7' : '#FFFFFF',
-                              color: isHighlighted ? '#14532D' : '#0F172A',
-                              fontWeight: isHighlighted ? 800 : 700,
-                              borderLeft: isHighlighted ? '3px solid #16A34A' : '3px solid transparent',
-                            }}
-                          >
-                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', width: '100%' }}>
-                              <span style={{ fontWeight: 800, color: '#166534', backgroundColor: '#F0FDF4', padding: '1px 5px', borderRadius: '3px', border: '1px solid #BBF7D0', fontSize: '10.5px' }}>
-                                {item.shortcut || 'CODE'}
-                              </span>
-                              <span style={{ flex: 1, fontSize: '11px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', textAlign: 'left' }}>
-                                {item.value}
-                              </span>
-                            </div>
-                          </li>
-                        );
-                      })}
-                    </ul>
+                  {/* Custom SOS MasterData Input (Shown when SOS is selected) */}
+                  {rxForm.timing === 'SOS' && (
+                    <div style={{ width: '165px', flexShrink: 0 }}>
+                      <MasterDataInput
+                        type="sos"
+                        value={rxForm.sosInstruction || ''}
+                        onChange={(val) => setRxForm((prev) => ({ ...prev, sosInstruction: val }))}
+                        onSelectCallback={(chosen) => setRxForm((prev) => ({ ...prev, sosInstruction: chosen }))}
+                        onEnterNext={(chosen) => {
+                          const val = typeof chosen === 'string' && chosen.trim() ? chosen.trim() : (rxForm.sosInstruction || '').trim();
+                          if (val) {
+                            rxForm.sosInstruction = resolveMasterShortcut('sos', val);
+                          }
+                          handleAddPrescriptionItem();
+                        }}
+                        onTabEmptyNext={() => {
+                          if (rxForm.medicine && rxForm.medicine.trim()) {
+                            handleAddPrescriptionItem();
+                          }
+                        }}
+                        placeholder="SOS Instruction..."
+                        inputStyle={styles.photoInput}
+                      />
+                    </div>
+                  )}
+                  {editingRxId !== null && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={handleAddPrescriptionItem}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Tab' && !e.shiftKey) {
+                            e.preventDefault();
+                            if (rxForm.medicine && rxForm.medicine.trim()) {
+                              handleAddPrescriptionItem();
+                            } else {
+                              rxMedInputRef.current?.focus();
+                            }
+                          }
+                        }}
+                        style={{
+                          ...styles.photoAddBtnBlue,
+                          width: 'auto',
+                          padding: '0 10px',
+                          backgroundColor: '#D97706',
+                        }}
+                        title="Update selected prescription"
+                      >
+                        Update
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingRxId(null);
+                          setRxForm({ medicine: '', qty: '', morning: '', noon: '', evening: '', night: '', timing: '', sosInstruction: '' });
+                        }}
+                        style={{ ...styles.photoRowDeleteBtn, height: '28px', width: '28px', border: '1px solid #CBD5E1', borderRadius: '4px' }}
+                        title="Cancel edit"
+                      >
+                        <X size={13} color="#475569" />
+                      </button>
+                    </>
                   )}
                 </div>
 
-                {/* Specific Food Advice Input */}
-                <div style={{ flex: 1, position: 'relative' }}>
-                  <input
-                    ref={dietaryAdviceInputRef}
-                    type="text"
-                    value={dietaryTextInput}
-                    onChange={(e) => setDietaryTextInput(e.target.value)}
+                {/* Prescription Table (Expands to fill available space) */}
+                <div style={styles.photoTableWrapFlex}>
+                  <table style={styles.photoTable}>
+                    <thead>
+                      <tr style={styles.photoTableThTr}>
+                        <th style={styles.photoTh}>Medicine</th>
+                        <th style={{ ...styles.photoTh, width: '42px', textAlign: 'center' }}>Qty</th>
+                        <th style={{ ...styles.photoTh, width: '76px', textAlign: 'center' }}>M-N-E-Nt</th>
+                        <th style={{ ...styles.photoTh, width: '95px', textAlign: 'center' }}>Meal/Instruction</th>
+                        <th style={{ ...styles.photoTh, width: '62px', textAlign: 'center' }}>Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {(visitForm.prescriptions || []).filter((rx) => rx && rx.medicine && rx.medicine.trim()).length === 0 ? (
+                        <tr>
+                          <td colSpan={5} style={styles.photoTableEmptyTdFlex}>
+                            No prescriptions
+                          </td>
+                        </tr>
+                      ) : (
+                        (visitForm.prescriptions || [])
+                          .filter((rx) => rx && rx.medicine && rx.medicine.trim())
+                          .map((rx, idx) => {
+                            const isEditingRow = editingRxId !== null && (rx.id || idx) === editingRxId;
+                            return (
+                              <tr key={rx.id || idx} style={{ ...styles.photoTableTr, backgroundColor: isEditingRow ? '#FEF3C7' : undefined }}>
+                                <td style={styles.photoTdBold}>{rx.medicine}</td>
+                                <td style={{ ...styles.photoTd, textAlign: 'center' }}>{rx.qty || '-'}</td>
+                                <td style={{ ...styles.photoTd, textAlign: 'center' }}>
+                                  {rx.morning || rx.noon || rx.evening || rx.night
+                                    ? `${rx.morning || '0'}-${rx.noon || '0'}-${rx.evening || '0'}-${rx.night || '0'}`
+                                    : '-'}
+                                </td>
+                                <td style={{ ...styles.photoTd, textAlign: 'center' }}>
+                                  {rx.timing === 'SOS'
+                                    ? `SOS${rx.sosInstruction ? ` (${rx.sosInstruction})` : ''}`
+                                    : rx.timing === 'BF'
+                                      ? 'Before Food'
+                                      : rx.timing === 'AF'
+                                        ? 'After Food'
+                                        : '-'}
+                                </td>
+                                <td style={{ ...styles.photoTd, textAlign: 'center' }}>
+                                  <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                                    <button
+                                      type="button"
+                                      tabIndex={-1}
+                                      onClick={() => handleEditPrescriptionItem(rx, idx)}
+                                      style={styles.photoRowDeleteBtn}
+                                      title="Edit / Update prescription"
+                                    >
+                                      <Edit3 size={12} color="#D97706" />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      tabIndex={-1}
+                                      onClick={() => {
+                                        if (isEditingRow) {
+                                          setEditingRxId(null);
+                                          setRxForm({ medicine: '', qty: '', morning: '', noon: '', evening: '', night: '', timing: '', sosInstruction: '' });
+                                        }
+                                        handleRemovePrescription(rx.id, idx);
+                                      }}
+                                      style={styles.photoRowDeleteBtn}
+                                      title="Delete prescription"
+                                    >
+                                      <Trash2 size={12} color="#DC2626" />
+                                    </button>
+                                  </div>
+                                </td>
+                              </tr>
+                            );
+                          })
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            {/* CARD 3: 3. Advice / Diet / Food Instructions (Green Theme) */}
+            <div className="pr-section-card" style={{ ...styles.photoCard, borderColor: '#86EFAC', position: 'relative', zIndex: 20, overflow: 'visible' }}>
+              <div style={styles.photoHeaderGreen}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <UtensilsCrossed size={14} color="#166534" />
+                  <span style={{ ...styles.photoHeaderTitle, color: '#166534' }}>
+                    3. Advice / Diet / Food Instructions
+                  </span>
+                </div>
+                {dietaryMasterList.length > 0 && (
+                  <span style={{ fontSize: '10px', color: '#166534', fontWeight: 600 }}>
+
+                  </span>
+                )}
+              </div>
+              <div style={{ ...styles.photoCardBody, overflow: 'visible' }}>
+                <div style={{ ...styles.photoInputAddRow, position: 'relative', zIndex: 60 }}>
+                  {/* Dietary Code Input with Suggestions Dropdown */}
+                  <div style={{ width: '135px', flexShrink: 0, position: 'relative' }} ref={dietaryCodeWrapRef}>
+                    <input
+                      ref={dietaryCodeInputRef}
+                      type="text"
+                      value={dietaryCodeInput}
+                      onChange={(e) => handleDietaryCodeChange(e.target.value)}
+                      onFocus={() => {
+                        const list = masterDataCache['dietary'] || dietaryMasterList || [];
+                        if (list.length > 0) {
+                          if (dietaryCodeInput.trim()) {
+                            const token = dietaryCodeInput.trim().toUpperCase();
+                            setDietarySuggestions(list.filter((i) => (i.shortcut || '').toUpperCase().includes(token) || (i.value || '').toUpperCase().includes(token)));
+                          } else {
+                            setDietarySuggestions(list.slice(0, 10));
+                          }
+                          setShowDietaryDropdown(true);
+                        }
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === 'ArrowDown') {
+                          if (dietarySuggestions.length > 0) {
+                            e.preventDefault();
+                            if (!showDietaryDropdown) setShowDietaryDropdown(true);
+                            setDietaryHighlightIndex((prev) => (prev < dietarySuggestions.length - 1 ? prev + 1 : 0));
+                          }
+                        } else if (e.key === 'ArrowUp') {
+                          if (dietarySuggestions.length > 0) {
+                            e.preventDefault();
+                            setDietaryHighlightIndex((prev) => (prev > 0 ? prev - 1 : dietarySuggestions.length - 1));
+                          }
+                        } else if (e.key === 'Enter') {
+                          e.preventDefault();
+                          if (showDietaryDropdown && dietarySuggestions.length > 0 && dietaryHighlightIndex >= 0) {
+                            handleSelectDietarySuggestion(dietarySuggestions[dietaryHighlightIndex]);
+                          } else {
+                            handleApplyDietary();
+                          }
+                        } else if (e.key === 'Tab' && !e.shiftKey) {
+                          setShowDietaryDropdown(false);
+                          if (dietaryCodeInput.trim() && showDietaryDropdown && dietarySuggestions.length > 0 && dietaryHighlightIndex >= 0) {
+                            const item = dietarySuggestions[dietaryHighlightIndex];
+                            setDietaryCodeInput(item.shortcut || '');
+                            setDietaryTextInput(item.value || '');
+                          }
+                          e.preventDefault();
+                          dietaryAdviceInputRef.current?.focus();
+                        } else if (e.key === 'Escape') {
+                          setShowDietaryDropdown(false);
+                        }
+                      }}
+                      placeholder="Code..."
+                      style={styles.photoInput}
+                      title="Type dietary shortcut code from Master Data"
+                    />
+
+                    {/* Dropdown suggestions list for dietary codes */}
+                    {showDietaryDropdown && dietarySuggestions.length > 0 && (
+                      <ul style={styles.photoDietaryDropdown}>
+                        {dietarySuggestions.map((item, idx) => {
+                          const isHighlighted = idx === dietaryHighlightIndex;
+                          return (
+                            <li
+                              key={item._id || idx}
+                              onMouseDown={(e) => {
+                                e.preventDefault();
+                                handleSelectDietarySuggestion(item);
+                              }}
+                              onMouseEnter={() => setDietaryHighlightIndex(idx)}
+                              style={{
+                                ...styles.photoDietaryDropdownItem,
+                                backgroundColor: isHighlighted ? '#DCFCE7' : '#FFFFFF',
+                                color: isHighlighted ? '#14532D' : '#0F172A',
+                                fontWeight: isHighlighted ? 800 : 700,
+                                borderLeft: isHighlighted ? '3px solid #16A34A' : '3px solid transparent',
+                              }}
+                            >
+                              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', width: '100%' }}>
+                                <span style={{ fontWeight: 800, color: '#166534', backgroundColor: '#F0FDF4', padding: '1px 5px', borderRadius: '3px', border: '1px solid #BBF7D0', fontSize: '10.5px' }}>
+                                  {item.shortcut || 'CODE'}
+                                </span>
+                                <span style={{ flex: 1, fontSize: '11px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', textAlign: 'left' }}>
+                                  {item.value}
+                                </span>
+                              </div>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    )}
+                  </div>
+
+                  {/* Specific Food Advice Input */}
+                  <div style={{ flex: 1, position: 'relative' }}>
+                    <input
+                      ref={dietaryAdviceInputRef}
+                      type="text"
+                      value={dietaryTextInput}
+                      onChange={(e) => setDietaryTextInput(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          handleApplyDietary();
+                        } else if (e.key === 'Tab' && !e.shiftKey && !dietaryTextInput.trim()) {
+                          e.preventDefault();
+                          if (chargeInputRef.current && !chargeInputRef.current.disabled) {
+                            chargeInputRef.current.focus();
+                          }
+                        }
+                      }}
+                      placeholder="Dietary / Food Advice..."
+                      style={styles.photoInput}
+                    />
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={handleApplyDietary}
                     onKeyDown={(e) => {
-                      if (e.key === 'Enter') {
-                        e.preventDefault();
-                        handleApplyDietary();
-                      } else if (e.key === 'Tab' && !e.shiftKey && !dietaryTextInput.trim()) {
+                      if (e.key === 'Tab' && !e.shiftKey) {
                         e.preventDefault();
                         if (chargeInputRef.current && !chargeInputRef.current.disabled) {
                           chargeInputRef.current.focus();
                         }
                       }
                     }}
-                    placeholder="Dietary / Food Advice..."
-                    style={styles.photoInput}
-                  />
+                    style={styles.photoApplyBtnGreen}
+                    title="Apply dietary instruction to case"
+                  >
+                    + Apply
+                  </button>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={handleApplyDietary}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Tab' && !e.shiftKey) {
-                      e.preventDefault();
-                      if (chargeInputRef.current && !chargeInputRef.current.disabled) {
-                        chargeInputRef.current.focus();
-                      }
-                    }
-                  }}
-                  style={styles.photoApplyBtnGreen}
-                  title="Apply dietary instruction to case"
-                >
-                  + Apply
-                </button>
-              </div>
-
-              {/* Applied Dietary Advice Pills Row */}
-              <div style={styles.photoPillsContainer}>
-                {(visitForm.dietary || '').split(',').map((s) => s.trim()).filter(Boolean).length === 0 ? (
-                  <span style={styles.photoNoItemsText}>
-                    No dietary advice
-                  </span>
-                ) : (
-                  (visitForm.dietary || '').split(',').map((s) => s.trim()).filter(Boolean).map((item, idx) => (
-                    <span key={idx} style={styles.photoPillGreen}>
-                      <UtensilsCrossed size={11} color="#166534" />
-                      <span>{item}</span>
-                      <button
-                        type="button"
-                        tabIndex={-1}
-                        onClick={() => handleRemoveDietaryItem(item)}
-                        style={styles.photoPillCloseBtn}
-                        title="Remove this advice"
-                      >
-                        <X size={11} />
-                      </button>
+                {/* Applied Dietary Advice Pills Row */}
+                <div style={styles.photoPillsContainer}>
+                  {(visitForm.dietary || '').split(',').map((s) => s.trim()).filter(Boolean).length === 0 ? (
+                    <span style={styles.photoNoItemsText}>
+                      No dietary advice
                     </span>
-                  ))
-                )}
+                  ) : (
+                    (visitForm.dietary || '').split(',').map((s) => s.trim()).filter(Boolean).map((item, idx) => (
+                      <span key={idx} style={styles.photoPillGreen}>
+                        <UtensilsCrossed size={11} color="#166534" />
+                        <span>{item}</span>
+                        <button
+                          type="button"
+                          tabIndex={-1}
+                          onClick={() => handleRemoveDietaryItem(item)}
+                          style={styles.photoPillCloseBtn}
+                          title="Remove this advice"
+                        >
+                          <X size={11} />
+                        </button>
+                      </span>
+                    ))
+                  )}
+                </div>
               </div>
             </div>
-          </div>
 
-          {/* CARD 4: Billing Details (Amber/Yellow Theme) */}
-          <div className="pr-section-card" style={{ ...styles.photoCard, borderColor: '#FCD34D', position: 'relative', zIndex: 10, overflow: 'visible' }}>
-            <div style={styles.photoHeaderAmber}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                <Receipt size={14} color="#854D0E" />
-                <span style={{ ...styles.photoHeaderTitle, color: '#854D0E' }}>Billing Details</span>
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                {activeEditingVisit && (
+            {/* CARD 4: Billing Details (Amber/Yellow Theme) */}
+            <div className="pr-section-card" style={{ ...styles.photoCard, borderColor: '#FCD34D', position: 'relative', zIndex: 10, overflow: 'visible' }}>
+              <div style={styles.photoHeaderAmber}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <Receipt size={14} color="#854D0E" />
+                  <span style={{ ...styles.photoHeaderTitle, color: '#854D0E' }}>Billing Details</span>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                  {activeEditingVisit && (
+                    <button
+                      type="button"
+                      onClick={() => handleOpenNewCase()}
+                      style={styles.photoCancelEditBtn}
+                      title="Cancel editing and switch to fresh new case entry"
+                    >
+                      ✕ Cancel Edit (New Case)
+                    </button>
+                  )}
+
+                  {/* Patient Due Badge in Billing Details Row */}
                   <button
                     type="button"
-                    onClick={() => handleOpenNewCase()}
-                    style={styles.photoCancelEditBtn}
-                    title="Cancel editing and switch to fresh new case entry"
-                  >
-                    ✕ Cancel Edit (New Case)
-                  </button>
-                )}
-
-                {/* Patient Due Badge in Billing Details Row */}
-                <button
-                  type="button"
-                  onClick={currentPatient && finalPatientDue > 0 ? () => setShowTotalDueModal(true) : undefined}
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 4,
-                    padding: '2px 8px',
-                    borderRadius: 4,
-                    fontSize: 11,
-                    fontWeight: 700,
-                    cursor: currentPatient && finalPatientDue > 0 ? 'pointer' : 'default',
-                    border: '1px solid',
-                    backgroundColor: finalPatientDue > 0 ? '#FEE2E2' : '#F1F5F9',
-                    borderColor: finalPatientDue > 0 ? '#FCA5A5' : '#CBD5E1',
-                    color: finalPatientDue > 0 ? '#B91C1C' : '#475569',
-                  }}
-                  title={currentPatient && finalPatientDue > 0 ? "Click to view patient's pending visits" : ''}
-                >
-                  <span>
-                    Patient Due: ₹{currentPatient ? finalPatientDue : 0}
-                  </span>
-                </button>
-
-                {/* Family Due Badge in Billing Details Row */}
-                <button
-                  type="button"
-                  onClick={currentPatient ? handleOpenFamilyDueModal : undefined}
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 4,
-                    padding: '2px 8px',
-                    borderRadius: 4,
-                    fontSize: 11,
-                    fontWeight: 700,
-                    cursor: currentPatient ? 'pointer' : 'default',
-                    border: '1px solid',
-                    backgroundColor: finalFamilyDue > 0 ? '#FEF3C7' : '#F1F5F9',
-                    borderColor: finalFamilyDue > 0 ? '#FCD34D' : '#CBD5E1',
-                    color: finalFamilyDue > 0 ? '#92400E' : '#475569',
-                  }}
-                  title={currentPatient ? "Click to view full family breakdown across members" : ''}
-                >
-                  <span>
-                    Family Due: ₹{currentPatient ? finalFamilyDue : 0}
-                  </span>
-                </button>
-              </div>
-            </div>
-
-            <div style={styles.photoCardBody}>
-              {/* Charge Field Row: Charged Amount, Received Amount, and Patient Due */}
-              <div style={styles.photoRow3Col}>
-                <div style={styles.photoFieldGroup}>
-                  <label style={styles.photoLabel}>Charged Amount (₹):</label>
-                  <input
-                    ref={chargeInputRef}
-                    type="number"
-                    min="0"
-                    value={currentPatient ? visitForm.charge : ''}
-                    onChange={(e) => {
-                      const nextCharge = e.target.value;
-                      setVisitForm((prev) => {
-                        const updated = {
-                          ...prev,
-                          charge: nextCharge,
-                          ...(receivedManuallyEdited ? {} : { received: nextCharge }),
-                        };
-                        visitFormRef.current = updated;
-                        return updated;
-                      });
-                    }}
-                    style={styles.photoInput}
-                    disabled={!currentPatient}
-                  />
-                </div>
-
-                <div style={styles.photoFieldGroup}>
-                  <label style={styles.photoLabel}>Received Amount (₹):</label>
-                  <input
-                    type="number"
-                    min="0"
-                    value={currentPatient ? visitForm.received : ''}
-                    onChange={(e) => {
-                      setReceivedManuallyEdited(true);
-                      updateFormField('received', e.target.value);
-                    }}
-                    style={styles.photoInput}
-                    disabled={!currentPatient}
-                  />
-                </div>
-
-                <div style={styles.photoFieldGroup}>
-                  <label style={styles.photoLabel}>Patient Due (₹):</label>
-                  <input
-                    type="text"
-                    readOnly
-                    value={currentPatient ? String(finalPatientDue) : ''}
+                    onClick={currentPatient && finalPatientDue > 0 ? () => setShowTotalDueModal(true) : undefined}
                     style={{
-                      ...styles.photoInput,
-                      backgroundColor: finalPatientDue > 0 ? '#FEF2F2' : '#F8FAFC',
-                      color: finalPatientDue > 0 ? '#DC2626' : '#0F172A',
-                      borderColor: finalPatientDue > 0 ? '#FCA5A5' : '#64748B',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 4,
+                      padding: '2px 8px',
+                      borderRadius: 4,
+                      fontSize: 11,
+                      fontWeight: 700,
+                      cursor: currentPatient && finalPatientDue > 0 ? 'pointer' : 'default',
+                      border: '1px solid',
+                      backgroundColor: finalPatientDue > 0 ? '#FEE2E2' : '#F1F5F9',
+                      borderColor: finalPatientDue > 0 ? '#FCA5A5' : '#CBD5E1',
+                      color: finalPatientDue > 0 ? '#B91C1C' : '#475569',
                     }}
-                  />
+                    title={currentPatient && finalPatientDue > 0 ? "Click to view patient's pending visits" : ''}
+                  >
+                    <span>
+                      Patient Due: ₹{currentPatient ? finalPatientDue : 0}
+                    </span>
+                  </button>
+
+                  {/* Family Due Badge in Billing Details Row */}
+                  <button
+                    type="button"
+                    onClick={currentPatient ? handleOpenFamilyDueModal : undefined}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 4,
+                      padding: '2px 8px',
+                      borderRadius: 4,
+                      fontSize: 11,
+                      fontWeight: 700,
+                      cursor: currentPatient ? 'pointer' : 'default',
+                      border: '1px solid',
+                      backgroundColor: finalFamilyDue > 0 ? '#FEF3C7' : '#F1F5F9',
+                      borderColor: finalFamilyDue > 0 ? '#FCD34D' : '#CBD5E1',
+                      color: finalFamilyDue > 0 ? '#92400E' : '#475569',
+                    }}
+                    title={currentPatient ? "Click to view full family breakdown across members" : ''}
+                  >
+                    <span>
+                      Family Due: ₹{currentPatient ? finalFamilyDue : 0}
+                    </span>
+                  </button>
+                </div>
+              </div>
+
+              <div style={styles.photoCardBody}>
+                {/* Charge Field Row: Charged Amount, Received Amount, and Patient Due */}
+                <div style={styles.photoRow3Col}>
+                  <div style={styles.photoFieldGroup}>
+                    <label style={styles.photoLabel}>Charged Amount (₹):</label>
+                    <input
+                      ref={chargeInputRef}
+                      type="number"
+                      min="0"
+                      value={currentPatient ? visitForm.charge : ''}
+                      onChange={(e) => {
+                        const nextCharge = e.target.value;
+                        setVisitForm((prev) => {
+                          const updated = {
+                            ...prev,
+                            charge: nextCharge,
+                            ...(receivedManuallyEdited ? {} : { received: nextCharge }),
+                          };
+                          visitFormRef.current = updated;
+                          return updated;
+                        });
+                      }}
+                      style={styles.photoInput}
+                      disabled={!currentPatient}
+                    />
+                  </div>
+
+                  <div style={styles.photoFieldGroup}>
+                    <label style={styles.photoLabel}>Received Amount (₹):</label>
+                    <input
+                      type="number"
+                      min="0"
+                      value={currentPatient ? visitForm.received : ''}
+                      onChange={(e) => {
+                        setReceivedManuallyEdited(true);
+                        updateFormField('received', e.target.value);
+                      }}
+                      style={styles.photoInput}
+                      disabled={!currentPatient}
+                    />
+                  </div>
+
+                  <div style={styles.photoFieldGroup}>
+                    <label style={styles.photoLabel}>Patient Due (₹):</label>
+                    <input
+                      type="text"
+                      readOnly
+                      value={currentPatient ? String(finalPatientDue) : ''}
+                      style={{
+                        ...styles.photoInput,
+                        backgroundColor: finalPatientDue > 0 ? '#FEF2F2' : '#F8FAFC',
+                        color: finalPatientDue > 0 ? '#DC2626' : '#0F172A',
+                        borderColor: finalPatientDue > 0 ? '#FCA5A5' : '#64748B',
+                      }}
+                    />
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
 
-          {/* BOTTOM ACTION BUTTONS */}
-          <div style={styles.photoBottomActionsRow}>
-            <button
-              type="button"
-              onClick={() => handleSaveVisit(false)}
-              disabled={isSavingVisit}
-              style={{
-                ...styles.photoSaveActionBtn,
-                backgroundColor: editingVisitId ? '#D97706' : styles.photoSaveActionBtn.backgroundColor,
-              }}
-              title={editingVisitId ? "Update existing case (Ctrl+S / Alt+S)" : "Save clinical case (Ctrl+S / Alt+S)"}
-            >
-              <Save size={15} />
-              <span>{isSavingVisit ? (editingVisitId ? 'UPDATING...' : 'SAVING...') : (editingVisitId ? 'UPDATE CASE' : 'SAVE')}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => handleSaveVisit(true)}
-              disabled={isSavingVisit}
-              style={{
-                ...styles.photoSavePrintActionBtn,
-                backgroundColor: editingVisitId ? '#B45309' : styles.photoSavePrintActionBtn.backgroundColor,
-              }}
-              title={editingVisitId ? "Update existing case and print prescription" : "Save case and open printable prescription"}
-            >
-              <Printer size={15} />
-              <span>{isSavingVisit ? (editingVisitId ? 'UPDATING...' : 'SAVING...') : (editingVisitId ? 'UPDATE & PRINT' : 'SAVE & PRINT')}</span>
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* HISTORY MODAL / SLIDE-OVER DRAWER (CLICKING *(History)* NEXT TO PATIENT NAME) */}
-      {showHistoryModal && (
-        <div style={styles.modalOverlay} onClick={() => setShowHistoryModal(false)}>
-          <div style={{ ...styles.modalCard, maxWidth: '820px', width: '92%' }} onClick={(e) => e.stopPropagation()}>
-            <div style={styles.modalHeader}>
-              <div style={styles.modalHeaderTitle}>
-                <Clock size={16} color="var(--primary)" />
-                <h3>Past Consultations & Visits - {currentPatient?.name || 'Patient'}</h3>
-                <span style={styles.recentCountBadge}>{patientVisits.length} Visits</span>
-              </div>
+            {/* BOTTOM ACTION BUTTONS */}
+            <div style={styles.photoBottomActionsRow}>
               <button
                 type="button"
-                onClick={() => setShowHistoryModal(false)}
-                style={styles.closeModalBtn}
+                onClick={() => handleSaveVisit(false)}
+                disabled={isSavingVisit}
+                style={{
+                  ...styles.photoSaveActionBtn,
+                  backgroundColor: editingVisitId ? '#D97706' : styles.photoSaveActionBtn.backgroundColor,
+                }}
+                title={editingVisitId ? "Update existing case (Ctrl+S / Alt+S)" : "Save clinical case (Ctrl+S / Alt+S)"}
               >
-                <X size={16} />
+                <Save size={15} />
+                <span>{isSavingVisit ? (editingVisitId ? 'UPDATING...' : 'SAVING...') : (editingVisitId ? 'UPDATE CASE' : 'SAVE')}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleSaveVisit(true)}
+                disabled={isSavingVisit}
+                style={{
+                  ...styles.photoSavePrintActionBtn,
+                  backgroundColor: editingVisitId ? '#B45309' : styles.photoSavePrintActionBtn.backgroundColor,
+                }}
+                title={editingVisitId ? "Update existing case and print prescription" : "Save case and open printable prescription"}
+              >
+                <Printer size={15} />
+                <span>{isSavingVisit ? (editingVisitId ? 'UPDATING...' : 'SAVING...') : (editingVisitId ? 'UPDATE & PRINT' : 'SAVE & PRINT')}</span>
               </button>
             </div>
+          </div>
+        </div>
 
-            <div style={{ maxHeight: '70vh', overflowY: 'auto', padding: '12px 16px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
-              {loadingVisits ? (
-                <div style={styles.emptyState}>Loading visits...</div>
-              ) : patientVisits.length === 0 ? (
-                <div style={styles.emptyState}>No previous visits recorded for this patient.</div>
-              ) : (
-                patientVisits.map((visit) => {
-                  const visitTimeStr = (visit.createdAt || visit.updatedAt)
-                    ? new Date(visit.createdAt || visit.updatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true })
-                    : '';
-                  const isEditedVisit = Boolean(
-                    visit.isEdited ||
-                    (visit.updatedAt && visit.createdAt && new Date(visit.updatedAt).getTime() - new Date(visit.createdAt).getTime() > 2000)
-                  );
-                  const editedTimeDisplay = isEditedVisit && (visit.editedAt || visit.updatedAt)
-                    ? new Date(visit.editedAt || visit.updatedAt).toLocaleString('en-GB', {
-                      day: '2-digit',
-                      month: 'short',
-                      hour: '2-digit',
-                      minute: '2-digit',
-                      hour12: true,
-                    })
-                    : '';
-                  const allergyItems = Array.isArray(visit.allergies)
-                    ? visit.allergies.filter((a) => a && String(a).trim())
-                    : [];
-                  const complaintText = (visit.complaint && visit.complaint.trim())
-                    ? visit.complaint.trim()
-                    : (Array.isArray(visit.complaintList) && visit.complaintList.length > 0 ? visit.complaintList.join(', ') : '');
-                  const investigationText = (Array.isArray(visit.investigationList) && visit.investigationList.length > 0)
-                    ? visit.investigationList.map((i) => (typeof i === 'string' ? i : `${i.reportType}${i.labName ? ` (${i.labName})` : ''}`)).join(', ')
-                    : (visit.investigation && visit.investigation.trim() ? visit.investigation.trim() : '');
-                  const ipdItems = Array.isArray(visit.ipdDetails)
-                    ? visit.ipdDetails.map((i) => (typeof i === 'string' ? i.trim() : (i?.item || '').trim())).filter(Boolean)
-                    : (typeof visit.ipdDetails === 'string' && visit.ipdDetails.trim()
-                      ? visit.ipdDetails.split(',').map((s) => s.trim()).filter(Boolean)
-                      : []);
-                  const treatmentItems = Array.isArray(visit.treatments)
-                    ? visit.treatments.filter((t) => t && (typeof t === 'string' ? t.trim() : (t.item || t.medicine || '').trim()))
-                    : [];
-                  const rxItems = Array.isArray(visit.prescriptions)
-                    ? visit.prescriptions.filter((p) => p && (p.medicine || '').trim())
-                    : [];
-                  const isDueCollection = Boolean(
-                    (visit.reference && visit.reference.toUpperCase().includes('DUE COLLECTION')) ||
-                    (Number(visit.charge || 0) === 0 && Number(visit.received || 0) > 0)
-                  );
+        {/* HISTORY MODAL / SLIDE-OVER DRAWER (CLICKING *(History)* NEXT TO PATIENT NAME) */}
+        {showHistoryModal && (
+          <div style={styles.modalOverlay} onClick={() => setShowHistoryModal(false)}>
+            <div
+              style={{
+                ...styles.modalCard,
+                maxWidth: '900px',
+                width: '94%',
+                borderRadius: '14px',
+                overflow: 'hidden',
+                border: '1px solid #CBD5E1',
+                boxShadow: '0 24px 48px -12px rgba(15, 23, 42, 0.28)',
+              }}
+              onClick={(e) => e.stopPropagation()}
+            >
+              {/* Modal Header */}
+              <div
+                style={{
+                  ...styles.modalHeader,
+                  background: 'linear-gradient(135deg, #F0FDFA 0%, #EFF6FF 100%)',
+                  borderBottom: '1.5px solid #99F6E4',
+                  padding: '12px 18px',
+                }}
+              >
+                <div style={{ ...styles.modalHeaderTitle, gap: '10px', flexWrap: 'wrap' }}>
+                  <div
+                    style={{
+                      width: '30px',
+                      height: '30px',
+                      borderRadius: '8px',
+                      backgroundColor: '#0D9488',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      boxShadow: '0 2px 6px rgba(13, 148, 136, 0.28)',
+                    }}
+                  >
+                    <Clock size={16} color="#FFFFFF" />
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '1px' }}>
+                    <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 800, color: '#0F172A' }}>
+                      Past Consultations &amp; Visits — {currentPatient?.name || 'Patient'}
+                    </h3>
+                    <span style={{ fontSize: '11px', fontWeight: 600, color: '#475569' }}>
+                      Click any card header to expand/collapse details, or edit/print directly
+                    </span>
+                  </div>
+                  <span
+                    style={{
+                      backgroundColor: '#CCFBF1',
+                      color: '#0F766E',
+                      border: '1px solid #5EEAD4',
+                      borderRadius: '999px',
+                      padding: '3px 10px',
+                      fontSize: '11.5px',
+                      fontWeight: 800,
+                    }}
+                  >
+                    {patientVisits.length} {patientVisits.length === 1 ? 'Visit' : 'Visits'}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowHistoryModal(false)}
+                  style={{
+                    ...styles.closeModalBtn,
+                    backgroundColor: '#FFFFFF',
+                    border: '1px solid #CBD5E1',
+                    borderRadius: '8px',
+                    width: '30px',
+                    height: '30px',
+                  }}
+                >
+                  <X size={16} />
+                </button>
+              </div>
 
-                  return (
-                    <div key={visit._id} style={styles.visitHistoryCard}>
-                      {/* CARD HEADER: Date, Time, Edited Badge, Vitals & Actions */}
-                      <div style={styles.visitCardHeader}>
-                        <div style={{ ...styles.visitCardDate, flexWrap: 'wrap' }}>
-                          <Calendar size={14} color="#146B5C" />
-                          <span style={styles.visitDateText}>
-                            {new Date(visit.visitDate).toLocaleDateString('en-GB', {
-                              day: '2-digit',
-                              month: 'short',
-                              year: 'numeric',
-                            })}
-                          </span>
-                          {visitTimeStr && (
-                            <span style={{ fontSize: 10.5, fontWeight: 700, color: '#0369A1', backgroundColor: '#F0F9FF', border: '1px solid #BAE6FD', padding: '1px 6px', borderRadius: 4 }}>
-                              {visitTimeStr}
-                            </span>
-                          )}
-                          {isEditedVisit && (
-                            <span style={styles.editedBadge} title={editedTimeDisplay ? `Edited on ${editedTimeDisplay}` : 'Case Edited'}>
-                              EDITED{editedTimeDisplay ? ` (${editedTimeDisplay})` : ''}
-                            </span>
-                          )}
-                          {visit.bp && <span style={styles.vitalsBadgeBP}>BP: {visit.bp}</span>}
-                          {visit.sugar && <span style={styles.vitalsBadgeSugar}>Sugar: {visit.sugar}</span>}
-                          {visit.other && <span style={styles.vitalsBadgeOther}>{visit.other}</span>}
-                        </div>
+              {/* Scrollable Cards List */}
+              <div
+                style={{
+                  maxHeight: '72vh',
+                  overflowY: 'auto',
+                  padding: '14px 18px',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '12px',
+                  backgroundColor: '#F1F5F9',
+                }}
+              >
+                {loadingVisits ? (
+                  <div style={styles.emptyState}>Loading visits...</div>
+                ) : patientVisits.length === 0 ? (
+                  <div style={styles.emptyState}>No previous visits recorded for this patient.</div>
+                ) : (
+                  patientVisits.map((visit, vIdx) => {
+                    const visitTimeStr = (visit.createdAt || visit.updatedAt)
+                      ? new Date(visit.createdAt || visit.updatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true })
+                      : '';
+                    const isEditedVisit = Boolean(
+                      visit.isEdited ||
+                      (visit.updatedAt && visit.createdAt && new Date(visit.updatedAt).getTime() - new Date(visit.createdAt).getTime() > 2000)
+                    );
+                    const editedTimeDisplay = isEditedVisit && (visit.editedAt || visit.updatedAt)
+                      ? new Date(visit.editedAt || visit.updatedAt).toLocaleString('en-GB', {
+                        day: '2-digit',
+                        month: 'short',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                        hour12: true,
+                      })
+                      : '';
+                    const allergyItems = Array.isArray(visit.allergies)
+                      ? visit.allergies.filter((a) => a && String(a).trim())
+                      : [];
+                    const complaintText = (visit.complaint && visit.complaint.trim())
+                      ? visit.complaint.trim()
+                      : (Array.isArray(visit.complaintList) && visit.complaintList.length > 0 ? visit.complaintList.join(', ') : '');
+                    const investigationText = (Array.isArray(visit.investigationList) && visit.investigationList.length > 0)
+                      ? visit.investigationList.map((i) => (typeof i === 'string' ? i : `${i.reportType}${i.labName ? ` (${i.labName})` : ''}`)).join(', ')
+                      : (visit.investigation && visit.investigation.trim() ? visit.investigation.trim() : '');
+                    const ipdItems = Array.isArray(visit.ipdDetails)
+                      ? visit.ipdDetails.map((i) => (typeof i === 'string' ? i.trim() : (i?.item || '').trim())).filter(Boolean)
+                      : (typeof visit.ipdDetails === 'string' && visit.ipdDetails.trim()
+                        ? visit.ipdDetails.split(',').map((s) => s.trim()).filter(Boolean)
+                        : []);
+                    const treatmentItems = Array.isArray(visit.treatments)
+                      ? visit.treatments.filter((t) => t && (typeof t === 'string' ? t.trim() : (t.item || t.medicine || '').trim()))
+                      : [];
+                    const rxItems = Array.isArray(visit.prescriptions)
+                      ? visit.prescriptions.filter((p) => p && (p.medicine || '').trim())
+                      : [];
+                    const isDueCollection = Boolean(
+                      (visit.reference && visit.reference.toUpperCase().includes('DUE COLLECTION')) ||
+                      (Number(visit.charge || 0) === 0 && Number(visit.received || 0) > 0)
+                    );
+                    const isCollapsed = Boolean(collapsedHistoryIds[visit._id]);
+                    const accentColor = isDueCollection ? '#16A34A' : isEditedVisit ? '#D97706' : '#0D9488';
 
-                        <div style={styles.visitCardActions}>
-                          <span
-                            style={{
-                              ...styles.visitDueBadge,
-                              backgroundColor: isDueCollection ? '#DCFCE7' : (visit.due > 0 ? '#FEF2F2' : '#F0FDF4'),
-                              borderColor: isDueCollection ? '#86EFAC' : (visit.due > 0 ? '#FECACA' : '#BBF7D0'),
-                              color: isDueCollection ? '#15803D' : (visit.due > 0 ? '#DC2626' : '#16A34A'),
-                            }}
-                          >
-                            {isDueCollection
-                              ? `✓ Due Collected: ₹${visit.received || 0}`
-                              : (visit.due > 0 ? `Due: ₹${visit.due}` : '✓ Settled')}
-                          </span>
-
-                          {visit.labReport && (
-                            <button
-                              type="button"
-                              onClick={() => setViewingPastReport(visit.labReport)}
-                              style={styles.viewPastReportBtn}
-                              title="Click to View Diagnostic Lab Report"
+                    return (
+                      <div
+                        key={visit._id}
+                        className="pr-history-card"
+                        style={{
+                          backgroundColor: '#FFFFFF',
+                          border: '1.5px solid #CBD5E1',
+                          borderLeft: `4px solid ${accentColor}`,
+                          borderRadius: '11px',
+                          overflow: 'hidden',
+                          boxShadow: '0 2px 8px rgba(15, 23, 42, 0.06)',
+                        }}
+                      >
+                        {/* CARD HEADER (Clickable to Collapse/Expand) */}
+                        <div
+                          onClick={() =>
+                            setCollapsedHistoryIds((prev) => ({ ...prev, [visit._id]: !prev[visit._id] }))
+                          }
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            flexWrap: 'wrap',
+                            gap: '8px',
+                            padding: '9px 14px',
+                            backgroundColor: isDueCollection ? '#F0FDF4' : '#F8FAFC',
+                            borderBottom: isCollapsed ? 'none' : '1px solid #E2E8F0',
+                            cursor: 'pointer',
+                          }}
+                        >
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '7px', flexWrap: 'wrap' }}>
+                            <span
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '5px',
+                                backgroundColor: '#CCFBF1',
+                                color: '#0F766E',
+                                border: '1px solid #99F6E4',
+                                padding: '2px 8px',
+                                borderRadius: '6px',
+                                fontSize: '12px',
+                                fontWeight: 800,
+                              }}
                             >
-                              <FileText size={12} color="#0F766E" />
-                              <span>Lab Report</span>
-                            </button>
-                          )}
-
-                          <button
-                            type="button"
-                            onClick={() => handleStartEditVisit(visit)}
-                            style={styles.editVisitBtn}
-                            title="Edit this recorded case"
-                          >
-                            <Edit3 size={12} />
-                            <span>Edit</span>
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const prepared = { ...visit, patient: currentPatient };
-                              setPendingPrintVisit(prepared);
-                              setPrintVisit(prepared);
-                              setPrintDietary(visit.dietary || '');
-                              setShowLanguageModal(true);
-                            }}
-                            style={styles.printPastRxBtn}
-                            title="Print Prescription (Select Language)"
-                          >
-                            <Printer size={12} />
-                            <span>Print</span>
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => handleDeleteVisit(visit._id)}
-                            style={styles.deleteVisitBtn}
-                            title="Delete this visit record"
-                          >
-                            <Trash2 size={12} />
-                            <span>Delete</span>
-                          </button>
-                        </div>
-                      </div>
-
-                      {/* ALLERGIES */}
-                      {allergyItems.length > 0 && (
-                        <div style={{ display: 'flex', gap: '6px', alignItems: 'center', marginTop: 4, flexWrap: 'wrap' }}>
-                          <span style={{ fontSize: 11, fontWeight: 800, color: '#DC2626' }}>Allergy:</span>
-                          {allergyItems.map((al, idx) => (
-                            <span key={idx} style={{ backgroundColor: '#FEF2F2', border: '1px solid #FCA5A5', borderRadius: 4, padding: '1px 6px', fontSize: 11, color: '#991B1B', fontWeight: 700 }}>
-                              {al}
-                            </span>
-                          ))}
-                        </div>
-                      )}
-
-                      {/* COMPLAINTS & INVESTIGATIONS */}
-                      {(complaintText || investigationText) && (
-                        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginTop: 4 }}>
-                          {complaintText && (
-                            <div style={styles.complaintBlock}>
-                              <span style={styles.complaintHeaderLabel}>Complaints:</span>
-                              <span style={{ fontSize: 11, color: '#334155' }}>{complaintText}</span>
-                            </div>
-                          )}
-                          {investigationText && (
-                            <div style={styles.investigationBlock}>
-                              <span style={styles.investigationHeaderLabel}>Investigations:</span>
-                              <span style={{ fontSize: 11, color: '#334155' }}>{investigationText}</span>
-                            </div>
-                          )}
-                        </div>
-                      )}
-
-                      {/* IPD DETAILS */}
-                      {ipdItems.length > 0 && (
-                        <div style={{ display: 'flex', gap: '6px', alignItems: 'center', marginTop: 4, flexWrap: 'wrap' }}>
-                          <span style={{ fontSize: 11, fontWeight: 700, color: '#9A3412' }}>IPD Injections/Fluids:</span>
-                          {ipdItems.map((ipd, idx) => (
-                            <span key={idx} style={{ backgroundColor: '#FFEDD5', border: '1px solid #FED7AA', borderRadius: 4, padding: '1px 6px', fontSize: 11, color: '#9A3412', fontWeight: 600 }}>
-                              {ipd}
-                            </span>
-                          ))}
-                        </div>
-                      )}
-
-                      {/* CLINIC MEDICINES (TREATMENTS) */}
-                      {treatmentItems.length > 0 && (
-                        <div style={{ marginTop: 6 }}>
-                          <span style={{ fontSize: 11, fontWeight: 700, color: '#0F766E' }}>Clinic Medicines:</span>
-                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginTop: 2 }}>
-                            {treatmentItems.map((tr, idx) => {
-                              const itemName = typeof tr === 'string' ? tr : (tr.item || tr.medicine);
-                              const dosePart = typeof tr === 'object' && tr !== null
-                                ? ` (${tr.qty ? `Qty: ${tr.qty}, ` : ''}${tr.morning || '0'}-${tr.noon || '0'}-${tr.evening || '0'})`
-                                : '';
-                              return (
-                                <span key={idx} style={{ backgroundColor: '#F0FDF4', border: '1px solid #BBF7D0', borderRadius: 4, padding: '2px 6px', fontSize: 11, color: '#065F46', fontWeight: 600 }}>
-                                  {itemName}{dosePart}
-                                </span>
-                              );
-                            })}
-                          </div>
-                        </div>
-                      )}
-
-                      {/* PRESCRIBED MEDICINES */}
-                      {rxItems.length > 0 && (
-                        <div style={{ marginTop: 6 }}>
-                          <span style={{ fontSize: 11, fontWeight: 700, color: '#1E40AF' }}>Prescribed Medicines:</span>
-                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginTop: 2 }}>
-                            {rxItems.map((p, idx) => (
-                              <span key={idx} style={{ backgroundColor: '#EFF6FF', border: '1px solid #BFDBFE', borderRadius: 4, padding: '2px 6px', fontSize: 11, color: '#1E3A8A', fontWeight: 600 }}>
-                                {p.medicine} ({p.qty ? `Qty: ${p.qty}, ` : ''}{p.timing === 'SOS' ? (p.sosInstruction || 'SOS') : `${p.morning || '0'}-${p.noon || '0'}-${p.evening || '0'}-${p.night || '0'} ${p.timing || 'AF'}`})
-                              </span>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-
-                      {/* DIETARY / ADVICE */}
-                      {visit.dietary && visit.dietary.trim() && (
-                        <div style={{ marginTop: 6, backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: 4, padding: '4px 8px', fontSize: 11, color: '#334155' }}>
-                          <strong style={{ color: '#0F766E' }}>Dietary / Advice:</strong> {visit.dietary.trim()}
-                        </div>
-                      )}
-
-                      {/* REFERENCE / NOTES & BILLING SUMMARY */}
-                      {(visit.reference?.trim() || Number(visit.charge || 0) > 0 || Number(visit.received || 0) > 0) && (
-                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, marginTop: 6, paddingTop: 5, borderTop: '1px dashed #E2E8F0', fontSize: 11, color: '#475569' }}>
-                          <div>
-                            {visit.reference?.trim() && (
+                              <Calendar size={13} color="#0F766E" />
                               <span>
-                                <strong style={{ color: isDueCollection ? '#15803D' : '#334155' }}>
-                                  {isDueCollection ? 'Payment Note:' : 'Reference:'}
-                                </strong>{' '}
-                                {visit.reference.trim()}
+                                {new Date(visit.visitDate).toLocaleDateString('en-GB', {
+                                  day: '2-digit',
+                                  month: 'short',
+                                  year: 'numeric',
+                                })}
+                              </span>
+                            </span>
+                            {visitTimeStr && (
+                              <span
+                                style={{
+                                  fontSize: '11px',
+                                  fontWeight: 700,
+                                  color: '#0369A1',
+                                  backgroundColor: '#E0F2FE',
+                                  border: '1px solid #BAE6FD',
+                                  padding: '2px 7px',
+                                  borderRadius: '6px',
+                                }}
+                              >
+                                {visitTimeStr}
+                              </span>
+                            )}
+                            {isEditedVisit && (
+                              <span
+                                style={{
+                                  fontSize: '10.5px',
+                                  fontWeight: 800,
+                                  color: '#92400E',
+                                  backgroundColor: '#FEF3C7',
+                                  border: '1px solid #FCD34D',
+                                  padding: '2px 7px',
+                                  borderRadius: '6px',
+                                }}
+                                title={editedTimeDisplay ? `Edited on ${editedTimeDisplay}` : 'Case Edited'}
+                              >
+                                EDITED{editedTimeDisplay ? ` • ${editedTimeDisplay}` : ''}
+                              </span>
+                            )}
+                            {visit.bp && (
+                              <span style={{ fontSize: '11px', fontWeight: 700, color: '#991B1B', backgroundColor: '#FEE2E2', border: '1px solid #FECACA', padding: '2px 7px', borderRadius: '6px' }}>
+                                BP: {visit.bp}
+                              </span>
+                            )}
+                            {visit.sugar && (
+                              <span style={{ fontSize: '11px', fontWeight: 700, color: '#9A3412', backgroundColor: '#FFEDD5', border: '1px solid #FDBA74', padding: '2px 7px', borderRadius: '6px' }}>
+                                Sugar: {visit.sugar}
+                              </span>
+                            )}
+                            {visit.other && (
+                              <span style={{ fontSize: '11px', fontWeight: 700, color: '#3730A3', backgroundColor: '#E0E7FF', border: '1px solid #C7D2FE', padding: '2px 7px', borderRadius: '6px' }}>
+                                {visit.other}
                               </span>
                             )}
                           </div>
-                          <div style={{ display: 'flex', gap: 10, fontWeight: 600 }}>
-                            <span>Charge: ₹{visit.charge || 0}</span>
-                            <span style={{ color: '#15803D' }}>Received: ₹{visit.received || 0}</span>
-                            {Number(visit.due || 0) > 0 && <span style={{ color: '#DC2626' }}>Due: ₹{visit.due}</span>}
+
+                          <div
+                            style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            <span
+                              style={{
+                                fontSize: '11.5px',
+                                fontWeight: 800,
+                                padding: '3px 9px',
+                                borderRadius: '999px',
+                                border: '1px solid',
+                                backgroundColor: isDueCollection ? '#DCFCE7' : (visit.due > 0 ? '#FEF2F2' : '#DCFCE7'),
+                                borderColor: isDueCollection ? '#86EFAC' : (visit.due > 0 ? '#FCA5A5' : '#86EFAC'),
+                                color: isDueCollection ? '#166534' : (visit.due > 0 ? '#DC2626' : '#166534'),
+                              }}
+                            >
+                              {isDueCollection
+                                ? `✓ Due Collected: ₹${visit.received || 0}`
+                                : (visit.due > 0 ? `Due: ₹${visit.due}` : '✓ Settled')}
+                            </span>
+
+                            {visit.labReport && (
+                              <button
+                                type="button"
+                                className="pr-history-action-btn"
+                                onClick={() => setViewingPastReport(visit.labReport)}
+                                style={{
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: '4px',
+                                  padding: '4px 9px',
+                                  borderRadius: '6px',
+                                  fontSize: '11.5px',
+                                  fontWeight: 700,
+                                  backgroundColor: '#F0FDFA',
+                                  color: '#0F766E',
+                                  border: '1px solid #5EEAD4',
+                                  cursor: 'pointer',
+                                }}
+                                title="Click to View Diagnostic Lab Report"
+                              >
+                                <FileText size={12} color="#0F766E" />
+                                <span>Lab Report</span>
+                              </button>
+                            )}
+
+                            <button
+                              type="button"
+                              className="pr-history-action-btn"
+                              onClick={() => handleStartEditVisit(visit)}
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '4px',
+                                padding: '4px 10px',
+                                borderRadius: '6px',
+                                fontSize: '11.5px',
+                                fontWeight: 700,
+                                backgroundColor: '#FFFBEB',
+                                color: '#B45309',
+                                border: '1px solid #FCD34D',
+                                cursor: 'pointer',
+                              }}
+                              title="Edit this recorded case"
+                            >
+                              <Edit3 size={12} />
+                              <span>Edit</span>
+                            </button>
+
+                            <button
+                              type="button"
+                              className="pr-history-action-btn"
+                              onClick={() => {
+                                const prepared = { ...visit, patient: currentPatient };
+                                setPendingPrintVisit(prepared);
+                                setPrintVisit(prepared);
+                                setPrintDietary(visit.dietary || '');
+                                setShowLanguageModal(true);
+                              }}
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '4px',
+                                padding: '4px 10px',
+                                borderRadius: '6px',
+                                fontSize: '11.5px',
+                                fontWeight: 700,
+                                backgroundColor: '#EFF6FF',
+                                color: '#1D4ED8',
+                                border: '1px solid #93C5FD',
+                                cursor: 'pointer',
+                              }}
+                              title="Print Prescription (Select Language)"
+                            >
+                              <Printer size={12} />
+                              <span>Print</span>
+                            </button>
+
+                            <button
+                              type="button"
+                              className="pr-history-action-btn"
+                              onClick={() => handleDeleteVisit(visit._id)}
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '4px',
+                                padding: '4px 10px',
+                                borderRadius: '6px',
+                                fontSize: '11.5px',
+                                fontWeight: 700,
+                                backgroundColor: '#FEF2F2',
+                                color: '#DC2626',
+                                border: '1px solid #FCA5A5',
+                                cursor: 'pointer',
+                              }}
+                              title="Delete this visit record"
+                            >
+                              <Trash2 size={12} />
+                              <span>Delete</span>
+                            </button>
                           </div>
                         </div>
-                      )}
-                    </div>
-                  );
-                })
-              )}
-            </div>
 
-            <div style={styles.dueModalFooter}>
-              <span style={{ fontSize: 11, color: '#64748B' }}>Past records are preserved in MongoDB and fully editable.</span>
-              <button
-                type="button"
-                onClick={() => setShowHistoryModal(false)}
-                style={{ ...styles.cancelDraftBtn, padding: '5px 14px' }}
-              >
-                Close History
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-      {/* CONFIRM FAMILY HEAD CHANGE DIALOG */}
-      {pendingHeadChange && (
-        <div style={styles.modalOverlay} onClick={cancelPendingHeadChange}>
-          <div style={{ ...styles.modalCard, maxWidth: '430px', width: '92%' }} onClick={(e) => e.stopPropagation()}>
-            <div style={styles.modalHeader}>
-              <div style={styles.modalHeaderTitle}>
-                <Users size={16} color="var(--primary)" />
-                <h3>{pendingHeadChange.title || 'Confirm Family Head Change'}</h3>
-              </div>
-              <button
-                type="button"
-                onClick={cancelPendingHeadChange}
-                style={styles.closeModalBtn}
-              >
-                <X size={16} />
-              </button>
-            </div>
-            <div style={{ padding: '16px 18px', fontSize: '13.5px', color: '#1E293B', lineHeight: 1.55, fontWeight: 600 }}>
-              {pendingHeadChange.message}
-            </div>
-            <div style={{ ...styles.modalFooter, padding: '0 18px 14px 18px', marginTop: 0 }}>
-              <button
-                type="button"
-                onClick={cancelPendingHeadChange}
-                disabled={savingHeadChange}
-                style={styles.modalCancelBtn}
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={confirmPendingHeadChange}
-                disabled={savingHeadChange}
-                style={styles.modalSubmitBtn}
-              >
-                {savingHeadChange ? 'Updating...' : 'Confirm & Update'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+                        {/* CARD BODY */}
+                        {!isCollapsed && (
+                          <div style={{ padding: '11px 14px', display: 'flex', flexDirection: 'column', gap: '9px' }}>
+                            {/* ALLERGIES */}
+                            {allergyItems.length > 0 && (
+                              <div
+                                style={{
+                                  display: 'flex',
+                                  gap: '6px',
+                                  alignItems: 'center',
+                                  flexWrap: 'wrap',
+                                  backgroundColor: '#FEF2F2',
+                                  border: '1px solid #FECACA',
+                                  borderRadius: '7px',
+                                  padding: '6px 10px',
+                                }}
+                              >
+                                <ShieldAlert size={13} color="#DC2626" />
+                                <span style={{ fontSize: '11.5px', fontWeight: 800, color: '#991B1B' }}>ALLERGIES:</span>
+                                {allergyItems.map((al, idx) => (
+                                  <span
+                                    key={idx}
+                                    style={{
+                                      backgroundColor: '#DC2626',
+                                      borderRadius: '4px',
+                                      padding: '1px 7px',
+                                      fontSize: '11.5px',
+                                      color: '#FFFFFF',
+                                      fontWeight: 700,
+                                    }}
+                                  >
+                                    {al}
+                                  </span>
+                                ))}
+                              </div>
+                            )}
 
-      {/* MODAL 1: EDIT PATIENT DETAILS */}
-      {showEditModal && (
-        <div style={styles.modalOverlay}>
-          <div style={styles.modalCard}>
-            <div style={styles.modalHeader}>
-              <div style={styles.modalHeaderTitle}>
-                <Edit3 size={16} color="var(--primary)" />
-                <h3>Edit Patient Demographics</h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowEditModal(false)}
-                style={styles.closeModalBtn}
-              >
-                <X size={16} />
-              </button>
-            </div>
+                            {/* COMPLAINTS & INVESTIGATIONS */}
+                            {(complaintText || investigationText) && (
+                              <div
+                                style={{
+                                  display: 'grid',
+                                  gridTemplateColumns: complaintText && investigationText ? '1fr 1fr' : '1fr',
+                                  gap: '8px',
+                                }}
+                              >
+                                {complaintText && (
+                                  <div
+                                    style={{
+                                      backgroundColor: '#ECFDF5',
+                                      border: '1px solid #A7F3D0',
+                                      borderRadius: '7px',
+                                      padding: '7px 10px',
+                                    }}
+                                  >
+                                    <div style={{ fontSize: '10.5px', fontWeight: 800, color: '#065F46', textTransform: 'uppercase', letterSpacing: '0.3px', marginBottom: '2px' }}>
+                                      Complaints
+                                    </div>
+                                    <div style={{ fontSize: '12.5px', fontWeight: 700, color: '#0F172A' }}>{complaintText}</div>
+                                  </div>
+                                )}
+                                {investigationText && (
+                                  <div
+                                    style={{
+                                      backgroundColor: '#F5F3FF',
+                                      border: '1px solid #DDD6FE',
+                                      borderRadius: '7px',
+                                      padding: '7px 10px',
+                                    }}
+                                  >
+                                    <div style={{ fontSize: '10.5px', fontWeight: 800, color: '#5B21B6', textTransform: 'uppercase', letterSpacing: '0.3px', marginBottom: '2px' }}>
+                                      Lab Investigations
+                                    </div>
+                                    <div style={{ fontSize: '12.5px', fontWeight: 700, color: '#0F172A' }}>{investigationText}</div>
+                                  </div>
+                                )}
+                              </div>
+                            )}
 
-            <form onSubmit={handleSaveEditPatient} style={styles.modalForm}>
-              <div style={styles.formGroup}>
-                <label style={styles.formLabel}>Patient Full Name *</label>
-                <input
-                  type="text"
-                  required
-                  value={editFormData.name}
-                  onChange={(e) =>
-                    setEditFormData({ ...editFormData, name: e.target.value })
-                  }
-                  style={styles.modalInput}
-                />
-              </div>
+                            {/* IPD DETAILS */}
+                            {ipdItems.length > 0 && (
+                              <div
+                                style={{
+                                  display: 'flex',
+                                  gap: '6px',
+                                  alignItems: 'center',
+                                  flexWrap: 'wrap',
+                                  backgroundColor: '#FFF7ED',
+                                  border: '1px solid #FED7AA',
+                                  borderRadius: '7px',
+                                  padding: '6px 10px',
+                                }}
+                              >
+                                <span style={{ fontSize: '11px', fontWeight: 800, color: '#9A3412', textTransform: 'uppercase' }}>
+                                  IPD Injections / Fluids:
+                                </span>
+                                {ipdItems.map((ipd, idx) => (
+                                  <span
+                                    key={idx}
+                                    style={{
+                                      backgroundColor: '#FFFFFF',
+                                      border: '1px solid #FDBA74',
+                                      borderRadius: '5px',
+                                      padding: '2px 8px',
+                                      fontSize: '12px',
+                                      color: '#9A3412',
+                                      fontWeight: 700,
+                                    }}
+                                  >
+                                    {ipd}
+                                  </span>
+                                ))}
+                              </div>
+                            )}
 
-              <div className="cms-grid-responsive" style={{ display: 'grid', gridTemplateColumns: '1fr 0.75fr 1fr', gap: '10px' }}>
-                <div style={styles.formGroup}>
-                  <label style={styles.formLabel}>Relation to Family Head</label>
-                  <input
-                    type="text"
-                    value={editFormData.relation}
-                    onChange={(e) =>
-                      setEditFormData({
-                        ...editFormData,
-                        relation: e.target.value,
-                      })
-                    }
-                    style={styles.modalInput}
-                  />
-                </div>
+                            {/* CLINIC MEDICINES & PRESCRIPTIONS */}
+                            {(treatmentItems.length > 0 || rxItems.length > 0) && (
+                              <div
+                                style={{
+                                  display: 'grid',
+                                  gridTemplateColumns: treatmentItems.length > 0 && rxItems.length > 0 ? '1fr 1fr' : '1fr',
+                                  gap: '8px',
+                                }}
+                              >
+                                {treatmentItems.length > 0 && (
+                                  <div
+                                    style={{
+                                      backgroundColor: '#F0FDF4',
+                                      border: '1px solid #BBF7D0',
+                                      borderRadius: '7px',
+                                      padding: '7px 10px',
+                                    }}
+                                  >
+                                    <div style={{ fontSize: '10.5px', fontWeight: 800, color: '#0F766E', textTransform: 'uppercase', letterSpacing: '0.3px', marginBottom: '5px' }}>
+                                      Clinic Medicines
+                                    </div>
+                                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '5px' }}>
+                                      {treatmentItems.map((tr, idx) => {
+                                        const itemName = typeof tr === 'string' ? tr : (tr.item || tr.medicine);
+                                        const dosePart = typeof tr === 'object' && tr !== null
+                                          ? ` (${tr.qty ? `Qty: ${tr.qty}, ` : ''}${tr.morning || '0'}-${tr.noon || '0'}-${tr.evening || '0'})`
+                                          : '';
+                                        return (
+                                          <span
+                                            key={idx}
+                                            style={{
+                                              backgroundColor: '#FFFFFF',
+                                              border: '1px solid #86EFAC',
+                                              borderRadius: '5px',
+                                              padding: '3px 8px',
+                                              fontSize: '12px',
+                                              color: '#065F46',
+                                              fontWeight: 700,
+                                            }}
+                                          >
+                                            {itemName}{dosePart}
+                                          </span>
+                                        );
+                                      })}
+                                    </div>
+                                  </div>
+                                )}
 
-                <div style={styles.formGroup}>
-                  <label style={styles.formLabel}>Age (e.g. 45, 6M)</label>
-                  <input
-                    type="text"
-                    value={editFormData.age}
-                    onChange={(e) =>
-                      setEditFormData({ ...editFormData, age: e.target.value })
-                    }
-                    style={styles.modalInput}
-                  />
-                </div>
+                                {rxItems.length > 0 && (
+                                  <div
+                                    style={{
+                                      backgroundColor: '#EFF6FF',
+                                      border: '1px solid #BFDBFE',
+                                      borderRadius: '7px',
+                                      padding: '7px 10px',
+                                    }}
+                                  >
+                                    <div style={{ fontSize: '10.5px', fontWeight: 800, color: '#1E40AF', textTransform: 'uppercase', letterSpacing: '0.3px', marginBottom: '5px' }}>
+                                      Prescribed Medicines
+                                    </div>
+                                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '5px' }}>
+                                      {rxItems.map((p, idx) => (
+                                        <span
+                                          key={idx}
+                                          style={{
+                                            backgroundColor: '#FFFFFF',
+                                            border: '1px solid #93C5FD',
+                                            borderRadius: '5px',
+                                            padding: '3px 8px',
+                                            fontSize: '12px',
+                                            color: '#1E3A8A',
+                                            fontWeight: 700,
+                                          }}
+                                        >
+                                          {p.medicine} ({p.qty ? `Qty: ${p.qty}, ` : ''}{p.timing === 'SOS' ? (p.sosInstruction || 'SOS') : `${p.morning || '0'}-${p.noon || '0'}-${p.evening || '0'}-${p.night || '0'} ${p.timing || 'AF'}`})
+                                        </span>
+                                      ))}
+                                    </div>
+                                  </div>
+                                )}
+                              </div>
+                            )}
 
-                <div style={styles.formGroup}>
-                  <label style={styles.formLabel}>DOB</label>
-                  <input
-                    type="date"
-                    value={editFormData.dob || ''}
-                    onChange={(e) => {
-                      const dobVal = e.target.value;
-                      let nextAge = editFormData.age;
-                      if (dobVal) {
-                        const calc = calculateContinuousAge('', null, dobVal, visitForm.visitDate || null);
-                        const yMatch = calc.match(/^(\d+)Y/i);
-                        if (yMatch) nextAge = yMatch[1];
-                      }
-                      setEditFormData({ ...editFormData, dob: dobVal, age: nextAge });
-                    }}
-                    style={styles.modalInput}
-                  />
-                </div>
-              </div>
+                            {/* DIETARY / ADVICE */}
+                            {visit.dietary && visit.dietary.trim() && (
+                              <div
+                                style={{
+                                  backgroundColor: '#F8FAFC',
+                                  border: '1px solid #CBD5E1',
+                                  borderLeft: '3px solid #10B981',
+                                  borderRadius: '6px',
+                                  padding: '6px 10px',
+                                  fontSize: '12px',
+                                  fontWeight: 600,
+                                  color: '#1E293B',
+                                }}
+                              >
+                                <strong style={{ color: '#0F766E' }}>Dietary / Advice:</strong> {visit.dietary.trim()}
+                              </div>
+                            )}
 
-              <div style={styles.formGrid2}>
-                <div style={styles.formGroup}>
-                  <label style={styles.formLabel}>Gender</label>
-                  <select
-                    value={editFormData.gender || ''}
-                    onChange={(e) =>
-                      setEditFormData({
-                        ...editFormData,
-                        gender: e.target.value,
-                      })
-                    }
-                    style={styles.modalInput}
-                  >
-                    <option value="">-- Select --</option>
-                    <option value="Male">Male</option>
-                    <option value="Female">Female</option>
-                    <option value="Other">Other</option>
-                  </select>
-                </div>
-
-                <div style={styles.formGroup}>
-                  <label style={styles.formLabel}>Blood Group</label>
-                  <select
-                    value={editFormData.bloodGroup}
-                    onChange={(e) =>
-                      setEditFormData({
-                        ...editFormData,
-                        bloodGroup: e.target.value,
-                      })
-                    }
-                    style={styles.modalInput}
-                  >
-                    <option value="">-- Select --</option>
-                    <option value="A+">A+</option>
-                    <option value="A-">A-</option>
-                    <option value="B+">B+</option>
-                    <option value="B-">B-</option>
-                    <option value="O+">O+</option>
-                    <option value="O-">O-</option>
-                    <option value="AB+">AB+</option>
-                    <option value="AB-">AB-</option>
-                  </select>
-                </div>
-              </div>
-
-              <div style={styles.formGroup}>
-                <label style={styles.formLabel}>Contact Phone</label>
-                <input
-                  type="text"
-                  value={editFormData.phone}
-                  onChange={(e) =>
-                    setEditFormData({ ...editFormData, phone: e.target.value })
-                  }
-                  style={styles.modalInput}
-                />
-              </div>
-
-              <div style={styles.formGroup}>
-                <label style={styles.formLabel}>Known Allergies</label>
-                <MasterDataInput
-                  type="allergy"
-                  value={editFormData.allergies}
-                  onChange={(val) =>
-                    setEditFormData({ ...editFormData, allergies: val })
-                  }
-                  placeholder="e.g. Penicillin, Sulfa"
-                  inputStyle={styles.modalInput}
-                />
-              </div>
-
-              <div style={styles.formGrid2}>
-                <div style={styles.formGroup}>
-                  <label style={styles.formLabel}>House No.</label>
-                  <input
-                    type="text"
-                    value={editFormData.houseNo || ''}
-                    onChange={(e) =>
-                      setEditFormData({ ...editFormData, houseNo: e.target.value })
-                    }
-                    placeholder="House #"
-                    style={styles.modalInput}
-                  />
-                </div>
-
-                <div style={styles.formGroup}>
-                  <label style={styles.formLabel}>Area / Location</label>
-                  <MasterDataInput
-                    type="area"
-                    value={editFormData.area}
-                    onChange={(val) =>
-                      setEditFormData({ ...editFormData, area: val })
-                    }
-                    placeholder="e.g. Vastrapur"
-                    inputStyle={styles.modalInput}
-                  />
-                </div>
-              </div>
-
-              {/* Family Head Link / Edit */}
-              <div style={{ ...styles.formGroup, position: 'relative' }}>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
-                  <label style={styles.formLabel}>Family Head / Link Family</label>
-                  {editFamilyAction !== 'unlink' && (editSelectedFamily || (editFamilyAction === 'create-head' && editHeadSearch.trim())) && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setEditFamilyAction('unlink');
-                        setEditSelectedFamily(null);
-                        setEditHeadSearch('');
-                        setShowEditHeadDropdown(false);
-                      }}
-                      style={{ fontSize: '11px', color: '#DC2626', background: 'none', border: 'none', cursor: 'pointer', fontWeight: 700, padding: 0 }}
-                    >
-                      × Unlink Head
-                    </button>
-                  )}
-                </div>
-                <input
-                  type="text"
-                  value={editHeadSearch}
-                  placeholder="Search existing Family Head or type new Head Name..."
-                  onFocus={() => {
-                    setEditHeadResults(searchFamiliesInMemory(editHeadSearch, 20));
-                    setShowEditHeadDropdown(true);
-                  }}
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    setEditHeadSearch(val);
-                    setEditHeadResults(searchFamiliesInMemory(val, 20));
-                    setShowEditHeadDropdown(true);
-                    if (!val.trim()) {
-                      setEditSelectedFamily(null);
-                      setEditFamilyAction('unlink');
-                    } else {
-                      setEditSelectedFamily(null);
-                      setEditFamilyAction('create-head');
-                    }
-                  }}
-                  style={styles.modalInput}
-                />
-                {editFamilyAction === 'link-existing' && editSelectedFamily && (
-                  <span style={{ fontSize: '11px', color: '#1D4ED8', fontWeight: 700, marginTop: '3px' }}>
-                    Will link to: {editSelectedFamily.headName} (FAM-{editSelectedFamily.familyId})
-                  </span>
-                )}
-                {editFamilyAction === 'create-head' && editHeadSearch.trim() && (
-                  <span style={{ fontSize: '11px', color: '#047857', fontWeight: 700, marginTop: '3px' }}>
-                    Will create & link new Family Head: "{editHeadSearch.trim().toUpperCase()}"
-                  </span>
-                )}
-                {editFamilyAction === 'unlink' && (
-                  <span style={{ fontSize: '11px', color: '#64748B', fontWeight: 600, marginTop: '3px' }}>
-                    No Family Head linked (Individual patient)
-                  </span>
-                )}
-
-                {showEditHeadDropdown && (
-                  <div style={{
-                    position: 'absolute',
-                    top: '100%',
-                    left: 0,
-                    right: 0,
-                    zIndex: 80,
-                    backgroundColor: '#FFFFFF',
-                    border: '1px solid #CBD5E1',
-                    borderRadius: '6px',
-                    boxShadow: '0 8px 20px rgba(15, 23, 42, 0.16)',
-                    maxHeight: '180px',
-                    overflowY: 'auto',
-                    marginTop: '2px',
-                  }}>
-                    {editHeadSearch.trim() && (
-                      <div
-                        onClick={() => {
-                          setEditSelectedFamily(null);
-                          setEditFamilyAction('create-head');
-                          setShowEditHeadDropdown(false);
-                        }}
-                        style={{
-                          padding: '7px 10px',
-                          borderBottom: '1px solid #E2E8F0',
-                          backgroundColor: '#F0FDF4',
-                          cursor: 'pointer',
-                          fontSize: '11.5px',
-                          fontWeight: 700,
-                          color: '#065F46',
-                        }}
-                      >
-                        + Create & Link New Family Head: "{editHeadSearch.trim().toUpperCase()}"
+                            {/* REFERENCE / NOTES & BILLING SUMMARY */}
+                            {(visit.reference?.trim() || Number(visit.charge || 0) > 0 || Number(visit.received || 0) > 0) && (
+                              <div
+                                style={{
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'space-between',
+                                  flexWrap: 'wrap',
+                                  gap: '8px',
+                                  paddingTop: '7px',
+                                  borderTop: '1px dashed #CBD5E1',
+                                  fontSize: '12px',
+                                  color: '#475569',
+                                }}
+                              >
+                                <div>
+                                  {visit.reference?.trim() && (
+                                    <span>
+                                      <strong style={{ color: isDueCollection ? '#15803D' : '#334155' }}>
+                                        {isDueCollection ? 'Payment Note:' : 'Reference:'}
+                                      </strong>{' '}
+                                      {visit.reference.trim()}
+                                    </span>
+                                  )}
+                                </div>
+                                <div style={{ display: 'flex', gap: '8px', alignItems: 'center', fontWeight: 700 }}>
+                                  <span style={{ backgroundColor: '#F1F5F9', padding: '2px 8px', borderRadius: '5px', color: '#0F172A' }}>
+                                    Charge: ₹{visit.charge || 0}
+                                  </span>
+                                  <span style={{ backgroundColor: '#DCFCE7', padding: '2px 8px', borderRadius: '5px', color: '#15803D' }}>
+                                    Received: ₹{visit.received || 0}
+                                  </span>
+                                  {Number(visit.due || 0) > 0 && (
+                                    <span style={{ backgroundColor: '#FEE2E2', padding: '2px 8px', borderRadius: '5px', color: '#DC2626' }}>
+                                      Due: ₹{visit.due}
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        )}
                       </div>
-                    )}
-                    {editHeadResults.map((fam) => (
-                      <div
-                        key={fam.familyId}
-                        onClick={() => {
-                          setEditSelectedFamily(fam);
-                          setEditHeadSearch(fam.headName);
-                          setEditFamilyAction('link-existing');
-                          setShowEditHeadDropdown(false);
-                        }}
-                        style={{
-                          padding: '7px 10px',
-                          borderBottom: '1px solid #F1F5F9',
-                          cursor: 'pointer',
-                          fontSize: '12px',
-                        }}
-                      >
-                        <strong>{fam.headName}</strong>{' '}
-                        <span style={{ color: '#1D4ED8', fontWeight: 700 }}>(FAM-{fam.familyId})</span>
-                        {fam.area ? <span style={{ color: '#64748B', fontSize: '11px' }}> • {fam.area}</span> : null}
-                      </div>
-                    ))}
-                  </div>
+                    );
+                  })
                 )}
               </div>
 
-              <div style={{ ...styles.modalFooter, justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowEditModal(false);
-                    setShowDeleteModal(true);
-                  }}
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '6px',
-                    padding: '7px 12px',
-                    borderRadius: '6px',
-                    border: '1px solid #FCA5A5',
-                    backgroundColor: '#FEF2F2',
-                    color: '#DC2626',
-                    fontSize: '12.5px',
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                  }}
-                  title="Permanently delete this patient and all their records"
-                >
-                  <Trash2 size={14} />
-                  <span>Delete Patient</span>
-                </button>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <button
-                    type="button"
-                    onClick={() => setShowEditModal(false)}
-                    style={styles.modalCancelBtn}
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={editSaving}
-                    style={styles.modalSubmitBtn}
-                  >
-                    {editSaving ? 'Updating...' : 'Save Changes'}
-                  </button>
-                </div>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* MODAL 2: DELETE PATIENT CONFIRMATION */}
-      {showDeleteModal && (
-        <div style={styles.modalOverlay}>
-          <div style={{ ...styles.modalCard, maxWidth: '420px' }}>
-            <div style={styles.modalHeader}>
-              <div style={styles.modalHeaderTitle}>
-                <AlertCircle size={18} color="var(--danger)" />
-                <h3 style={{ color: 'var(--danger)', fontSize: '15px' }}>
-                  Confirm Patient Deletion
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowDeleteModal(false)}
-                style={styles.closeModalBtn}
-              >
-                <X size={16} />
-              </button>
-            </div>
-
-            <div style={styles.modalBodyText}>
-              <p>
-                Delete patient <strong>{currentPatient?.name}</strong> (
-                {currentPatient?.patientId})?
-              </p>
-              <p style={{ marginTop: '6px', fontSize: '11px', color: 'var(--text-muted)' }}>
-                This removes patient profile and associated visits. Family dues will
-                recalculate automatically.
-              </p>
-            </div>
-
-            <div style={styles.modalFooter}>
-              <button
-                type="button"
-                onClick={() => setShowDeleteModal(false)}
-                style={styles.modalCancelBtn}
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={handleDeletePatient}
-                disabled={deletingPatient}
-                style={styles.dangerConfirmBtn}
-              >
-                {deletingPatient ? 'Deleting...' : 'Confirm Delete'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* MODAL: SELECT PRESCRIPTION PRINT LANGUAGE (GUJARATI, HINDI, ENGLISH) */}
-      {showLanguageModal && (
-        <div style={styles.modalOverlay} onClick={() => setShowLanguageModal(false)}>
-          <div
-            style={{
-              backgroundColor: '#FFFFFF',
-              borderRadius: '12px',
-              boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.35)',
-              width: '92%',
-              maxWidth: '460px',
-              overflow: 'hidden',
-              animation: 'modalSlideDown 0.18s ease-out',
-            }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            {/* Header */}
-            <div
-              style={{
-                padding: '14px 18px',
-                backgroundColor: '#F0FDF4',
-                borderBottom: '1.5px solid #BBF7D0',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '9px' }}>
-                <Languages size={20} color="#15803D" />
-                <div>
-                  <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 800, color: '#166534' }}>
-                    Select Prescription Language
-                  </h3>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowLanguageModal(false)}
-                style={styles.closeModalBtn}
-                title="Cancel (Esc)"
-              >
-                <X size={16} />
-              </button>
-            </div>
-
-            {/* Language Choice Cards with Keyboard Navigation */}
-            <div style={{ padding: '16px 18px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
-              {PRINT_LANGUAGES.map((lang, idx) => {
-                const isCurrent = printLanguage === lang.key;
-                const isHighlighted = idx === languageHighlightIndex;
-
-                return (
-                  <button
-                    key={lang.key}
-                    type="button"
-                    onClick={() => triggerPrintInLanguage(lang.key, true)}
-                    onMouseEnter={() => {
-                      setLanguageHighlightIndex(idx);
-                      languageHighlightIndexRef.current = idx;
-                    }}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      padding: '12px 16px',
-                      backgroundColor: isHighlighted ? '#FFFFFF' : lang.bg,
-                      border: isHighlighted
-                        ? `2.5px solid ${lang.color}`
-                        : isCurrent
-                          ? `2px solid ${lang.color}`
-                          : `1.5px solid ${lang.border}`,
-                      borderRadius: '8px',
-                      cursor: 'pointer',
-                      transition: 'all 0.12s ease',
-                      textAlign: 'left',
-                      boxShadow: isHighlighted ? '0 6px 18px rgba(0,0,0,0.12)' : 'none',
-                      transform: isHighlighted ? 'translateY(-2px)' : 'none',
-                      outline: isHighlighted ? `2px solid ${lang.color}40` : 'none',
-                      position: 'relative',
-                    }}
-                  >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-                      <span
-                        style={{
-                          fontSize: '15px',
-                          fontWeight: 900,
-                          color: '#0F172A',
-                          letterSpacing: '0.5px',
-                          fontFamily: 'monospace',
-                          width: '28px',
-                          textAlign: 'center',
-                        }}
-                      >
-                        {lang.code}
-                      </span>
-                      <div>
-                        <div style={{ fontWeight: 800, fontSize: '14px', color: lang.color, display: 'flex', alignItems: 'center', gap: 6 }}>
-                          <span>{lang.title}</span>
-                          {isCurrent && (
-                            <span style={{ fontSize: '10px', backgroundColor: lang.color, color: '#FFFFFF', padding: '1px 6px', borderRadius: 4, fontWeight: 700 }}>
-                              Default
-                            </span>
-                          )}
-                        </div>
-                        <div style={{ fontSize: '11px', color: '#64748B', marginTop: '2px' }}>
-                          {lang.sub}
-                        </div>
-                      </div>
-                    </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                      {isHighlighted && (
-                        <span
-                          style={{
-                            fontSize: '11px',
-                            fontWeight: 700,
-                            color: lang.color,
-                            backgroundColor: lang.bg,
-                            border: `1px solid ${lang.border}`,
-                            padding: '2px 8px',
-                            borderRadius: '4px',
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '4px',
-                          }}
-                        >
-
-                        </span>
-                      )}
-                      <Printer size={18} color={lang.color} />
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Bottom Footer with Preview Option & Key Hints */}
-            <div
-              style={{
-                padding: '12px 18px',
-                backgroundColor: '#F8FAFC',
-                borderTop: '1px solid #E2E8F0',
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-              }}
-            >
-              <button
-                type="button"
-                onClick={() => {
-                  const targetLang = PRINT_LANGUAGES[languageHighlightIndex]?.key || printLanguage || 'gu';
-                  triggerPrintInLanguage(targetLang, false);
-                }}
-                style={{
-                  background: 'none',
-                  border: 'none',
-                  color: '#2563EB',
-                  fontSize: '12px',
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                  textDecoration: 'underline',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 4,
-                }}
-              >
-                <Eye size={13} style={{ marginRight: 4 }} />
-                <span>Preview On Screen First</span>
-              </button>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <span style={{ fontSize: '11px', color: '#64748B' }}>
-                  <kbd style={{ padding: '1px 5px', backgroundColor: '#FFFFFF', border: '1px solid #CBD5E1', borderRadius: '3px', fontWeight: 700 }}>1</kbd> Guj &bull; <kbd style={{ padding: '1px 5px', backgroundColor: '#FFFFFF', border: '1px solid #CBD5E1', borderRadius: '3px', fontWeight: 700 }}>2</kbd> Hin &bull; <kbd style={{ padding: '1px 5px', backgroundColor: '#FFFFFF', border: '1px solid #CBD5E1', borderRadius: '3px', fontWeight: 700 }}>3</kbd> Eng
+              <div style={{ ...styles.dueModalFooter, backgroundColor: '#FFFFFF', borderTop: '1px solid #E2E8F0', padding: '10px 18px' }}>
+                <span style={{ fontSize: '11.5px', fontWeight: 600, color: '#64748B' }}>
+                  Visit #{patientVisits.length > 0 ? `${patientVisits.length} total` : '0'} &bull; Click any card header to collapse/expand
                 </span>
                 <button
                   type="button"
-                  onClick={() => setShowLanguageModal(false)}
-                  style={{
-                    padding: '6px 14px',
-                    backgroundColor: '#FFFFFF',
-                    border: '1px solid #CBD5E1',
-                    borderRadius: '6px',
-                    fontSize: '12px',
-                    fontWeight: 600,
-                    color: '#475569',
-                    cursor: 'pointer',
-                  }}
+                  onClick={() => setShowHistoryModal(false)}
+                  style={{ ...styles.cancelDraftBtn, padding: '6px 16px', fontWeight: 700 }}
                 >
-                  Cancel
+                  Close History
                 </button>
               </div>
             </div>
           </div>
-        </div>
-      )}
-
-      {/* MODAL 3: PRINTABLE PRESCRIPTION PREVIEW (CLEAN LETTERHEAD MODE WITH LANGUAGE & DIETARY SUPPORT) */}
-      {showPrintModal && printVisit && (() => {
-        const t = RX_TRANSLATIONS[printLanguage] || RX_TRANSLATIONS.en;
-        const formattedDate = formatRxDate(printVisit.visitDate);
-        const visitTime = printVisit.createdAt
-          ? new Date(printVisit.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true })
-          : '';
-        const dateTimeDisplay = visitTime ? `${formattedDate}  ${visitTime}` : formattedDate;
-        const validTreatments = Array.isArray(printVisit.treatments)
-          ? printVisit.treatments.filter((tr) => tr && tr.item && String(tr.item).trim())
-          : [];
-        const hasTreatments = validTreatments.length > 0;
-        const dietaryItems = (printDietary || '')
-          .split(',')
-          .map((item) => item.trim())
-          .filter(Boolean);
-
-        return (
-          <div style={styles.modalOverlay} onClick={() => setShowPrintModal(false)}>
-            <div style={styles.printModalCard} onClick={(e) => e.stopPropagation()}>
-              {/* MODAL TOP HEADER (NON-PRINTABLE) */}
-              <div style={styles.printModalHeader} className="no-print">
-                <div style={styles.printClinicBadge}>
-                  <Printer size={16} color="var(--primary)" />
-                  <span>Prescription Print Center</span>
+        )}
+        {/* CONFIRM FAMILY HEAD CHANGE DIALOG */}
+        {pendingHeadChange && (
+          <div style={styles.modalOverlay} onClick={cancelPendingHeadChange}>
+            <div style={{ ...styles.modalCard, maxWidth: '430px', width: '92%' }} onClick={(e) => e.stopPropagation()}>
+              <div style={styles.modalHeader}>
+                <div style={styles.modalHeaderTitle}>
+                  <Users size={16} color="var(--primary)" />
+                  <h3>{pendingHeadChange.title || 'Confirm Family Head Change'}</h3>
                 </div>
-                <div style={styles.printActionButtons}>
-                  <button
-                    type="button"
-                    onClick={() => window.print()}
-                    style={styles.printTriggerBtn}
-                    title="Click or press Ctrl+P to Print Prescription"
-                  >
-                    <Printer size={14} />
-                    <span>Print Prescription</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setShowPrintModal(false)}
-                    style={styles.closeModalBtn}
-                    title="Close (Esc)"
-                  >
-                    <X size={16} />
-                  </button>
+                <button
+                  type="button"
+                  onClick={cancelPendingHeadChange}
+                  style={styles.closeModalBtn}
+                >
+                  <X size={16} />
+                </button>
+              </div>
+              <div style={{ padding: '16px 18px', fontSize: '13.5px', color: '#1E293B', lineHeight: 1.55, fontWeight: 600 }}>
+                {pendingHeadChange.message}
+              </div>
+              <div style={{ ...styles.modalFooter, padding: '0 18px 14px 18px', marginTop: 0 }}>
+                <button
+                  type="button"
+                  onClick={cancelPendingHeadChange}
+                  disabled={savingHeadChange}
+                  style={styles.modalCancelBtn}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={confirmPendingHeadChange}
+                  disabled={savingHeadChange}
+                  style={styles.modalSubmitBtn}
+                >
+                  {savingHeadChange ? 'Updating...' : 'Confirm & Update'}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* MODAL 1: EDIT PATIENT DETAILS */}
+        {showEditModal && (
+          <div style={styles.modalOverlay}>
+            <div style={styles.modalCard}>
+              <div style={styles.modalHeader}>
+                <div style={styles.modalHeaderTitle}>
+                  <Edit3 size={16} color="var(--primary)" />
+                  <h3>Edit Patient Demographics</h3>
                 </div>
+                <button
+                  type="button"
+                  onClick={() => setShowEditModal(false)}
+                  style={styles.closeModalBtn}
+                >
+                  <X size={16} />
+                </button>
               </div>
 
-              {/* CONTROLS BAR: LANGUAGE SELECTION, STATIONERY MODE & DIETARY SUGGESTIONS (NON-PRINTABLE) */}
-              <div style={styles.printControlPanel} className="no-print">
-                {/* 1. Language Preference & Stationery Mode Selector */}
-                <div style={styles.printOptionRow}>
-                  <div style={styles.printOptionLabelCol}>
-                    <Languages size={15} color="var(--primary)" />
-                    <span style={styles.printOptionHeading}>Prescription Language:</span>
+              <form onSubmit={handleSaveEditPatient} style={styles.modalForm}>
+                <div style={styles.formGroup}>
+                  <label style={styles.formLabel}>Patient Full Name *</label>
+                  <input
+                    type="text"
+                    required
+                    value={editFormData.name}
+                    onChange={(e) =>
+                      setEditFormData({ ...editFormData, name: e.target.value })
+                    }
+                    style={styles.modalInput}
+                  />
+                </div>
+
+                <div className="cms-grid-responsive" style={{ display: 'grid', gridTemplateColumns: '1fr 0.75fr 1fr', gap: '10px' }}>
+                  <div style={styles.formGroup}>
+                    <label style={styles.formLabel}>Relation to Family Head</label>
+                    <input
+                      type="text"
+                      value={editFormData.relation}
+                      onChange={(e) =>
+                        setEditFormData({
+                          ...editFormData,
+                          relation: e.target.value,
+                        })
+                      }
+                      style={styles.modalInput}
+                    />
                   </div>
-                  <div style={styles.langPillsGroup}>
-                    {[
-                      { key: 'en', label: 'English' },
-                      { key: 'hi', label: 'हिंदी (Hindi)' },
-                      { key: 'gu', label: 'ગુજરાતી (Gujarati)' },
-                    ].map((lang) => {
-                      const isActive = printLanguage === lang.key;
-                      return (
-                        <button
-                          key={lang.key}
-                          type="button"
-                          onClick={() => setPrintLanguage(lang.key)}
-                          style={{
-                            ...styles.langPillBtn,
-                            backgroundColor: isActive ? 'var(--primary)' : 'var(--surface)',
-                            color: isActive ? '#FFFFFF' : 'var(--text)',
-                            borderColor: isActive ? 'var(--primary-dark)' : 'var(--border)',
-                            fontWeight: isActive ? 700 : 500,
-                            boxShadow: isActive ? '0 2px 6px rgba(20, 107, 92, 0.25)' : 'none',
-                          }}
-                        >
-                          <span>{lang.label}</span>
-                        </button>
-                      );
-                    })}
+
+                  <div style={styles.formGroup}>
+                    <label style={styles.formLabel}>Age (e.g. 45, 6M)</label>
+                    <input
+                      type="text"
+                      value={editFormData.age}
+                      onChange={(e) =>
+                        setEditFormData({ ...editFormData, age: e.target.value })
+                      }
+                      style={styles.modalInput}
+                    />
+                  </div>
+
+                  <div style={styles.formGroup}>
+                    <label style={styles.formLabel}>DOB</label>
+                    <input
+                      type="date"
+                      value={editFormData.dob || ''}
+                      onChange={(e) => {
+                        const dobVal = e.target.value;
+                        let nextAge = editFormData.age;
+                        if (dobVal) {
+                          const calc = calculateContinuousAge('', null, dobVal, visitForm.visitDate || null);
+                          const yMatch = calc.match(/^(\d+)Y/i);
+                          if (yMatch) nextAge = yMatch[1];
+                        }
+                        setEditFormData({ ...editFormData, dob: dobVal, age: nextAge });
+                      }}
+                      style={styles.modalInput}
+                    />
                   </div>
                 </div>
 
-                {/* 2. Letterpad Paper Print Mode Selector */}
-                <div style={styles.printOptionRow}>
-                  <div style={styles.printOptionLabelCol}>
-                    <Printer size={15} color="var(--primary)" />
-                    <span style={styles.printOptionHeading}>Print Stationery Mode:</span>
+                <div style={styles.formGrid2}>
+                  <div style={styles.formGroup}>
+                    <label style={styles.formLabel}>Gender</label>
+                    <select
+                      value={editFormData.gender || ''}
+                      onChange={(e) =>
+                        setEditFormData({
+                          ...editFormData,
+                          gender: e.target.value,
+                        })
+                      }
+                      style={styles.modalInput}
+                    >
+                      <option value="">-- Select --</option>
+                      <option value="Male">Male</option>
+                      <option value="Female">Female</option>
+                      <option value="Other">Other</option>
+                    </select>
                   </div>
-                  <div style={styles.langPillsGroup}>
-                    <button
-                      type="button"
-                      onClick={() => handlePrintModeChange('padOnly')}
-                      style={{
-                        ...styles.langPillBtn,
-                        backgroundColor: printMode === 'padOnly' ? 'var(--primary)' : 'var(--surface)',
-                        color: printMode === 'padOnly' ? '#FFFFFF' : 'var(--text)',
-                        borderColor: printMode === 'padOnly' ? 'var(--primary-dark)' : 'var(--border)',
-                        fontWeight: printMode === 'padOnly' ? 700 : 500,
-                      }}
-                      title="Default: Hides printed letterhead graphics so you can feed your physical clinic letterpad into the printer"
+
+                  <div style={styles.formGroup}>
+                    <label style={styles.formLabel}>Blood Group</label>
+                    <select
+                      value={editFormData.bloodGroup}
+                      onChange={(e) =>
+                        setEditFormData({
+                          ...editFormData,
+                          bloodGroup: e.target.value,
+                        })
+                      }
+                      style={styles.modalInput}
                     >
-                      <Printer size={14} style={{ marginRight: 5, verticalAlign: 'middle' }} />
-                      <span>Pre-Printed Letterpad (Default - Only Prints Rx & Advice)</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handlePrintModeChange('full')}
-                      style={{
-                        ...styles.langPillBtn,
-                        backgroundColor: printMode === 'full' ? 'var(--primary)' : 'var(--surface)',
-                        color: printMode === 'full' ? '#FFFFFF' : 'var(--text)',
-                        borderColor: printMode === 'full' ? 'var(--primary-dark)' : 'var(--border)',
-                        fontWeight: printMode === 'full' ? 700 : 500,
-                      }}
-                      title="Prints full Dr. Chirag Paghdal letterhead with address, Caduceus watermark & medical store footer"
-                    >
-                      <FileText size={14} style={{ marginRight: 5, verticalAlign: 'middle' }} />
-                      <span>Full Letterhead (Plain Paper / PDF)</span>
-                    </button>
+                      <option value="">-- Select --</option>
+                      <option value="A+">A+</option>
+                      <option value="A-">A-</option>
+                      <option value="B+">B+</option>
+                      <option value="B-">B-</option>
+                      <option value="O+">O+</option>
+                      <option value="O-">O-</option>
+                      <option value="AB+">AB+</option>
+                      <option value="AB-">AB-</option>
+                    </select>
                   </div>
                 </div>
 
-                {/* 3. Dietary Suggestions Selection from Master Data */}
-                <div style={styles.dietaryControlBox}>
-                  <div style={styles.dietaryControlHeader}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                      <UtensilsCrossed size={14} color="var(--primary)" />
-                      <span style={styles.printOptionHeading}>Dietary Advice & Lifestyle (From Master Data):</span>
-                    </div>
-                    {dietaryItems.length > 0 && (
+                <div style={styles.formGroup}>
+                  <label style={styles.formLabel}>Contact Phone</label>
+                  <input
+                    type="text"
+                    value={editFormData.phone}
+                    onChange={(e) =>
+                      setEditFormData({ ...editFormData, phone: e.target.value })
+                    }
+                    style={styles.modalInput}
+                  />
+                </div>
+
+                <div style={styles.formGroup}>
+                  <label style={styles.formLabel}>Known Allergies</label>
+                  <MasterDataInput
+                    type="allergy"
+                    value={editFormData.allergies}
+                    onChange={(val) =>
+                      setEditFormData({ ...editFormData, allergies: val })
+                    }
+                    placeholder="e.g. Penicillin, Sulfa"
+                    inputStyle={styles.modalInput}
+                  />
+                </div>
+
+                <div style={styles.formGrid2}>
+                  <div style={styles.formGroup}>
+                    <label style={styles.formLabel}>House No.</label>
+                    <input
+                      type="text"
+                      value={editFormData.houseNo || ''}
+                      onChange={(e) =>
+                        setEditFormData({ ...editFormData, houseNo: e.target.value })
+                      }
+                      placeholder="House #"
+                      style={styles.modalInput}
+                    />
+                  </div>
+
+                  <div style={styles.formGroup}>
+                    <label style={styles.formLabel}>Area / Location</label>
+                    <MasterDataInput
+                      type="area"
+                      value={editFormData.area}
+                      onChange={(val) =>
+                        setEditFormData({ ...editFormData, area: val })
+                      }
+                      placeholder="e.g. Vastrapur"
+                      inputStyle={styles.modalInput}
+                    />
+                  </div>
+                </div>
+
+                {/* Family Head Link / Edit */}
+                <div style={{ ...styles.formGroup, position: 'relative' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+                    <label style={styles.formLabel}>Family Head / Link Family</label>
+                    {editFamilyAction !== 'unlink' && (editSelectedFamily || (editFamilyAction === 'create-head' && editHeadSearch.trim())) && (
                       <button
                         type="button"
-                        onClick={() => handleDietaryInputChange('')}
-                        style={styles.clearDietaryBtn}
+                        onClick={() => {
+                          setEditFamilyAction('unlink');
+                          setEditSelectedFamily(null);
+                          setEditHeadSearch('');
+                          setShowEditHeadDropdown(false);
+                        }}
+                        style={{ fontSize: '11px', color: '#DC2626', background: 'none', border: 'none', cursor: 'pointer', fontWeight: 700, padding: 0 }}
                       >
-                        Clear All
+                        × Unlink Head
                       </button>
                     )}
                   </div>
-
-                  {/* Autocomplete Input */}
-                  <MasterDataInput
-                    type="dietary"
-                    allowMultiple={true}
-                    value={printDietary}
-                    onChange={(val) => handleDietaryInputChange(val)}
-                    placeholder="Search or enter dietary advice (e.g. Low Salt, Diabetic Diet, Warm Water)..."
-                    inputStyle={styles.dietarySearchInput}
+                  <input
+                    type="text"
+                    value={editHeadSearch}
+                    placeholder="Search existing Family Head or type new Head Name..."
+                    onFocus={() => {
+                      setEditHeadResults(searchFamiliesInMemory(editHeadSearch, 20));
+                      setShowEditHeadDropdown(true);
+                    }}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setEditHeadSearch(val);
+                      setEditHeadResults(searchFamiliesInMemory(val, 20));
+                      setShowEditHeadDropdown(true);
+                      if (!val.trim()) {
+                        setEditSelectedFamily(null);
+                        setEditFamilyAction('unlink');
+                      } else {
+                        setEditSelectedFamily(null);
+                        setEditFamilyAction('create-head');
+                      }
+                    }}
+                    style={styles.modalInput}
                   />
+                  {editFamilyAction === 'link-existing' && editSelectedFamily && (
+                    <span style={{ fontSize: '11px', color: '#1D4ED8', fontWeight: 700, marginTop: '3px' }}>
+                      Will link to: {editSelectedFamily.headName} (FAM-{editSelectedFamily.familyId})
+                    </span>
+                  )}
+                  {editFamilyAction === 'create-head' && editHeadSearch.trim() && (
+                    <span style={{ fontSize: '11px', color: '#047857', fontWeight: 700, marginTop: '3px' }}>
+                      Will create & link new Family Head: "{editHeadSearch.trim().toUpperCase()}"
+                    </span>
+                  )}
+                  {editFamilyAction === 'unlink' && (
+                    <span style={{ fontSize: '11px', color: '#64748B', fontWeight: 600, marginTop: '3px' }}>
+                      No Family Head linked (Individual patient)
+                    </span>
+                  )}
 
-                  {/* Quick Master Data Chips (Loaded from clinic_management_db) */}
-                  {masterDietaryList.length > 0 && (
-                    <div style={styles.quickChipsWrapper}>
-                      {/* <span style={styles.quickChipsLabel}>Click Master Data items to add/remove:</span>
+                  {showEditHeadDropdown && (
+                    <div style={{
+                      position: 'absolute',
+                      top: '100%',
+                      left: 0,
+                      right: 0,
+                      zIndex: 80,
+                      backgroundColor: '#FFFFFF',
+                      border: '1px solid #CBD5E1',
+                      borderRadius: '6px',
+                      boxShadow: '0 8px 20px rgba(15, 23, 42, 0.16)',
+                      maxHeight: '180px',
+                      overflowY: 'auto',
+                      marginTop: '2px',
+                    }}>
+                      {editHeadSearch.trim() && (
+                        <div
+                          onClick={() => {
+                            setEditSelectedFamily(null);
+                            setEditFamilyAction('create-head');
+                            setShowEditHeadDropdown(false);
+                          }}
+                          style={{
+                            padding: '7px 10px',
+                            borderBottom: '1px solid #E2E8F0',
+                            backgroundColor: '#F0FDF4',
+                            cursor: 'pointer',
+                            fontSize: '11.5px',
+                            fontWeight: 700,
+                            color: '#065F46',
+                          }}
+                        >
+                          + Create & Link New Family Head: "{editHeadSearch.trim().toUpperCase()}"
+                        </div>
+                      )}
+                      {editHeadResults.map((fam) => (
+                        <div
+                          key={fam.familyId}
+                          onClick={() => {
+                            setEditSelectedFamily(fam);
+                            setEditHeadSearch(fam.headName);
+                            setEditFamilyAction('link-existing');
+                            setShowEditHeadDropdown(false);
+                          }}
+                          style={{
+                            padding: '7px 10px',
+                            borderBottom: '1px solid #F1F5F9',
+                            cursor: 'pointer',
+                            fontSize: '12px',
+                          }}
+                        >
+                          <strong>{fam.headName}</strong>{' '}
+                          <span style={{ color: '#1D4ED8', fontWeight: 700 }}>(FAM-{fam.familyId})</span>
+                          {fam.area ? <span style={{ color: '#64748B', fontSize: '11px' }}> • {fam.area}</span> : null}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                <div style={{ ...styles.modalFooter, justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowEditModal(false);
+                      setShowDeleteModal(true);
+                    }}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '6px',
+                      padding: '7px 12px',
+                      borderRadius: '6px',
+                      border: '1px solid #FCA5A5',
+                      backgroundColor: '#FEF2F2',
+                      color: '#DC2626',
+                      fontSize: '12.5px',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                    }}
+                    title="Permanently delete this patient and all their records"
+                  >
+                    <Trash2 size={14} />
+                    <span>Delete Patient</span>
+                  </button>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <button
+                      type="button"
+                      onClick={() => setShowEditModal(false)}
+                      style={styles.modalCancelBtn}
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={editSaving}
+                      style={styles.modalSubmitBtn}
+                    >
+                      {editSaving ? 'Updating...' : 'Save Changes'}
+                    </button>
+                  </div>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
+
+        {/* MODAL 2: DELETE PATIENT CONFIRMATION */}
+        {showDeleteModal && (
+          <div style={styles.modalOverlay}>
+            <div style={{ ...styles.modalCard, maxWidth: '420px' }}>
+              <div style={styles.modalHeader}>
+                <div style={styles.modalHeaderTitle}>
+                  <AlertCircle size={18} color="var(--danger)" />
+                  <h3 style={{ color: 'var(--danger)', fontSize: '15px' }}>
+                    Confirm Patient Deletion
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowDeleteModal(false)}
+                  style={styles.closeModalBtn}
+                >
+                  <X size={16} />
+                </button>
+              </div>
+
+              <div style={styles.modalBodyText}>
+                <p>
+                  Delete patient <strong>{currentPatient?.name}</strong> (
+                  {currentPatient?.patientId})?
+                </p>
+                <p style={{ marginTop: '6px', fontSize: '11px', color: 'var(--text-muted)' }}>
+                  This removes patient profile and associated visits. Family dues will
+                  recalculate automatically.
+                </p>
+              </div>
+
+              <div style={styles.modalFooter}>
+                <button
+                  type="button"
+                  onClick={() => setShowDeleteModal(false)}
+                  style={styles.modalCancelBtn}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={handleDeletePatient}
+                  disabled={deletingPatient}
+                  style={styles.dangerConfirmBtn}
+                >
+                  {deletingPatient ? 'Deleting...' : 'Confirm Delete'}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* MODAL: SELECT PRESCRIPTION PRINT LANGUAGE (GUJARATI, HINDI, ENGLISH) */}
+        {showLanguageModal && (
+          <div style={styles.modalOverlay} onClick={() => setShowLanguageModal(false)}>
+            <div
+              style={{
+                backgroundColor: '#FFFFFF',
+                borderRadius: '12px',
+                boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.35)',
+                width: '92%',
+                maxWidth: '460px',
+                overflow: 'hidden',
+                animation: 'modalSlideDown 0.18s ease-out',
+              }}
+              onClick={(e) => e.stopPropagation()}
+            >
+              {/* Header */}
+              <div
+                style={{
+                  padding: '14px 18px',
+                  backgroundColor: '#F0FDF4',
+                  borderBottom: '1.5px solid #BBF7D0',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '9px' }}>
+                  <Languages size={20} color="#15803D" />
+                  <div>
+                    <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 800, color: '#166534' }}>
+                      Select Prescription Language
+                    </h3>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowLanguageModal(false)}
+                  style={styles.closeModalBtn}
+                  title="Cancel (Esc)"
+                >
+                  <X size={16} />
+                </button>
+              </div>
+
+              {/* Language Choice Cards with Keyboard Navigation */}
+              <div style={{ padding: '16px 18px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                {PRINT_LANGUAGES.map((lang, idx) => {
+                  const isCurrent = printLanguage === lang.key;
+                  const isHighlighted = idx === languageHighlightIndex;
+
+                  return (
+                    <button
+                      key={lang.key}
+                      type="button"
+                      onClick={() => triggerPrintInLanguage(lang.key, true)}
+                      onMouseEnter={() => {
+                        setLanguageHighlightIndex(idx);
+                        languageHighlightIndexRef.current = idx;
+                      }}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        padding: '12px 16px',
+                        backgroundColor: isHighlighted ? '#FFFFFF' : lang.bg,
+                        border: isHighlighted
+                          ? `2.5px solid ${lang.color}`
+                          : isCurrent
+                            ? `2px solid ${lang.color}`
+                            : `1.5px solid ${lang.border}`,
+                        borderRadius: '8px',
+                        cursor: 'pointer',
+                        transition: 'all 0.12s ease',
+                        textAlign: 'left',
+                        boxShadow: isHighlighted ? '0 6px 18px rgba(0,0,0,0.12)' : 'none',
+                        transform: isHighlighted ? 'translateY(-2px)' : 'none',
+                        outline: isHighlighted ? `2px solid ${lang.color}40` : 'none',
+                        position: 'relative',
+                      }}
+                    >
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+                        <span
+                          style={{
+                            fontSize: '15px',
+                            fontWeight: 900,
+                            color: '#0F172A',
+                            letterSpacing: '0.5px',
+                            fontFamily: 'monospace',
+                            width: '28px',
+                            textAlign: 'center',
+                          }}
+                        >
+                          {lang.code}
+                        </span>
+                        <div>
+                          <div style={{ fontWeight: 800, fontSize: '14px', color: lang.color, display: 'flex', alignItems: 'center', gap: 6 }}>
+                            <span>{lang.title}</span>
+                            {isCurrent && (
+                              <span style={{ fontSize: '10px', backgroundColor: lang.color, color: '#FFFFFF', padding: '1px 6px', borderRadius: 4, fontWeight: 700 }}>
+                                Default
+                              </span>
+                            )}
+                          </div>
+                          <div style={{ fontSize: '11px', color: '#64748B', marginTop: '2px' }}>
+                            {lang.sub}
+                          </div>
+                        </div>
+                      </div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                        {isHighlighted && (
+                          <span
+                            style={{
+                              fontSize: '11px',
+                              fontWeight: 700,
+                              color: lang.color,
+                              backgroundColor: lang.bg,
+                              border: `1px solid ${lang.border}`,
+                              padding: '2px 8px',
+                              borderRadius: '4px',
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: '4px',
+                            }}
+                          >
+
+                          </span>
+                        )}
+                        <Printer size={18} color={lang.color} />
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Bottom Footer with Preview Option & Key Hints */}
+              <div
+                style={{
+                  padding: '12px 18px',
+                  backgroundColor: '#F8FAFC',
+                  borderTop: '1px solid #E2E8F0',
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                }}
+              >
+                <button
+                  type="button"
+                  onClick={() => {
+                    const targetLang = PRINT_LANGUAGES[languageHighlightIndex]?.key || printLanguage || 'gu';
+                    triggerPrintInLanguage(targetLang, false);
+                  }}
+                  style={{
+                    background: 'none',
+                    border: 'none',
+                    color: '#2563EB',
+                    fontSize: '12px',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    textDecoration: 'underline',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 4,
+                  }}
+                >
+                  <Eye size={13} style={{ marginRight: 4 }} />
+                  <span>Preview On Screen First</span>
+                </button>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <span style={{ fontSize: '11px', color: '#64748B' }}>
+                    <kbd style={{ padding: '1px 5px', backgroundColor: '#FFFFFF', border: '1px solid #CBD5E1', borderRadius: '3px', fontWeight: 700 }}>1</kbd> Guj &bull; <kbd style={{ padding: '1px 5px', backgroundColor: '#FFFFFF', border: '1px solid #CBD5E1', borderRadius: '3px', fontWeight: 700 }}>2</kbd> Hin &bull; <kbd style={{ padding: '1px 5px', backgroundColor: '#FFFFFF', border: '1px solid #CBD5E1', borderRadius: '3px', fontWeight: 700 }}>3</kbd> Eng
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setShowLanguageModal(false)}
+                    style={{
+                      padding: '6px 14px',
+                      backgroundColor: '#FFFFFF',
+                      border: '1px solid #CBD5E1',
+                      borderRadius: '6px',
+                      fontSize: '12px',
+                      fontWeight: 600,
+                      color: '#475569',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* MODAL 3: PRINTABLE PRESCRIPTION PREVIEW (CLEAN LETTERHEAD MODE WITH LANGUAGE & DIETARY SUPPORT) */}
+        {showPrintModal && printVisit && (() => {
+          const t = RX_TRANSLATIONS[printLanguage] || RX_TRANSLATIONS.en;
+          const formattedDate = formatRxDate(printVisit.visitDate);
+          const visitTime = printVisit.createdAt
+            ? new Date(printVisit.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true })
+            : '';
+          const dateTimeDisplay = visitTime ? `${formattedDate}  ${visitTime}` : formattedDate;
+          const validTreatments = Array.isArray(printVisit.treatments)
+            ? printVisit.treatments.filter((tr) => tr && tr.item && String(tr.item).trim())
+            : [];
+          const hasTreatments = validTreatments.length > 0;
+          const dietaryItems = (printDietary || '')
+            .split(',')
+            .map((item) => item.trim())
+            .filter(Boolean);
+
+          return (
+            <div style={styles.modalOverlay} onClick={() => setShowPrintModal(false)}>
+              <div style={styles.printModalCard} onClick={(e) => e.stopPropagation()}>
+                {/* MODAL TOP HEADER (NON-PRINTABLE) */}
+                <div style={styles.printModalHeader} className="no-print">
+                  <div style={styles.printClinicBadge}>
+                    <Printer size={16} color="var(--primary)" />
+                    <span>Prescription Print Center</span>
+                  </div>
+                  <div style={styles.printActionButtons}>
+                    <button
+                      type="button"
+                      onClick={() => window.print()}
+                      style={styles.printTriggerBtn}
+                      title="Click or press Ctrl+P to Print Prescription"
+                    >
+                      <Printer size={14} />
+                      <span>Print Prescription</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setShowPrintModal(false)}
+                      style={styles.closeModalBtn}
+                      title="Close (Esc)"
+                    >
+                      <X size={16} />
+                    </button>
+                  </div>
+                </div>
+
+                {/* CONTROLS BAR: LANGUAGE SELECTION, STATIONERY MODE & DIETARY SUGGESTIONS (NON-PRINTABLE) */}
+                <div style={styles.printControlPanel} className="no-print">
+                  {/* 1. Language Preference & Stationery Mode Selector */}
+                  <div style={styles.printOptionRow}>
+                    <div style={styles.printOptionLabelCol}>
+                      <Languages size={15} color="var(--primary)" />
+                      <span style={styles.printOptionHeading}>Prescription Language:</span>
+                    </div>
+                    <div style={styles.langPillsGroup}>
+                      {[
+                        { key: 'en', label: 'English' },
+                        { key: 'hi', label: 'हिंदी (Hindi)' },
+                        { key: 'gu', label: 'ગુજરાતી (Gujarati)' },
+                      ].map((lang) => {
+                        const isActive = printLanguage === lang.key;
+                        return (
+                          <button
+                            key={lang.key}
+                            type="button"
+                            onClick={() => setPrintLanguage(lang.key)}
+                            style={{
+                              ...styles.langPillBtn,
+                              backgroundColor: isActive ? 'var(--primary)' : 'var(--surface)',
+                              color: isActive ? '#FFFFFF' : 'var(--text)',
+                              borderColor: isActive ? 'var(--primary-dark)' : 'var(--border)',
+                              fontWeight: isActive ? 700 : 500,
+                              boxShadow: isActive ? '0 2px 6px rgba(20, 107, 92, 0.25)' : 'none',
+                            }}
+                          >
+                            <span>{lang.label}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* 2. Letterpad Paper Print Mode Selector */}
+                  <div style={styles.printOptionRow}>
+                    <div style={styles.printOptionLabelCol}>
+                      <Printer size={15} color="var(--primary)" />
+                      <span style={styles.printOptionHeading}>Print Stationery Mode:</span>
+                    </div>
+                    <div style={styles.langPillsGroup}>
+                      <button
+                        type="button"
+                        onClick={() => handlePrintModeChange('padOnly')}
+                        style={{
+                          ...styles.langPillBtn,
+                          backgroundColor: printMode === 'padOnly' ? 'var(--primary)' : 'var(--surface)',
+                          color: printMode === 'padOnly' ? '#FFFFFF' : 'var(--text)',
+                          borderColor: printMode === 'padOnly' ? 'var(--primary-dark)' : 'var(--border)',
+                          fontWeight: printMode === 'padOnly' ? 700 : 500,
+                        }}
+                        title="Default: Hides printed letterhead graphics so you can feed your physical clinic letterpad into the printer"
+                      >
+                        <Printer size={14} style={{ marginRight: 5, verticalAlign: 'middle' }} />
+                        <span>Pre-Printed Letterpad (Default - Only Prints Rx & Advice)</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handlePrintModeChange('full')}
+                        style={{
+                          ...styles.langPillBtn,
+                          backgroundColor: printMode === 'full' ? 'var(--primary)' : 'var(--surface)',
+                          color: printMode === 'full' ? '#FFFFFF' : 'var(--text)',
+                          borderColor: printMode === 'full' ? 'var(--primary-dark)' : 'var(--border)',
+                          fontWeight: printMode === 'full' ? 700 : 500,
+                        }}
+                        title="Prints full Dr. Chirag Paghdal letterhead with address, Caduceus watermark & medical store footer"
+                      >
+                        <FileText size={14} style={{ marginRight: 5, verticalAlign: 'middle' }} />
+                        <span>Full Letterhead (Plain Paper / PDF)</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* 3. Dietary Suggestions Selection from Master Data */}
+                  <div style={styles.dietaryControlBox}>
+                    <div style={styles.dietaryControlHeader}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                        <UtensilsCrossed size={14} color="var(--primary)" />
+                        <span style={styles.printOptionHeading}>Dietary Advice & Lifestyle (From Master Data):</span>
+                      </div>
+                      {dietaryItems.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => handleDietaryInputChange('')}
+                          style={styles.clearDietaryBtn}
+                        >
+                          Clear All
+                        </button>
+                      )}
+                    </div>
+
+                    {/* Autocomplete Input */}
+                    <MasterDataInput
+                      type="dietary"
+                      allowMultiple={true}
+                      value={printDietary}
+                      onChange={(val) => handleDietaryInputChange(val)}
+                      placeholder="Search or enter dietary advice (e.g. Low Salt, Diabetic Diet, Warm Water)..."
+                      inputStyle={styles.dietarySearchInput}
+                    />
+
+                    {/* Quick Master Data Chips (Loaded from clinic_management_db) */}
+                    {masterDietaryList.length > 0 && (
+                      <div style={styles.quickChipsWrapper}>
+                        {/* <span style={styles.quickChipsLabel}>Click Master Data items to add/remove:</span>
                       <div style={styles.quickChipsRow}>
                         {masterDietaryList.map((d) => {
                           const isSelected = dietaryItems.some(
@@ -5789,4415 +6151,4415 @@ export const PatientRecord = ({
                           );
                         })}
                       </div> */}
-                    </div>
-                  )}
+                      </div>
+                    )}
 
-                  {/* Active Selected Dietary Items Badges */}
-                  {dietaryItems.length > 0 && (
-                    <div style={styles.selectedDietaryPillsRow}>
-                      <span style={{ fontSize: '10px', fontWeight: 700, color: '#047857' }}>
-                        Selected on Prescription:
-                      </span>
-                      {dietaryItems.map((item, idx) => (
-                        <span key={idx} style={styles.activeDietaryTag}>
-                          <span>{item}</span>
-                          <button
-                            type="button"
-                            onClick={() => handleToggleDietaryChip(item)}
-                            style={styles.removeDietaryTagBtn}
-                            title="Remove"
-                          >
-                            &times;
-                          </button>
+                    {/* Active Selected Dietary Items Badges */}
+                    {dietaryItems.length > 0 && (
+                      <div style={styles.selectedDietaryPillsRow}>
+                        <span style={{ fontSize: '10px', fontWeight: 700, color: '#047857' }}>
+                          Selected on Prescription:
                         </span>
-                      ))}
-                    </div>
-                  )}
-                </div>
+                        {dietaryItems.map((item, idx) => (
+                          <span key={idx} style={styles.activeDietaryTag}>
+                            <span>{item}</span>
+                            <button
+                              type="button"
+                              onClick={() => handleToggleDietaryChip(item)}
+                              style={styles.removeDietaryTagBtn}
+                              title="Remove"
+                            >
+                              &times;
+                            </button>
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
 
-                {/* <div style={styles.printHelpNotice}>
+                  {/* <div style={styles.printHelpNotice}>
                   {printMode === 'full' ? (
                     <span>ℹ️ <strong>Full Letterhead Mode</strong>: Prints complete <strong>Dr. Chirag Paghdal</strong> letterpad with watermark, patient details, converted Rx dosage, dietary advice & Harsh Medical footer.</span>
                   ) : (
                     <span><strong>Pre-Printed Pad Mode</strong>: Letterhead graphics are hidden during print so you can insert your <strong>physical printed paper pad</strong> directly into printer!</span>
                   )}
                 </div> */}
-              </div>
+                </div>
 
-              {/* PRINTABLE PRESCRIPTION PAPER (#printable-rx) */}
-              <div
-                style={styles.cleanRxPaper}
-                id="printable-rx"
-                className={printMode === 'padOnly' ? 'pad-only-mode' : 'full-pad-mode'}
-              >
-                {/* WATERMARK: CADUCEUS SEAL OF DR. CHIRAG PAGHDAL (DHYEY CLINIC) */}
+                {/* PRINTABLE PRESCRIPTION PAPER (#printable-rx) */}
                 <div
-                  className="letterpad-watermark"
-                  style={{
-                    position: 'absolute',
-                    top: '50%',
-                    left: '50%',
-                    transform: 'translate(-50%, -50%)',
-                    pointerEvents: 'none',
-                    zIndex: 0,
-                    opacity: 0.08,
-                    display: printMode === 'padOnly' ? 'none' : 'block',
-                  }}
+                  style={styles.cleanRxPaper}
+                  id="printable-rx"
+                  className={printMode === 'padOnly' ? 'pad-only-mode' : 'full-pad-mode'}
                 >
-                  <svg width="270" height="270" viewBox="0 0 300 300">
-                    <defs>
-                      <path id="watermarkTopArc" d="M 45,150 A 105,105 0 0,1 255,150" fill="none" />
-                      <path id="watermarkBottomArc" d="M 255,150 A 105,105 0 0,1 45,150" fill="none" />
-                    </defs>
-                    <circle cx="150" cy="150" r="138" fill="none" stroke="#0B63AC" strokeWidth="2.5" />
-                    <circle cx="150" cy="150" r="128" fill="none" stroke="#0B63AC" strokeWidth="1" strokeDasharray="4 3" />
-                    <circle cx="150" cy="150" r="86" fill="none" stroke="#0B63AC" strokeWidth="1.5" />
-                    <text fill="#0B63AC" fontSize="13" fontWeight="900" letterSpacing="3.5" textAnchor="middle">
-                      <textPath href="#watermarkTopArc" startOffset="50%">
-                        DR. CHIRAG PAGHDAL
-                      </textPath>
-                    </text>
-                    <text fill="#0B63AC" fontSize="12" fontWeight="800" letterSpacing="4" textAnchor="middle">
-                      <textPath href="#watermarkBottomArc" startOffset="50%">
-                        â˜… DHYEY CLINIC â˜…
-                      </textPath>
-                    </text>
-                    <g transform="translate(150, 150) scale(0.9) translate(-50, -60)" stroke="#0B63AC" fill="none" strokeLinecap="round" strokeLinejoin="round">
-                      <line x1="50" y1="15" x2="50" y2="105" strokeWidth="3" />
-                      <circle cx="50" cy="12" r="4.5" fill="#0B63AC" />
-                      <polygon points="50,110 47,104 53,104" fill="#0B63AC" />
-                      <path d="M 50,25 C 32,15 15,18 8,28 C 18,32 30,34 50,38" fill="none" strokeWidth="2.2" />
-                      <path d="M 50,25 C 68,15 85,18 92,28 C 82,32 70,34 50,38" fill="none" strokeWidth="2.2" />
-                      <path d="M 50,32 C 36,25 22,27 16,35 C 25,38 36,40 50,44" fill="none" strokeWidth="1.8" />
-                      <path d="M 50,32 C 64,25 78,27 84,35 C 75,38 64,40 50,44" fill="none" strokeWidth="1.8" />
-                      <path d="M 50,42 C 30,48 28,62 50,68 C 72,74 70,88 50,96" strokeWidth="2.2" />
-                      <path d="M 50,42 C 70,48 72,62 50,68 C 28,74 30,88 50,96" strokeWidth="2.2" />
-                      <circle cx="43" cy="40" r="2" fill="#0B63AC" />
-                      <circle cx="57" cy="40" r="2" fill="#0B63AC" />
-                    </g>
-                  </svg>
-                </div>
-
-                {/* 1. DOCTOR'S LETTERPAD HEADER (MATCHING AUTHENTIC CLINIC PRESCRIPTION) */}
-                <div
-                  className="letterpad-preprinted-header"
-                  style={{
-                    position: 'relative',
-                    zIndex: 1,
-                    display: printMode === 'padOnly' ? 'none' : 'block',
-                    marginBottom: '4px',
-                  }}
-                >
-                  <div style={styles.letterpadTopRow}>
-                    <div>
-                      <div className="letterpadDocName" style={styles.letterpadDocName}>
-                        {doctor?.name || 'Dr. Chirag Paghdal'}
-                        <span className="letterpadDocDegree" style={styles.letterpadDocDegree}> ({doctor?.degree || 'B.H.M.S.'})</span>
-                      </div>
-                      <div className="letterpadDocSpecialty" style={styles.letterpadDocSpecialty}>
-                        {doctor?.specialization?.includes('B.H.M.S') ? 'FAMILY PHYSICIAN' : (doctor?.specialization || 'FAMILY PHYSICIAN')}
-                      </div>
-                    </div>
-
-                    <div style={styles.letterpadRightContact}>
-                      <div className="letterpadContactLine" style={styles.letterpadContactLine}>
-                        <span>Mo.: </span>
-                        <strong>{doctor?.phone || '98793 80508'}</strong>
-                      </div>
-                      <div className="letterpadContactLine" style={styles.letterpadContactLine}>
-                        <span>Reg. No. </span>
-                        <strong>{doctor?.regNo || 'G-9035'}</strong>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Sleek Grey Clinic Address Banner */}
-                  <div className="letterpadAddressBar" style={styles.letterpadAddressBar}>
-                    {doctor?.clinicName || 'Dhyey Clinic & Nursing Home'} : {doctor?.address || 'Shop No. 1, Mahavir Heights, New Kosad Road, Amroli, Surat.'}
-                  </div>
-
-                  {/* Subheader: FOR, _________________ DATE : ______________ */}
-                  <div className="letterpadForDateRow" style={styles.letterpadForDateRow}>
-                    <span style={{ fontWeight: 800, fontSize: '13px', color: '#000000' }}>FOR,</span>
-                    <span style={{ fontWeight: 800, fontSize: '13px', color: '#000000' }}>DATE :</span>
-                  </div>
-                </div>
-
-                {/* 2. PATIENT INFO BLOCK (ALWAYS ENGLISH) */}
-                <div className="photoPatientInfoBlock" style={styles.photoPatientInfoBlock}>
-                  <div style={styles.photoPatientInfoRow}>
-                    <div style={styles.photoPatientColLeft}>
-                      <span style={styles.photoPatientLabel}>Patient:</span>{' '}
-                      <span style={styles.photoPatientValueBold}>
-                        {printVisit.patientName || currentPatient?.name || '—'}
-                      </span>
-                    </div>
-                    <div style={styles.photoPatientColRight}>
-                      <span style={styles.photoPatientLabel}>Date:</span>{' '}
-                      <span style={styles.photoPatientValue}>
-                        {(() => {
-                          let dPart = '';
-                          const rawDate = printVisit.visitDate;
-                          if (rawDate && rawDate.includes('-')) {
-                            const p = rawDate.split('-');
-                            if (p.length === 3 && p[0].length === 4) {
-                              dPart = `${p[2]}-${p[1]}-${p[0]}`;
-                            } else {
-                              dPart = rawDate;
-                            }
-                          } else {
-                            const now = new Date();
-                            const pad = (n) => String(n).padStart(2, '0');
-                            dPart = `${pad(now.getDate())}-${pad(now.getMonth() + 1)}-${now.getFullYear()}`;
-                          }
-                          let tPart = '';
-                          if (printVisit.createdAt) {
-                            try {
-                              tPart = new Date(printVisit.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true });
-                            } catch (e) { }
-                          }
-                          if (!tPart) {
-                            tPart = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true });
-                          }
-                          return `${dPart}, ${tPart}`;
-                        })()}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div style={styles.photoPatientInfoRow}>
-                    <div style={styles.photoPatientColLeft}>
-                      <span style={styles.photoPatientLabel}>Age:</span>{' '}
-                      <span style={styles.photoPatientValue}>
-                        {calculateContinuousAge(
-                          currentPatient?.age || printVisit.age,
-                          currentPatient?.ageRecordedAt || currentPatient?.createdAt || currentPatient?.updatedAt,
-                          patientDob || currentPatient?.dob || printVisit.dob,
-                          visitForm.visitDate || printVisit.visitDate || null
-                        ) || '—'}
-                      </span>
-                    </div>
-                    <div style={styles.photoPatientColRight}>
-                      <span style={styles.photoPatientLabel}>B.P.:</span>{' '}
-                      <span style={styles.photoPatientValue}>
-                        {printVisit.bp ? printVisit.bp : '-'}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div style={styles.photoPatientInfoRow}>
-                    <div style={styles.photoPatientColLeft}>
-                      <span style={styles.photoPatientLabel}>Mobile:</span>{' '}
-                      <span style={styles.photoPatientValue}>
-                        {currentPatient?.phone || printVisit.phone || '-'}
-                      </span>
-                    </div>
-                    <div style={styles.photoPatientColRight}>
-                      <span style={styles.photoPatientLabel}>Sugar:</span>{' '}
-                      <span style={styles.photoPatientValue}>
-                        {printVisit.sugar ? printVisit.sugar : '-'}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Solid horizontal line across page */}
-                <div style={styles.photoBlackDivider} />
-
-                {/* 3. ℞ SYMBOL & PRESCRIPTION TABLE */}
-                <div style={styles.photoRxRow}>
-                  <span style={styles.photoRxSymbol}>&#8478;</span>
-                </div>
-
-                <table className="photoRxTable" style={styles.photoRxTable}>
-                  <thead>
-                    <tr>
-                      <th style={{ ...styles.photoRxTh, width: '42%', textAlign: 'left' }}>{t.colMedicine || 'Medicine Name'}</th>
-                      <th style={{ ...styles.photoRxTh, width: '12%', textAlign: 'center' }}>{t.colQty || 'Qty'}</th>
-                      <th style={{ ...styles.photoRxTh, width: '26%', textAlign: 'center' }}>{t.colDose || 'Dose'}</th>
-                      <th style={{ ...styles.photoRxTh, width: '20%', textAlign: 'left' }}>{t.colInstruction || 'Instruction'}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {printVisit.prescriptions && printVisit.prescriptions.length > 0 ? (
-                      printVisit.prescriptions.map((rx, idx) => {
-                        const isSos = rx.timing === 'SOS';
-                        const hasDosageNumbers =
-                          (rx.morning && rx.morning !== '0') ||
-                          (rx.noon && rx.noon !== '0') ||
-                          (rx.evening && rx.evening !== '0') ||
-                          (rx.night && rx.night !== '0');
-
-                        // Multilingual instruction text
-                        let instructionText = '';
-                        if (isSos) {
-                          instructionText = rx.sosInstruction?.trim() || t.feverSos || t.asNeeded || 'SOS';
-                        } else if (rx.timing === 'BF') {
-                          instructionText = t.beforeFood || 'Before Food';
-                        } else {
-                          instructionText = t.afterFood || 'After Food';
-                        }
-
-                        return (
-                          <tr key={idx} style={styles.photoRxTr}>
-                            {/* 1. Medicine Name */}
-                            <td style={styles.photoRxTdMedName}>
-                              {rx.medicine}
-                            </td>
-
-                            {/* 2. Qty */}
-                            <td style={styles.photoRxTdQty}>
-                              {rx.qty || '-'}
-                            </td>
-
-                            {/* 3. Dose (4-column mini-grid or dash) */}
-                            <td style={styles.photoRxTdDose}>
-                              {isSos || !hasDosageNumbers ? (
-                                <span style={styles.photoDashText}>-</span>
-                              ) : (
-                                <table style={styles.photoDoseMiniTable}>
-                                  <thead>
-                                    <tr>
-                                      <th style={styles.photoDoseMiniTh}>{t.morning || 'M'}</th>
-                                      <th style={styles.photoDoseMiniTh}>{t.noon || 'N'}</th>
-                                      <th style={styles.photoDoseMiniTh}>{t.evening || 'E'}</th>
-                                      <th style={{ ...styles.photoDoseMiniTh, borderRight: 'none' }}>{t.night || 'Nt'}</th>
-                                    </tr>
-                                  </thead>
-                                  <tbody>
-                                    <tr>
-                                      <td style={styles.photoDoseMiniTd}>
-                                        {rx.morning && rx.morning !== '0' ? rx.morning : ''}
-                                      </td>
-                                      <td style={styles.photoDoseMiniTd}>
-                                        {rx.noon && rx.noon !== '0' ? rx.noon : ''}
-                                      </td>
-                                      <td style={styles.photoDoseMiniTd}>
-                                        {rx.evening && rx.evening !== '0' ? rx.evening : ''}
-                                      </td>
-                                      <td style={{ ...styles.photoDoseMiniTd, borderRight: 'none' }}>
-                                        {rx.night && rx.night !== '0' ? rx.night : ''}
-                                      </td>
-                                    </tr>
-                                  </tbody>
-                                </table>
-                              )}
-                            </td>
-
-                            {/* 4. Instruction */}
-                            <td style={styles.photoRxTdInstruction}>
-                              {instructionText}
-                            </td>
-                          </tr>
-                        );
-                      })
-                    ) : (
-                      <tr>
-                        <td colSpan={4} style={{ textAlign: 'center', padding: '16px', color: '#64748B', fontStyle: 'italic' }}>
-                          No prescription medicines recorded
-                        </td>
-                      </tr>
-                    )}
-                  </tbody>
-                </table>
-
-                {/* 4. ADVICE BOX (સૂચન / પરહેજ (ADVICE)) - ONLY IF GIVEN */}
-                {Boolean(printDietary && printDietary.trim()) && (
-                  <div className="photoAdviceBox" style={styles.photoAdviceBox}>
-                    <span style={styles.photoAdviceTitle}>
-                      {t.adviceTitle || 'સૂચન / પરહેજ (ADVICE):'}{' '}
-                    </span>
-                    <span style={styles.photoAdviceText}>
-                      {printDietary.trim()}
-                    </span>
-                  </div>
-                )}
-
-                {/* Separator line above footer */}
-                <div
-                  className="photoFooterDivider"
-                  style={{
-                    ...styles.photoFooterDivider,
-                    display: printMode === 'padOnly' ? 'none' : 'block',
-                  }}
-                />
-
-                {/* 5. PHARMACY FOOTER: + Harsh Medical & General Stores + */}
-                <div
-                  className="letterpad-preprinted-footer photoPharmacyBar"
-                  style={{
-                    ...styles.photoPharmacyBar,
-                    display: printMode === 'padOnly' ? 'none' : 'flex',
-                  }}
-                >
-                  <span style={styles.photoPharmacyPlus}>+</span>
-                  <span style={styles.photoPharmacyText}>
-                    {doctor?.medicalStore || 'Harsh Medical & General Stores'}
-                  </span>
-                  <span style={styles.photoPharmacyPlus}>+</span>
-                </div>
-              </div>
-
-              {/* MODAL BOTTOM ACTION BAR (NON-PRINTABLE) */}
-              <div style={{ ...styles.printModalFooter, justifyContent: 'flex-end' }} className="no-print">
-                <div style={{ display: 'flex', gap: '8px' }}>
-                  <button
-                    type="button"
-                    onClick={() => setShowPrintModal(false)}
-                    style={styles.printFooterCloseBtn}
-                  >
-                    Close
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => window.print()}
-                    style={styles.printTriggerBtn}
-                  >
-                    <Printer size={14} />
-                    <span>Print Prescription</span>
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-        );
-      })()}
-      {/* MODAL 4: INVESTIGATION & LAB REPORT FORM */}
-      <InvestigationReportModal
-        isOpen={showAddReportModal}
-        onClose={() => setShowAddReportModal(false)}
-        patient={currentPatient}
-        doctor={{ name: doctor?.name || 'Dr. Chirag Paghdal' }}
-        initialReport={attachedReport}
-        onReportSaved={(reportData) => {
-          setAttachedReport(reportData);
-          attachedReportRef.current = reportData;
-          showToast('✓ Diagnostic Lab Report saved & attached to current case!');
-        }}
-      />
-
-      {/* MODAL 5: VIEWING PAST CASE'S ATTACHED LAB REPORT */}
-      {viewingPastReport && (
-        <InvestigationReportModal
-          isOpen={!!viewingPastReport}
-          onClose={() => setViewingPastReport(null)}
-          patient={currentPatient}
-          doctor={{ name: viewingPastReport.doctorName || 'Dr. Chirag Paghdal' }}
-          initialReport={viewingPastReport}
-          onReportSaved={() => {
-            setViewingPastReport(null);
-            showToast('✓ Attached Lab Report updated!');
-            if (currentPatient?.patientId) {
-              loadPatientVisits(currentPatient.patientId);
-            }
-          }}
-        />
-      )}
-
-      {/* MODAL 6: TOTAL DUE BREAKDOWN MODAL */}
-      {showTotalDueModal && (
-        <div style={styles.modalOverlay}>
-          <div style={styles.dueModalCard}>
-            {/* Header */}
-            <div style={styles.dueModalHeader}>
-              <div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <Receipt size={16} color="#B3524A" />
-                  <h3 style={styles.dueModalTitle}>Patient Due Breakdown</h3>
-                </div>
-                <p style={styles.dueModalSubtitle}>
-                  {currentPatient.name} &bull; PID: {currentPatient.patientId} &bull; Phone: {currentPatient.phone || 'N/A'}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowTotalDueModal(false)}
-                style={styles.closeModalBtn}
-              >
-                <X size={16} />
-              </button>
-            </div>
-
-            {/* Summary KPI Cards */}
-            <div style={styles.dueModalStatsRow}>
-              <div style={styles.dueKpiCard}>
-                <span style={styles.dueKpiLabel}>TOTAL CHARGED</span>
-                <span style={styles.dueKpiValue}>
-                  ₹{patientVisits.reduce((acc, v) => acc + (v.charge || 0), 0)}
-                </span>
-              </div>
-              <div style={styles.dueKpiCard}>
-                <span style={styles.dueKpiLabel}>TOTAL RECEIVED</span>
-                <span style={{ ...styles.dueKpiValue, color: '#16A34A' }}>
-                  ₹{patientVisits.reduce((acc, v) => acc + (v.received || 0), 0)}
-                </span>
-              </div>
-              <div
-                style={{
-                  ...styles.dueKpiCard,
-                  borderColor: (currentPatient.totalDue || 0) > 0 ? '#FECACA' : '#BBF7D0',
-                  backgroundColor: (currentPatient.totalDue || 0) > 0 ? '#FEF2F2' : '#F0FDF4',
-                }}
-              >
-                <span
-                  style={{
-                    ...styles.dueKpiLabel,
-                    color: (currentPatient.totalDue || 0) > 0 ? '#DC2626' : '#16A34A',
-                  }}
-                >
-                  OUTSTANDING DUE
-                </span>
-                <span
-                  style={{
-                    ...styles.dueKpiValue,
-                    color: (currentPatient.totalDue || 0) > 0 ? '#DC2626' : '#16A34A',
-                  }}
-                >
-                  ₹{currentPatient.totalDue || 0}
-                </span>
-              </div>
-            </div>
-
-            {/* Filter Tabs */}
-            <div style={styles.dueFilterRow}>
-              <div style={{ display: 'flex', gap: 6 }}>
-                <button
-                  type="button"
-                  onClick={() => setTotalDueFilter('all')}
-                  style={{
-                    ...styles.dueFilterBtn,
-                    backgroundColor: totalDueFilter === 'all' ? '#146B5C' : '#F1F5F9',
-                    color: totalDueFilter === 'all' ? '#FFFFFF' : '#475569',
-                  }}
-                >
-                  All Visits ({patientVisits.length})
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setTotalDueFilter('dueOnly')}
-                  style={{
-                    ...styles.dueFilterBtn,
-                    backgroundColor: totalDueFilter === 'dueOnly' ? '#DC2626' : '#F1F5F9',
-                    color: totalDueFilter === 'dueOnly' ? '#FFFFFF' : '#475569',
-                  }}
-                >
-                  Visits with Due ({patientVisits.filter((v) => (v.due || 0) > 0).length})
-                </button>
-              </div>
-              <span style={{ fontSize: 11, color: '#64748B' }}>
-                Showing {totalDueFilter === 'dueOnly' ? patientVisits.filter((v) => (v.due || 0) > 0).length : patientVisits.length} record(s)
-              </span>
-            </div>
-
-            {/* Table of Visits */}
-            <div style={styles.dueTableWrap}>
-              {patientVisits.filter((v) => totalDueFilter === 'all' || (v.due || 0) > 0).length === 0 ? (
-                <div style={styles.dueEmptyBox}>
-                  <CheckCircle size={24} color="#16A34A" />
-                  <p style={{ margin: 0, fontWeight: 600, color: '#166534', fontSize: 12 }}>
-                    {totalDueFilter === 'dueOnly'
-                      ? 'No pending dues! All past visits for this patient are fully settled.'
-                      : 'No visits recorded for this patient yet.'}
-                  </p>
-                </div>
-              ) : (
-                <table style={styles.dueTable}>
-                  <thead>
-                    <tr style={styles.dueTableHeadTr}>
-                      <th style={styles.dueTh}>DATE</th>
-                      <th style={styles.dueTh}>COMPLAINT / RX</th>
-                      <th style={{ ...styles.dueTh, textAlign: 'right' }}>CHARGE</th>
-                      <th style={{ ...styles.dueTh, textAlign: 'right' }}>PAID</th>
-                      <th style={{ ...styles.dueTh, textAlign: 'right' }}>DUE</th>
-                      <th style={{ ...styles.dueTh, textAlign: 'center' }}>STATUS</th>
-                      <th style={{ ...styles.dueTh, textAlign: 'center' }}>ACTION</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {patientVisits
-                      .filter((v) => totalDueFilter === 'all' || (v.due || 0) > 0)
-                      .map((v) => {
-                        const isDue = (v.due || 0) > 0;
-                        return (
-                          <tr
-                            key={v._id}
-                            style={{
-                              ...styles.dueTableTr,
-                              backgroundColor: isDue ? '#FFFBFB' : '#FFFFFF',
-                            }}
-                          >
-                            <td style={styles.dueTd}>
-                              <strong>
-                                {new Date(v.visitDate).toLocaleDateString('en-GB', {
-                                  day: '2-digit',
-                                  month: 'short',
-                                  year: 'numeric',
-                                })}
-                              </strong>
-                            </td>
-                            <td style={styles.dueTd}>
-                              <div style={{ fontSize: 11, color: '#0F172A', fontWeight: 600 }}>
-                                {v.complaint || 'General Consultation'}
-                              </div>
-                              {v.prescriptions?.length > 0 && (
-                                <div style={{ fontSize: 10, color: '#64748B' }}>
-                                  {v.prescriptions.map((p) => p.medicine).slice(0, 2).join(', ')}
-                                  {v.prescriptions.length > 2 ? ` +${v.prescriptions.length - 2} more` : ''}
-                                </div>
-                              )}
-                            </td>
-                            <td style={{ ...styles.dueTd, textAlign: 'right', fontWeight: 600 }}>
-                              ₹{v.charge || 0}
-                            </td>
-                            <td style={{ ...styles.dueTd, textAlign: 'right', color: '#16A34A', fontWeight: 600 }}>
-                              ₹{v.received || 0}
-                            </td>
-                            <td style={{ ...styles.dueTd, textAlign: 'right', color: isDue ? '#DC2626' : '#16A34A', fontWeight: 700 }}>
-                              ₹{v.due || 0}
-                            </td>
-                            <td style={{ ...styles.dueTd, textAlign: 'center' }}>
-                              <span
-                                style={{
-                                  ...styles.dueStatusBadge,
-                                  backgroundColor: isDue ? '#FEF2F2' : '#F0FDF4',
-                                  borderColor: isDue ? '#FECACA' : '#BBF7D0',
-                                  color: isDue ? '#DC2626' : '#16A34A',
-                                }}
-                              >
-                                {isDue ? `Pending: ₹${v.due}` : '✓ Settled'}
-                              </span>
-                            </td>
-                            <td style={{ ...styles.dueTd, textAlign: 'center' }}>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setShowTotalDueModal(false);
-                                  handleStartEditVisit(v);
-                                }}
-                                style={styles.dueActionBtn}
-                                title="Open case to update charges or payment"
-                              >
-                                <Edit3 size={11} />
-                                <span>Edit Case</span>
-                              </button>
-                            </td>
-                          </tr>
-                        );
-                      })}
-                  </tbody>
-                </table>
-              )}
-            </div>
-
-            {/* Footer */}
-            <div style={styles.dueModalFooter}>
-              <div style={{ fontSize: 11, color: '#64748B' }}>
-                * Click <strong>Edit Case</strong> to record payments or adjust charges on any visit.
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowTotalDueModal(false)}
-                style={styles.modalCancelBtn}
-              >
-                Close
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* MODAL 7: FAMILY DUE BREAKDOWN MODAL */}
-      {showFamilyDueModal && (
-        <div style={styles.modalOverlay}>
-          <div style={styles.dueModalCard}>
-            {/* Header */}
-            <div style={styles.dueModalHeader}>
-              <div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <Users size={16} color="#B3524A" />
-                  <h3 style={styles.dueModalTitle}>Family Due Details</h3>
-                </div>
-                <p style={styles.dueModalSubtitle}>
-                  Family Head: <strong>{familyData?.family?.headName || currentPatient.family?.headName || currentPatient.name}</strong> &bull; FAM-{currentPatient.familyId} &bull; Area: {familyData?.family?.area || currentPatient.area || 'N/A'}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowFamilyDueModal(false)}
-                style={styles.closeModalBtn}
-              >
-                <X size={16} />
-              </button>
-            </div>
-
-            {loadingFamilyDue ? (
-              <div style={{ padding: '36px', textAlign: 'center', color: '#64748B', fontSize: 12 }}>
-                Loading family members and dues breakdown...
-              </div>
-            ) : (
-              <>
-                {/* Summary KPI Cards */}
-                <div style={styles.dueModalStatsRow}>
+                  {/* WATERMARK: CADUCEUS SEAL OF DR. CHIRAG PAGHDAL (DHYEY CLINIC) */}
                   <div
+                    className="letterpad-watermark"
                     style={{
-                      ...styles.dueKpiCard,
-                      borderColor: (currentPatient.family?.familyDue || familyData?.family?.familyDue || 0) > 0 ? '#FECACA' : '#BBF7D0',
-                      backgroundColor: (currentPatient.family?.familyDue || familyData?.family?.familyDue || 0) > 0 ? '#FEF2F2' : '#F0FDF4',
+                      position: 'absolute',
+                      top: '50%',
+                      left: '50%',
+                      transform: 'translate(-50%, -50%)',
+                      pointerEvents: 'none',
+                      zIndex: 0,
+                      opacity: 0.08,
+                      display: printMode === 'padOnly' ? 'none' : 'block',
                     }}
                   >
-                    <span
-                      style={{
-                        ...styles.dueKpiLabel,
-                        color: (currentPatient.family?.familyDue || familyData?.family?.familyDue || 0) > 0 ? '#DC2626' : '#16A34A',
-                      }}
-                    >
-                      TOTAL FAMILY DUE
-                    </span>
-                    <span
-                      style={{
-                        ...styles.dueKpiValue,
-                        color: (currentPatient.family?.familyDue || familyData?.family?.familyDue || 0) > 0 ? '#DC2626' : '#16A34A',
-                      }}
-                    >
-                      ₹{currentPatient.family?.familyDue || familyData?.family?.familyDue || 0}
-                    </span>
+                    <svg width="270" height="270" viewBox="0 0 300 300">
+                      <defs>
+                        <path id="watermarkTopArc" d="M 45,150 A 105,105 0 0,1 255,150" fill="none" />
+                        <path id="watermarkBottomArc" d="M 255,150 A 105,105 0 0,1 45,150" fill="none" />
+                      </defs>
+                      <circle cx="150" cy="150" r="138" fill="none" stroke="#0B63AC" strokeWidth="2.5" />
+                      <circle cx="150" cy="150" r="128" fill="none" stroke="#0B63AC" strokeWidth="1" strokeDasharray="4 3" />
+                      <circle cx="150" cy="150" r="86" fill="none" stroke="#0B63AC" strokeWidth="1.5" />
+                      <text fill="#0B63AC" fontSize="13" fontWeight="900" letterSpacing="3.5" textAnchor="middle">
+                        <textPath href="#watermarkTopArc" startOffset="50%">
+                          DR. CHIRAG PAGHDAL
+                        </textPath>
+                      </text>
+                      <text fill="#0B63AC" fontSize="12" fontWeight="800" letterSpacing="4" textAnchor="middle">
+                        <textPath href="#watermarkBottomArc" startOffset="50%">
+                          â˜… DHYEY CLINIC â˜…
+                        </textPath>
+                      </text>
+                      <g transform="translate(150, 150) scale(0.9) translate(-50, -60)" stroke="#0B63AC" fill="none" strokeLinecap="round" strokeLinejoin="round">
+                        <line x1="50" y1="15" x2="50" y2="105" strokeWidth="3" />
+                        <circle cx="50" cy="12" r="4.5" fill="#0B63AC" />
+                        <polygon points="50,110 47,104 53,104" fill="#0B63AC" />
+                        <path d="M 50,25 C 32,15 15,18 8,28 C 18,32 30,34 50,38" fill="none" strokeWidth="2.2" />
+                        <path d="M 50,25 C 68,15 85,18 92,28 C 82,32 70,34 50,38" fill="none" strokeWidth="2.2" />
+                        <path d="M 50,32 C 36,25 22,27 16,35 C 25,38 36,40 50,44" fill="none" strokeWidth="1.8" />
+                        <path d="M 50,32 C 64,25 78,27 84,35 C 75,38 64,40 50,44" fill="none" strokeWidth="1.8" />
+                        <path d="M 50,42 C 30,48 28,62 50,68 C 72,74 70,88 50,96" strokeWidth="2.2" />
+                        <path d="M 50,42 C 70,48 72,62 50,68 C 28,74 30,88 50,96" strokeWidth="2.2" />
+                        <circle cx="43" cy="40" r="2" fill="#0B63AC" />
+                        <circle cx="57" cy="40" r="2" fill="#0B63AC" />
+                      </g>
+                    </svg>
                   </div>
-                  <div style={styles.dueKpiCard}>
-                    <span style={styles.dueKpiLabel}>TOTAL MEMBERS</span>
-                    <span style={styles.dueKpiValue}>
-                      {familyData?.members?.length || 1} Member(s)
-                    </span>
+
+                  {/* 1. DOCTOR'S LETTERPAD HEADER (MATCHING AUTHENTIC CLINIC PRESCRIPTION) */}
+                  <div
+                    className="letterpad-preprinted-header"
+                    style={{
+                      position: 'relative',
+                      zIndex: 1,
+                      display: printMode === 'padOnly' ? 'none' : 'block',
+                      marginBottom: '4px',
+                    }}
+                  >
+                    <div style={styles.letterpadTopRow}>
+                      <div>
+                        <div className="letterpadDocName" style={styles.letterpadDocName}>
+                          {doctor?.name || 'Dr. Chirag Paghdal'}
+                          <span className="letterpadDocDegree" style={styles.letterpadDocDegree}> ({doctor?.degree || 'B.H.M.S.'})</span>
+                        </div>
+                        <div className="letterpadDocSpecialty" style={styles.letterpadDocSpecialty}>
+                          {doctor?.specialization?.includes('B.H.M.S') ? 'FAMILY PHYSICIAN' : (doctor?.specialization || 'FAMILY PHYSICIAN')}
+                        </div>
+                      </div>
+
+                      <div style={styles.letterpadRightContact}>
+                        <div className="letterpadContactLine" style={styles.letterpadContactLine}>
+                          <span>Mo.: </span>
+                          <strong>{doctor?.phone || '98793 80508'}</strong>
+                        </div>
+                        <div className="letterpadContactLine" style={styles.letterpadContactLine}>
+                          <span>Reg. No. </span>
+                          <strong>{doctor?.regNo || 'G-9035'}</strong>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Sleek Grey Clinic Address Banner */}
+                    <div className="letterpadAddressBar" style={styles.letterpadAddressBar}>
+                      {doctor?.clinicName || 'Dhyey Clinic & Nursing Home'} : {doctor?.address || 'Shop No. 1, Mahavir Heights, New Kosad Road, Amroli, Surat.'}
+                    </div>
+
+                    {/* Subheader: FOR, _________________ DATE : ______________ */}
+                    <div className="letterpadForDateRow" style={styles.letterpadForDateRow}>
+                      <span style={{ fontWeight: 800, fontSize: '13px', color: '#000000' }}>FOR,</span>
+                      <span style={{ fontWeight: 800, fontSize: '13px', color: '#000000' }}>DATE :</span>
+                    </div>
                   </div>
-                  <div style={styles.dueKpiCard}>
-                    <span style={styles.dueKpiLabel}>MEMBERS WITH DUE</span>
-                    <span
-                      style={{
-                        ...styles.dueKpiValue,
-                        color: (familyData?.members?.filter((m) => (m.totalDue || 0) > 0).length || 0) > 0 ? '#DC2626' : '#16A34A',
-                      }}
-                    >
-                      {familyData?.members?.filter((m) => (m.totalDue || 0) > 0).length || 0} Member(s)
+
+                  {/* 2. PATIENT INFO BLOCK (ALWAYS ENGLISH) */}
+                  <div className="photoPatientInfoBlock" style={styles.photoPatientInfoBlock}>
+                    <div style={styles.photoPatientInfoRow}>
+                      <div style={styles.photoPatientColLeft}>
+                        <span style={styles.photoPatientLabel}>Patient:</span>{' '}
+                        <span style={styles.photoPatientValueBold}>
+                          {printVisit.patientName || currentPatient?.name || '—'}
+                        </span>
+                      </div>
+                      <div style={styles.photoPatientColRight}>
+                        <span style={styles.photoPatientLabel}>Date:</span>{' '}
+                        <span style={styles.photoPatientValue}>
+                          {(() => {
+                            let dPart = '';
+                            const rawDate = printVisit.visitDate;
+                            if (rawDate && rawDate.includes('-')) {
+                              const p = rawDate.split('-');
+                              if (p.length === 3 && p[0].length === 4) {
+                                dPart = `${p[2]}-${p[1]}-${p[0]}`;
+                              } else {
+                                dPart = rawDate;
+                              }
+                            } else {
+                              const now = new Date();
+                              const pad = (n) => String(n).padStart(2, '0');
+                              dPart = `${pad(now.getDate())}-${pad(now.getMonth() + 1)}-${now.getFullYear()}`;
+                            }
+                            let tPart = '';
+                            if (printVisit.createdAt) {
+                              try {
+                                tPart = new Date(printVisit.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true });
+                              } catch (e) { }
+                            }
+                            if (!tPart) {
+                              tPart = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true });
+                            }
+                            return `${dPart}, ${tPart}`;
+                          })()}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div style={styles.photoPatientInfoRow}>
+                      <div style={styles.photoPatientColLeft}>
+                        <span style={styles.photoPatientLabel}>Age:</span>{' '}
+                        <span style={styles.photoPatientValue}>
+                          {calculateContinuousAge(
+                            currentPatient?.age || printVisit.age,
+                            currentPatient?.ageRecordedAt || currentPatient?.createdAt || currentPatient?.updatedAt,
+                            patientDob || currentPatient?.dob || printVisit.dob,
+                            visitForm.visitDate || printVisit.visitDate || null
+                          ) || '—'}
+                        </span>
+                      </div>
+                      <div style={styles.photoPatientColRight}>
+                        <span style={styles.photoPatientLabel}>B.P.:</span>{' '}
+                        <span style={styles.photoPatientValue}>
+                          {printVisit.bp ? printVisit.bp : '-'}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div style={styles.photoPatientInfoRow}>
+                      <div style={styles.photoPatientColLeft}>
+                        <span style={styles.photoPatientLabel}>Mobile:</span>{' '}
+                        <span style={styles.photoPatientValue}>
+                          {currentPatient?.phone || printVisit.phone || '-'}
+                        </span>
+                      </div>
+                      <div style={styles.photoPatientColRight}>
+                        <span style={styles.photoPatientLabel}>Sugar:</span>{' '}
+                        <span style={styles.photoPatientValue}>
+                          {printVisit.sugar ? printVisit.sugar : '-'}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Solid horizontal line across page */}
+                  <div style={styles.photoBlackDivider} />
+
+                  {/* 3. ℞ SYMBOL & PRESCRIPTION TABLE */}
+                  <div style={styles.photoRxRow}>
+                    <span style={styles.photoRxSymbol}>&#8478;</span>
+                  </div>
+
+                  <table className="photoRxTable" style={styles.photoRxTable}>
+                    <thead>
+                      <tr>
+                        <th style={{ ...styles.photoRxTh, width: '42%', textAlign: 'left' }}>{t.colMedicine || 'Medicine Name'}</th>
+                        <th style={{ ...styles.photoRxTh, width: '12%', textAlign: 'center' }}>{t.colQty || 'Qty'}</th>
+                        <th style={{ ...styles.photoRxTh, width: '26%', textAlign: 'center' }}>{t.colDose || 'Dose'}</th>
+                        <th style={{ ...styles.photoRxTh, width: '20%', textAlign: 'left' }}>{t.colInstruction || 'Instruction'}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {printVisit.prescriptions && printVisit.prescriptions.length > 0 ? (
+                        printVisit.prescriptions.map((rx, idx) => {
+                          const isSos = rx.timing === 'SOS';
+                          const hasDosageNumbers =
+                            (rx.morning && rx.morning !== '0') ||
+                            (rx.noon && rx.noon !== '0') ||
+                            (rx.evening && rx.evening !== '0') ||
+                            (rx.night && rx.night !== '0');
+
+                          // Multilingual instruction text
+                          let instructionText = '';
+                          if (isSos) {
+                            instructionText = rx.sosInstruction?.trim() || t.feverSos || t.asNeeded || 'SOS';
+                          } else if (rx.timing === 'BF') {
+                            instructionText = t.beforeFood || 'Before Food';
+                          } else {
+                            instructionText = t.afterFood || 'After Food';
+                          }
+
+                          return (
+                            <tr key={idx} style={styles.photoRxTr}>
+                              {/* 1. Medicine Name */}
+                              <td style={styles.photoRxTdMedName}>
+                                {rx.medicine}
+                              </td>
+
+                              {/* 2. Qty */}
+                              <td style={styles.photoRxTdQty}>
+                                {rx.qty || '-'}
+                              </td>
+
+                              {/* 3. Dose (4-column mini-grid or dash) */}
+                              <td style={styles.photoRxTdDose}>
+                                {isSos || !hasDosageNumbers ? (
+                                  <span style={styles.photoDashText}>-</span>
+                                ) : (
+                                  <table style={styles.photoDoseMiniTable}>
+                                    <thead>
+                                      <tr>
+                                        <th style={styles.photoDoseMiniTh}>{t.morning || 'M'}</th>
+                                        <th style={styles.photoDoseMiniTh}>{t.noon || 'N'}</th>
+                                        <th style={styles.photoDoseMiniTh}>{t.evening || 'E'}</th>
+                                        <th style={{ ...styles.photoDoseMiniTh, borderRight: 'none' }}>{t.night || 'Nt'}</th>
+                                      </tr>
+                                    </thead>
+                                    <tbody>
+                                      <tr>
+                                        <td style={styles.photoDoseMiniTd}>
+                                          {rx.morning && rx.morning !== '0' ? rx.morning : ''}
+                                        </td>
+                                        <td style={styles.photoDoseMiniTd}>
+                                          {rx.noon && rx.noon !== '0' ? rx.noon : ''}
+                                        </td>
+                                        <td style={styles.photoDoseMiniTd}>
+                                          {rx.evening && rx.evening !== '0' ? rx.evening : ''}
+                                        </td>
+                                        <td style={{ ...styles.photoDoseMiniTd, borderRight: 'none' }}>
+                                          {rx.night && rx.night !== '0' ? rx.night : ''}
+                                        </td>
+                                      </tr>
+                                    </tbody>
+                                  </table>
+                                )}
+                              </td>
+
+                              {/* 4. Instruction */}
+                              <td style={styles.photoRxTdInstruction}>
+                                {instructionText}
+                              </td>
+                            </tr>
+                          );
+                        })
+                      ) : (
+                        <tr>
+                          <td colSpan={4} style={{ textAlign: 'center', padding: '16px', color: '#64748B', fontStyle: 'italic' }}>
+                            No prescription medicines recorded
+                          </td>
+                        </tr>
+                      )}
+                    </tbody>
+                  </table>
+
+                  {/* 4. ADVICE BOX (સૂચન / પરહેજ (ADVICE)) - ONLY IF GIVEN */}
+                  {Boolean(printDietary && printDietary.trim()) && (
+                    <div className="photoAdviceBox" style={styles.photoAdviceBox}>
+                      <span style={styles.photoAdviceTitle}>
+                        {t.adviceTitle || 'સૂચન / પરહેજ (ADVICE):'}{' '}
+                      </span>
+                      <span style={styles.photoAdviceText}>
+                        {printDietary.trim()}
+                      </span>
+                    </div>
+                  )}
+
+                  {/* Separator line above footer */}
+                  <div
+                    className="photoFooterDivider"
+                    style={{
+                      ...styles.photoFooterDivider,
+                      display: printMode === 'padOnly' ? 'none' : 'block',
+                    }}
+                  />
+
+                  {/* 5. PHARMACY FOOTER: + Harsh Medical & General Stores + */}
+                  <div
+                    className="letterpad-preprinted-footer photoPharmacyBar"
+                    style={{
+                      ...styles.photoPharmacyBar,
+                      display: printMode === 'padOnly' ? 'none' : 'flex',
+                    }}
+                  >
+                    <span style={styles.photoPharmacyPlus}>+</span>
+                    <span style={styles.photoPharmacyText}>
+                      {doctor?.medicalStore || 'Harsh Medical & General Stores'}
                     </span>
+                    <span style={styles.photoPharmacyPlus}>+</span>
                   </div>
                 </div>
 
-                {/* Tab Navigation */}
-                <div style={styles.dueFilterRow}>
-                  <div style={{ display: 'flex', gap: 6 }}>
+                {/* MODAL BOTTOM ACTION BAR (NON-PRINTABLE) */}
+                <div style={{ ...styles.printModalFooter, justifyContent: 'flex-end' }} className="no-print">
+                  <div style={{ display: 'flex', gap: '8px' }}>
                     <button
                       type="button"
-                      onClick={() => setFamilyDueTab('members')}
-                      style={{
-                        ...styles.dueFilterBtn,
-                        backgroundColor: familyDueTab === 'members' ? '#146B5C' : '#F1F5F9',
-                        color: familyDueTab === 'members' ? '#FFFFFF' : '#475569',
-                      }}
+                      onClick={() => setShowPrintModal(false)}
+                      style={styles.printFooterCloseBtn}
                     >
-                      Member Dues ({familyData?.members?.length || 0})
+                      Close
                     </button>
                     <button
                       type="button"
-                      onClick={() => setFamilyDueTab('visits')}
-                      style={{
-                        ...styles.dueFilterBtn,
-                        backgroundColor: familyDueTab === 'visits' ? '#DC2626' : '#F1F5F9',
-                        color: familyDueTab === 'visits' ? '#FFFFFF' : '#475569',
-                      }}
+                      onClick={() => window.print()}
+                      style={styles.printTriggerBtn}
                     >
-                      Visits with Pending Due ({familyVisits.filter((v) => (v.due || 0) > 0).length})
+                      <Printer size={14} />
+                      <span>Print Prescription</span>
                     </button>
                   </div>
-                  <span style={{ fontSize: 11, color: '#64748B' }}>
-                    {familyDueTab === 'members' ? 'Family member dues' : 'Family visit dues'}
+                </div>
+              </div>
+            </div>
+          );
+        })()}
+        {/* MODAL 4: INVESTIGATION & LAB REPORT FORM */}
+        <InvestigationReportModal
+          isOpen={showAddReportModal}
+          onClose={() => setShowAddReportModal(false)}
+          patient={currentPatient}
+          doctor={{ name: doctor?.name || 'Dr. Chirag Paghdal' }}
+          initialReport={attachedReport}
+          onReportSaved={(reportData) => {
+            setAttachedReport(reportData);
+            attachedReportRef.current = reportData;
+            showToast('✓ Diagnostic Lab Report saved & attached to current case!');
+          }}
+        />
+
+        {/* MODAL 5: VIEWING PAST CASE'S ATTACHED LAB REPORT */}
+        {viewingPastReport && (
+          <InvestigationReportModal
+            isOpen={!!viewingPastReport}
+            onClose={() => setViewingPastReport(null)}
+            patient={currentPatient}
+            doctor={{ name: viewingPastReport.doctorName || 'Dr. Chirag Paghdal' }}
+            initialReport={viewingPastReport}
+            onReportSaved={() => {
+              setViewingPastReport(null);
+              showToast('✓ Attached Lab Report updated!');
+              if (currentPatient?.patientId) {
+                loadPatientVisits(currentPatient.patientId);
+              }
+            }}
+          />
+        )}
+
+        {/* MODAL 6: TOTAL DUE BREAKDOWN MODAL */}
+        {showTotalDueModal && (
+          <div style={styles.modalOverlay}>
+            <div style={styles.dueModalCard}>
+              {/* Header */}
+              <div style={styles.dueModalHeader}>
+                <div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <Receipt size={16} color="#B3524A" />
+                    <h3 style={styles.dueModalTitle}>Patient Due Breakdown</h3>
+                  </div>
+                  <p style={styles.dueModalSubtitle}>
+                    {currentPatient.name} &bull; PID: {currentPatient.patientId} &bull; Phone: {currentPatient.phone || 'N/A'}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowTotalDueModal(false)}
+                  style={styles.closeModalBtn}
+                >
+                  <X size={16} />
+                </button>
+              </div>
+
+              {/* Summary KPI Cards */}
+              <div style={styles.dueModalStatsRow}>
+                <div style={styles.dueKpiCard}>
+                  <span style={styles.dueKpiLabel}>TOTAL CHARGED</span>
+                  <span style={styles.dueKpiValue}>
+                    ₹{patientVisits.reduce((acc, v) => acc + (v.charge || 0), 0)}
                   </span>
                 </div>
+                <div style={styles.dueKpiCard}>
+                  <span style={styles.dueKpiLabel}>TOTAL RECEIVED</span>
+                  <span style={{ ...styles.dueKpiValue, color: '#16A34A' }}>
+                    ₹{patientVisits.reduce((acc, v) => acc + (v.received || 0), 0)}
+                  </span>
+                </div>
+                <div
+                  style={{
+                    ...styles.dueKpiCard,
+                    borderColor: (currentPatient.totalDue || 0) > 0 ? '#FECACA' : '#BBF7D0',
+                    backgroundColor: (currentPatient.totalDue || 0) > 0 ? '#FEF2F2' : '#F0FDF4',
+                  }}
+                >
+                  <span
+                    style={{
+                      ...styles.dueKpiLabel,
+                      color: (currentPatient.totalDue || 0) > 0 ? '#DC2626' : '#16A34A',
+                    }}
+                  >
+                    OUTSTANDING DUE
+                  </span>
+                  <span
+                    style={{
+                      ...styles.dueKpiValue,
+                      color: (currentPatient.totalDue || 0) > 0 ? '#DC2626' : '#16A34A',
+                    }}
+                  >
+                    ₹{currentPatient.totalDue || 0}
+                  </span>
+                </div>
+              </div>
 
-                {/* Tab Content */}
-                <div style={styles.dueTableWrap}>
-                  {familyDueTab === 'members' ? (
-                    <table style={styles.dueTable}>
-                      <thead>
-                        <tr style={styles.dueTableHeadTr}>
-                          <th style={styles.dueTh}>MEMBER NAME</th>
-                          <th style={styles.dueTh}>PID</th>
-                          <th style={styles.dueTh}>RELATION</th>
-                          <th style={styles.dueTh}>AGE / BLOOD</th>
-                          <th style={{ ...styles.dueTh, textAlign: 'right' }}>OUTSTANDING DUE</th>
-                          <th style={{ ...styles.dueTh, textAlign: 'center' }}>ACTION</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {(familyData?.members || []).map((m) => {
-                          const isCurrent = m.patientId === currentPatient.patientId;
-                          const hasDue = (m.totalDue || 0) > 0;
+              {/* Filter Tabs */}
+              <div style={styles.dueFilterRow}>
+                <div style={{ display: 'flex', gap: 6 }}>
+                  <button
+                    type="button"
+                    onClick={() => setTotalDueFilter('all')}
+                    style={{
+                      ...styles.dueFilterBtn,
+                      backgroundColor: totalDueFilter === 'all' ? '#146B5C' : '#F1F5F9',
+                      color: totalDueFilter === 'all' ? '#FFFFFF' : '#475569',
+                    }}
+                  >
+                    All Visits ({patientVisits.length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setTotalDueFilter('dueOnly')}
+                    style={{
+                      ...styles.dueFilterBtn,
+                      backgroundColor: totalDueFilter === 'dueOnly' ? '#DC2626' : '#F1F5F9',
+                      color: totalDueFilter === 'dueOnly' ? '#FFFFFF' : '#475569',
+                    }}
+                  >
+                    Visits with Due ({patientVisits.filter((v) => (v.due || 0) > 0).length})
+                  </button>
+                </div>
+                <span style={{ fontSize: 11, color: '#64748B' }}>
+                  Showing {totalDueFilter === 'dueOnly' ? patientVisits.filter((v) => (v.due || 0) > 0).length : patientVisits.length} record(s)
+                </span>
+              </div>
+
+              {/* Table of Visits */}
+              <div style={styles.dueTableWrap}>
+                {patientVisits.filter((v) => totalDueFilter === 'all' || (v.due || 0) > 0).length === 0 ? (
+                  <div style={styles.dueEmptyBox}>
+                    <CheckCircle size={24} color="#16A34A" />
+                    <p style={{ margin: 0, fontWeight: 600, color: '#166534', fontSize: 12 }}>
+                      {totalDueFilter === 'dueOnly'
+                        ? 'No pending dues! All past visits for this patient are fully settled.'
+                        : 'No visits recorded for this patient yet.'}
+                    </p>
+                  </div>
+                ) : (
+                  <table style={styles.dueTable}>
+                    <thead>
+                      <tr style={styles.dueTableHeadTr}>
+                        <th style={styles.dueTh}>DATE</th>
+                        <th style={styles.dueTh}>COMPLAINT / RX</th>
+                        <th style={{ ...styles.dueTh, textAlign: 'right' }}>CHARGE</th>
+                        <th style={{ ...styles.dueTh, textAlign: 'right' }}>PAID</th>
+                        <th style={{ ...styles.dueTh, textAlign: 'right' }}>DUE</th>
+                        <th style={{ ...styles.dueTh, textAlign: 'center' }}>STATUS</th>
+                        <th style={{ ...styles.dueTh, textAlign: 'center' }}>ACTION</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {patientVisits
+                        .filter((v) => totalDueFilter === 'all' || (v.due || 0) > 0)
+                        .map((v) => {
+                          const isDue = (v.due || 0) > 0;
                           return (
                             <tr
-                              key={m._id || m.patientId}
+                              key={v._id}
                               style={{
                                 ...styles.dueTableTr,
-                                backgroundColor: isCurrent ? '#F0FDF4' : hasDue ? '#FFFBFB' : '#FFFFFF',
+                                backgroundColor: isDue ? '#FFFBFB' : '#FFFFFF',
                               }}
                             >
                               <td style={styles.dueTd}>
-                                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                                  <strong style={{ color: '#0F172A', fontSize: 11.5 }}>{m.name}</strong>
-                                  {m.isHead && <span style={styles.headTag}>HEAD</span>}
-                                  {isCurrent && (
-                                    <span style={{ ...styles.vitalsBadgeBP, fontSize: 9, padding: '0 4px' }}>
-                                      SELECTED
-                                    </span>
-                                  )}
+                                <strong>
+                                  {new Date(v.visitDate).toLocaleDateString('en-GB', {
+                                    day: '2-digit',
+                                    month: 'short',
+                                    year: 'numeric',
+                                  })}
+                                </strong>
+                              </td>
+                              <td style={styles.dueTd}>
+                                <div style={{ fontSize: 11, color: '#0F172A', fontWeight: 600 }}>
+                                  {v.complaint || 'General Consultation'}
                                 </div>
-                                {m.phone && <div style={{ fontSize: 10, color: '#64748B' }}>{m.phone}</div>}
+                                {v.prescriptions?.length > 0 && (
+                                  <div style={{ fontSize: 10, color: '#64748B' }}>
+                                    {v.prescriptions.map((p) => p.medicine).slice(0, 2).join(', ')}
+                                    {v.prescriptions.length > 2 ? ` +${v.prescriptions.length - 2} more` : ''}
+                                  </div>
+                                )}
                               </td>
-                              <td style={styles.dueTd}>
-                                <span style={styles.dropdownItemBadge}>{m.patientId}</span>
+                              <td style={{ ...styles.dueTd, textAlign: 'right', fontWeight: 600 }}>
+                                ₹{v.charge || 0}
                               </td>
-                              <td style={styles.dueTd}>
-                                <span style={styles.subDetailText}>
-                                  {m.relation || (m.isHead ? 'Head' : 'Member')}
-                                </span>
+                              <td style={{ ...styles.dueTd, textAlign: 'right', color: '#16A34A', fontWeight: 600 }}>
+                                ₹{v.received || 0}
                               </td>
-                              <td style={styles.dueTd}>
-                                <span style={{ fontSize: 10.5, color: '#475569' }}>
-                                  {m.age ? `${m.age} Y` : '-'} &bull; {m.bloodGroup || '--'}
-                                </span>
+                              <td style={{ ...styles.dueTd, textAlign: 'right', color: isDue ? '#DC2626' : '#16A34A', fontWeight: 700 }}>
+                                ₹{v.due || 0}
                               </td>
-                              <td style={{ ...styles.dueTd, textAlign: 'right' }}>
+                              <td style={{ ...styles.dueTd, textAlign: 'center' }}>
                                 <span
                                   style={{
                                     ...styles.dueStatusBadge,
-                                    backgroundColor: hasDue ? '#FEF2F2' : '#F0FDF4',
-                                    borderColor: hasDue ? '#FECACA' : '#BBF7D0',
-                                    color: hasDue ? '#DC2626' : '#16A34A',
-                                    fontWeight: 700,
+                                    backgroundColor: isDue ? '#FEF2F2' : '#F0FDF4',
+                                    borderColor: isDue ? '#FECACA' : '#BBF7D0',
+                                    color: isDue ? '#DC2626' : '#16A34A',
                                   }}
                                 >
-                                  {hasDue ? `Due: ₹${m.totalDue}` : '✓ Settled'}
+                                  {isDue ? `Pending: ₹${v.due}` : '✓ Settled'}
                                 </span>
                               </td>
                               <td style={{ ...styles.dueTd, textAlign: 'center' }}>
-                                {isCurrent ? (
-                                  <span style={{ fontSize: 10, color: '#16A34A', fontWeight: 600 }}>Active Patient</span>
-                                ) : (
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      handleSelectPatient(m);
-                                      setShowFamilyDueModal(false);
-                                    }}
-                                    style={styles.dueActionBtn}
-                                    title="Switch to this family member"
-                                  >
-                                    <span>Switch to Member &rarr;</span>
-                                  </button>
-                                )}
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setShowTotalDueModal(false);
+                                    handleStartEditVisit(v);
+                                  }}
+                                  style={styles.dueActionBtn}
+                                  title="Open case to update charges or payment"
+                                >
+                                  <Edit3 size={11} />
+                                  <span>Edit Case</span>
+                                </button>
                               </td>
                             </tr>
                           );
                         })}
-                      </tbody>
-                    </table>
-                  ) : (
-                    /* Visits with pending due */
-                    familyVisits.filter((v) => (v.due || 0) > 0).length === 0 ? (
-                      <div style={styles.dueEmptyBox}>
-                        <CheckCircle size={24} color="#16A34A" />
-                        <p style={{ margin: 0, fontWeight: 600, color: '#166534', fontSize: 12 }}>
-                          All family visits are settled! No pending visit dues.
-                        </p>
-                      </div>
-                    ) : (
+                    </tbody>
+                  </table>
+                )}
+              </div>
+
+              {/* Footer */}
+              <div style={styles.dueModalFooter}>
+                <div style={{ fontSize: 11, color: '#64748B' }}>
+                  * Click <strong>Edit Case</strong> to record payments or adjust charges on any visit.
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowTotalDueModal(false)}
+                  style={styles.modalCancelBtn}
+                >
+                  Close
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* MODAL 7: FAMILY DUE BREAKDOWN MODAL */}
+        {showFamilyDueModal && (
+          <div style={styles.modalOverlay}>
+            <div style={styles.dueModalCard}>
+              {/* Header */}
+              <div style={styles.dueModalHeader}>
+                <div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <Users size={16} color="#B3524A" />
+                    <h3 style={styles.dueModalTitle}>Family Due Details</h3>
+                  </div>
+                  <p style={styles.dueModalSubtitle}>
+                    Family Head: <strong>{familyData?.family?.headName || currentPatient.family?.headName || currentPatient.name}</strong> &bull; FAM-{currentPatient.familyId} &bull; Area: {familyData?.family?.area || currentPatient.area || 'N/A'}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowFamilyDueModal(false)}
+                  style={styles.closeModalBtn}
+                >
+                  <X size={16} />
+                </button>
+              </div>
+
+              {loadingFamilyDue ? (
+                <div style={{ padding: '36px', textAlign: 'center', color: '#64748B', fontSize: 12 }}>
+                  Loading family members and dues breakdown...
+                </div>
+              ) : (
+                <>
+                  {/* Summary KPI Cards */}
+                  <div style={styles.dueModalStatsRow}>
+                    <div
+                      style={{
+                        ...styles.dueKpiCard,
+                        borderColor: (currentPatient.family?.familyDue || familyData?.family?.familyDue || 0) > 0 ? '#FECACA' : '#BBF7D0',
+                        backgroundColor: (currentPatient.family?.familyDue || familyData?.family?.familyDue || 0) > 0 ? '#FEF2F2' : '#F0FDF4',
+                      }}
+                    >
+                      <span
+                        style={{
+                          ...styles.dueKpiLabel,
+                          color: (currentPatient.family?.familyDue || familyData?.family?.familyDue || 0) > 0 ? '#DC2626' : '#16A34A',
+                        }}
+                      >
+                        TOTAL FAMILY DUE
+                      </span>
+                      <span
+                        style={{
+                          ...styles.dueKpiValue,
+                          color: (currentPatient.family?.familyDue || familyData?.family?.familyDue || 0) > 0 ? '#DC2626' : '#16A34A',
+                        }}
+                      >
+                        ₹{currentPatient.family?.familyDue || familyData?.family?.familyDue || 0}
+                      </span>
+                    </div>
+                    <div style={styles.dueKpiCard}>
+                      <span style={styles.dueKpiLabel}>TOTAL MEMBERS</span>
+                      <span style={styles.dueKpiValue}>
+                        {familyData?.members?.length || 1} Member(s)
+                      </span>
+                    </div>
+                    <div style={styles.dueKpiCard}>
+                      <span style={styles.dueKpiLabel}>MEMBERS WITH DUE</span>
+                      <span
+                        style={{
+                          ...styles.dueKpiValue,
+                          color: (familyData?.members?.filter((m) => (m.totalDue || 0) > 0).length || 0) > 0 ? '#DC2626' : '#16A34A',
+                        }}
+                      >
+                        {familyData?.members?.filter((m) => (m.totalDue || 0) > 0).length || 0} Member(s)
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Tab Navigation */}
+                  <div style={styles.dueFilterRow}>
+                    <div style={{ display: 'flex', gap: 6 }}>
+                      <button
+                        type="button"
+                        onClick={() => setFamilyDueTab('members')}
+                        style={{
+                          ...styles.dueFilterBtn,
+                          backgroundColor: familyDueTab === 'members' ? '#146B5C' : '#F1F5F9',
+                          color: familyDueTab === 'members' ? '#FFFFFF' : '#475569',
+                        }}
+                      >
+                        Member Dues ({familyData?.members?.length || 0})
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setFamilyDueTab('visits')}
+                        style={{
+                          ...styles.dueFilterBtn,
+                          backgroundColor: familyDueTab === 'visits' ? '#DC2626' : '#F1F5F9',
+                          color: familyDueTab === 'visits' ? '#FFFFFF' : '#475569',
+                        }}
+                      >
+                        Visits with Pending Due ({familyVisits.filter((v) => (v.due || 0) > 0).length})
+                      </button>
+                    </div>
+                    <span style={{ fontSize: 11, color: '#64748B' }}>
+                      {familyDueTab === 'members' ? 'Family member dues' : 'Family visit dues'}
+                    </span>
+                  </div>
+
+                  {/* Tab Content */}
+                  <div style={styles.dueTableWrap}>
+                    {familyDueTab === 'members' ? (
                       <table style={styles.dueTable}>
                         <thead>
                           <tr style={styles.dueTableHeadTr}>
-                            <th style={styles.dueTh}>PATIENT</th>
-                            <th style={styles.dueTh}>DATE</th>
-                            <th style={styles.dueTh}>COMPLAINT</th>
-                            <th style={{ ...styles.dueTh, textAlign: 'right' }}>CHARGE</th>
-                            <th style={{ ...styles.dueTh, textAlign: 'right' }}>PAID</th>
-                            <th style={{ ...styles.dueTh, textAlign: 'right' }}>DUE</th>
+                            <th style={styles.dueTh}>MEMBER NAME</th>
+                            <th style={styles.dueTh}>PID</th>
+                            <th style={styles.dueTh}>RELATION</th>
+                            <th style={styles.dueTh}>AGE / BLOOD</th>
+                            <th style={{ ...styles.dueTh, textAlign: 'right' }}>OUTSTANDING DUE</th>
                             <th style={{ ...styles.dueTh, textAlign: 'center' }}>ACTION</th>
                           </tr>
                         </thead>
                         <tbody>
-                          {familyVisits
-                            .filter((v) => (v.due || 0) > 0)
-                            .map((v) => {
-                              const member = (familyData?.members || []).find((m) => m.patientId === v.patientId);
-                              return (
-                                <tr key={v._id} style={{ ...styles.dueTableTr, backgroundColor: '#FFFBFB' }}>
-                                  <td style={styles.dueTd}>
-                                    <div style={{ fontWeight: 600, color: '#0F172A', fontSize: 11 }}>
-                                      {member?.name || v.patientId}
-                                    </div>
-                                    <span style={styles.dropdownItemBadge}>{v.patientId}</span>
-                                  </td>
-                                  <td style={styles.dueTd}>
-                                    <strong>
-                                      {new Date(v.visitDate).toLocaleDateString('en-GB', {
-                                        day: '2-digit',
-                                        month: 'short',
-                                        year: 'numeric',
-                                      })}
-                                    </strong>
-                                  </td>
-                                  <td style={styles.dueTd}>
-                                    <div style={{ fontSize: 11, color: '#475569' }}>
-                                      {v.complaint || 'Consultation'}
-                                    </div>
-                                  </td>
-                                  <td style={{ ...styles.dueTd, textAlign: 'right', fontWeight: 600 }}>
-                                    ₹{v.charge || 0}
-                                  </td>
-                                  <td style={{ ...styles.dueTd, textAlign: 'right', color: '#16A34A', fontWeight: 600 }}>
-                                    ₹{v.received || 0}
-                                  </td>
-                                  <td style={{ ...styles.dueTd, textAlign: 'right', color: '#DC2626', fontWeight: 700 }}>
-                                    ₹{v.due || 0}
-                                  </td>
-                                  <td style={{ ...styles.dueTd, textAlign: 'center' }}>
+                          {(familyData?.members || []).map((m) => {
+                            const isCurrent = m.patientId === currentPatient.patientId;
+                            const hasDue = (m.totalDue || 0) > 0;
+                            return (
+                              <tr
+                                key={m._id || m.patientId}
+                                style={{
+                                  ...styles.dueTableTr,
+                                  backgroundColor: isCurrent ? '#F0FDF4' : hasDue ? '#FFFBFB' : '#FFFFFF',
+                                }}
+                              >
+                                <td style={styles.dueTd}>
+                                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                                    <strong style={{ color: '#0F172A', fontSize: 11.5 }}>{m.name}</strong>
+                                    {m.isHead && <span style={styles.headTag}>HEAD</span>}
+                                    {isCurrent && (
+                                      <span style={{ ...styles.vitalsBadgeBP, fontSize: 9, padding: '0 4px' }}>
+                                        SELECTED
+                                      </span>
+                                    )}
+                                  </div>
+                                  {m.phone && <div style={{ fontSize: 10, color: '#64748B' }}>{m.phone}</div>}
+                                </td>
+                                <td style={styles.dueTd}>
+                                  <span style={styles.dropdownItemBadge}>{m.patientId}</span>
+                                </td>
+                                <td style={styles.dueTd}>
+                                  <span style={styles.subDetailText}>
+                                    {m.relation || (m.isHead ? 'Head' : 'Member')}
+                                  </span>
+                                </td>
+                                <td style={styles.dueTd}>
+                                  <span style={{ fontSize: 10.5, color: '#475569' }}>
+                                    {m.age ? `${m.age} Y` : '-'} &bull; {m.bloodGroup || '--'}
+                                  </span>
+                                </td>
+                                <td style={{ ...styles.dueTd, textAlign: 'right' }}>
+                                  <span
+                                    style={{
+                                      ...styles.dueStatusBadge,
+                                      backgroundColor: hasDue ? '#FEF2F2' : '#F0FDF4',
+                                      borderColor: hasDue ? '#FECACA' : '#BBF7D0',
+                                      color: hasDue ? '#DC2626' : '#16A34A',
+                                      fontWeight: 700,
+                                    }}
+                                  >
+                                    {hasDue ? `Due: ₹${m.totalDue}` : '✓ Settled'}
+                                  </span>
+                                </td>
+                                <td style={{ ...styles.dueTd, textAlign: 'center' }}>
+                                  {isCurrent ? (
+                                    <span style={{ fontSize: 10, color: '#16A34A', fontWeight: 600 }}>Active Patient</span>
+                                  ) : (
                                     <button
                                       type="button"
                                       onClick={() => {
-                                        if (member) handleSelectPatient(member);
+                                        handleSelectPatient(m);
                                         setShowFamilyDueModal(false);
-                                        handleStartEditVisit(v);
                                       }}
                                       style={styles.dueActionBtn}
-                                      title="Open this case to update payment"
+                                      title="Switch to this family member"
                                     >
-                                      <Edit3 size={11} />
-                                      <span>Edit Case</span>
+                                      <span>Switch to Member &rarr;</span>
                                     </button>
-                                  </td>
-                                </tr>
-                              );
-                            })}
+                                  )}
+                                </td>
+                              </tr>
+                            );
+                          })}
                         </tbody>
                       </table>
-                    )
-                  )}
-                </div>
-
-                {/* Footer */}
-                <div style={styles.dueModalFooter}>
-                  <div style={{ fontSize: 11, color: '#64748B' }}>
-                    Family ID: <strong>FAM-{currentPatient.familyId}</strong> &bull; Total Pending: <strong style={{ color: '#DC2626' }}>₹{currentPatient.family?.familyDue || familyData?.family?.familyDue || 0}</strong>
+                    ) : (
+                      /* Visits with pending due */
+                      familyVisits.filter((v) => (v.due || 0) > 0).length === 0 ? (
+                        <div style={styles.dueEmptyBox}>
+                          <CheckCircle size={24} color="#16A34A" />
+                          <p style={{ margin: 0, fontWeight: 600, color: '#166534', fontSize: 12 }}>
+                            All family visits are settled! No pending visit dues.
+                          </p>
+                        </div>
+                      ) : (
+                        <table style={styles.dueTable}>
+                          <thead>
+                            <tr style={styles.dueTableHeadTr}>
+                              <th style={styles.dueTh}>PATIENT</th>
+                              <th style={styles.dueTh}>DATE</th>
+                              <th style={styles.dueTh}>COMPLAINT</th>
+                              <th style={{ ...styles.dueTh, textAlign: 'right' }}>CHARGE</th>
+                              <th style={{ ...styles.dueTh, textAlign: 'right' }}>PAID</th>
+                              <th style={{ ...styles.dueTh, textAlign: 'right' }}>DUE</th>
+                              <th style={{ ...styles.dueTh, textAlign: 'center' }}>ACTION</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {familyVisits
+                              .filter((v) => (v.due || 0) > 0)
+                              .map((v) => {
+                                const member = (familyData?.members || []).find((m) => m.patientId === v.patientId);
+                                return (
+                                  <tr key={v._id} style={{ ...styles.dueTableTr, backgroundColor: '#FFFBFB' }}>
+                                    <td style={styles.dueTd}>
+                                      <div style={{ fontWeight: 600, color: '#0F172A', fontSize: 11 }}>
+                                        {member?.name || v.patientId}
+                                      </div>
+                                      <span style={styles.dropdownItemBadge}>{v.patientId}</span>
+                                    </td>
+                                    <td style={styles.dueTd}>
+                                      <strong>
+                                        {new Date(v.visitDate).toLocaleDateString('en-GB', {
+                                          day: '2-digit',
+                                          month: 'short',
+                                          year: 'numeric',
+                                        })}
+                                      </strong>
+                                    </td>
+                                    <td style={styles.dueTd}>
+                                      <div style={{ fontSize: 11, color: '#475569' }}>
+                                        {v.complaint || 'Consultation'}
+                                      </div>
+                                    </td>
+                                    <td style={{ ...styles.dueTd, textAlign: 'right', fontWeight: 600 }}>
+                                      ₹{v.charge || 0}
+                                    </td>
+                                    <td style={{ ...styles.dueTd, textAlign: 'right', color: '#16A34A', fontWeight: 600 }}>
+                                      ₹{v.received || 0}
+                                    </td>
+                                    <td style={{ ...styles.dueTd, textAlign: 'right', color: '#DC2626', fontWeight: 700 }}>
+                                      ₹{v.due || 0}
+                                    </td>
+                                    <td style={{ ...styles.dueTd, textAlign: 'center' }}>
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          if (member) handleSelectPatient(member);
+                                          setShowFamilyDueModal(false);
+                                          handleStartEditVisit(v);
+                                        }}
+                                        style={styles.dueActionBtn}
+                                        title="Open this case to update payment"
+                                      >
+                                        <Edit3 size={11} />
+                                        <span>Edit Case</span>
+                                      </button>
+                                    </td>
+                                  </tr>
+                                );
+                              })}
+                          </tbody>
+                        </table>
+                      )
+                    )}
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => setShowFamilyDueModal(false)}
-                    style={styles.modalCancelBtn}
-                  >
-                    Close
-                  </button>
-                </div>
-              </>
-            )}
+
+                  {/* Footer */}
+                  <div style={styles.dueModalFooter}>
+                    <div style={{ fontSize: 11, color: '#64748B' }}>
+                      Family ID: <strong>FAM-{currentPatient.familyId}</strong> &bull; Total Pending: <strong style={{ color: '#DC2626' }}>₹{currentPatient.family?.familyDue || familyData?.family?.familyDue || 0}</strong>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setShowFamilyDueModal(false)}
+                      style={styles.modalCancelBtn}
+                    >
+                      Close
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
           </div>
-        </div>
-      )}
-    </div>
-  );
+        )}
+      </div>
+      );
 };
 
-// --- HIGH DENSITY COMPACT STYLES OBJECT ---
-const styles = {
-  editedBadge: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    padding: '1px 5px',
-    backgroundColor: '#FEF3C7',
-    color: '#92400E',
-    border: '1px solid #FDE68A',
-    borderRadius: '4px',
-    fontSize: '9.5px',
-    fontWeight: '800',
-    letterSpacing: '0.4px',
-    lineHeight: 1.2,
-    textTransform: 'uppercase',
+      // --- HIGH DENSITY COMPACT STYLES OBJECT ---
+      const styles = {
+        editedBadge: {
+        display: 'inline-flex',
+      alignItems: 'center',
+      padding: '1px 5px',
+      backgroundColor: '#FEF3C7',
+      color: '#92400E',
+      border: '1px solid #FDE68A',
+      borderRadius: '4px',
+      fontSize: '9.5px',
+      fontWeight: '800',
+      letterSpacing: '0.4px',
+      lineHeight: 1.2,
+      textTransform: 'uppercase',
   },
-  container: {
-    display: 'flex',
-    flexDirection: 'column',
-    width: '100%',
-    height: '100%',
-    flex: 1,
-    minHeight: 0,
-    overflow: 'hidden',
-    backgroundColor: '#E2E8F0',
-    boxSizing: 'border-box',
-    gap: 0,
+      container: {
+        display: 'flex',
+      flexDirection: 'column',
+      width: '100%',
+      height: '100%',
+      flex: 1,
+      minHeight: 0,
+      overflow: 'hidden',
+      backgroundColor: '#E2E8F0',
+      boxSizing: 'border-box',
+      gap: 0,
   },
 
-  // Photo Layout Styles (High-contrast, spacious, bold clinical workspace)
-  photoLayoutMain: {
-    display: 'flex',
-    flexDirection: 'row',
-    alignItems: 'stretch',
-    width: '100%',
-    height: '100%',
-    flex: 1,
-    minHeight: 0,
-    gap: '8px',
-    padding: '5px 8px',
-    boxSizing: 'border-box',
-    overflow: 'hidden',
-    backgroundColor: '#E2E8F0',
-  },
-  photoLeftCol: {
-    flex: '1 1 50%',
-    width: '50%',
-    minWidth: 0,
-    height: '100%',
-    minHeight: 0,
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '6px',
-    overflowY: 'auto',
-    overflowX: 'hidden',
-    paddingRight: '2px',
-    boxSizing: 'border-box',
-  },
-  photoRightCol: {
-    flex: '1 1 50%',
-    width: '50%',
-    minWidth: 0,
-    height: '100%',
-    minHeight: 0,
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '6px',
-    overflowY: 'auto',
-    overflowX: 'hidden',
-    paddingRight: '2px',
-    boxSizing: 'border-box',
-  },
-  photoCard: {
-    backgroundColor: '#FFFFFF',
-    border: '1.5px solid #94A3B8',
-    borderRadius: '7px',
-    display: 'flex',
-    flexDirection: 'column',
-    overflow: 'visible',
-    position: 'relative',
-    boxShadow: '0 2px 6px rgba(15, 23, 42, 0.08)',
-  },
-  photoHeaderBlue: {
-    backgroundColor: '#BFDBFE',
-    borderBottom: '1.5px solid #60A5FA',
-    padding: '4px 10px',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    minHeight: '26px',
-    borderTopLeftRadius: '5px',
-    borderTopRightRadius: '5px',
-  },
-  photoHeaderRed: {
-    backgroundColor: '#FECACA',
-    borderBottom: '2px solid #EF4444',
-    padding: '4px 10px',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    minHeight: '26px',
-    borderTopLeftRadius: '5px',
-    borderTopRightRadius: '5px',
-  },
-  photoHeaderGreen: {
-    backgroundColor: '#A7F3D0',
-    borderBottom: '1.5px solid #34D399',
-    padding: '4px 10px',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    minHeight: '26px',
-    borderTopLeftRadius: '5px',
-    borderTopRightRadius: '5px',
-  },
-  photoHeaderPurple: {
-    backgroundColor: '#DDD6FE',
-    borderBottom: '1.5px solid #A78BFA',
-    padding: '4px 10px',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    minHeight: '26px',
-    borderTopLeftRadius: '5px',
-    borderTopRightRadius: '5px',
-  },
-  photoHeaderAmber: {
-    backgroundColor: '#FED7AA',
-    borderBottom: '1.5px solid #FB923C',
-    padding: '4px 10px',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    minHeight: '26px',
-    borderTopLeftRadius: '5px',
-    borderTopRightRadius: '5px',
-  },
-  photoHeaderTitle: {
-    fontSize: '12px',
-    fontWeight: 900,
-    color: '#0F172A',
-    letterSpacing: '0.4px',
-    textTransform: 'uppercase',
-  },
-  photoMiniActionBtn: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: '3px',
-    backgroundColor: '#FFFFFF',
-    border: '1px solid #93C5FD',
-    color: '#1D4ED8',
-    fontSize: '10px',
-    fontWeight: 600,
-    padding: '1px 6px',
-    borderRadius: '3px',
-    cursor: 'pointer',
-  },
-  photoCardBody: {
-    padding: '6px 8px',
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '4px',
-    overflow: 'visible',
-  },
-  photoRow1Col: {
-    display: 'flex',
-    flexWrap: 'wrap',
-    width: '100%',
-    gap: '6px',
-  },
-  photoRow2Col: {
-    display: 'flex',
-    flexWrap: 'wrap',
-    width: '100%',
-    gap: '6px',
-  },
-  photoRow3Col: {
-    display: 'flex',
-    flexWrap: 'wrap',
-    width: '100%',
-    gap: '6px',
-  },
-  photoFieldGroup: {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '1px',
-    flex: '1 1 110px',
-    minWidth: '95px',
-    boxSizing: 'border-box',
-  },
-  photoLabel: {
-    fontSize: '11px',
-    fontWeight: 700,
-    color: '#0F172A',
-    whiteSpace: 'nowrap',
-    overflow: 'hidden',
-    textOverflow: 'ellipsis',
-  },
-  photoInput: {
-    width: '100%',
-    height: '30px',
-    padding: '2px 7px',
-    fontSize: '14px',
-    fontWeight: 700,
-    border: '1.5px solid #64748B',
-    borderRadius: '5px',
-    outline: 'none',
-    backgroundColor: '#FFFFFF',
-    color: '#0F172A',
-    boxSizing: 'border-box',
-    minWidth: 0,
-  },
-  photoSelect: {
-    width: '100%',
-    height: '30px',
-    padding: '1px 5px',
-    fontSize: '14px',
-    fontWeight: 700,
-    border: '1.5px solid #64748B',
-    borderRadius: '5px',
-    outline: 'none',
-    backgroundColor: '#FFFFFF',
-    color: '#0F172A',
-    boxSizing: 'border-box',
-    minWidth: 0,
-  },
-  photoHistoryContainer: {
-    backgroundColor: '#FFFFFF',
-    border: '1px solid #93C5FD',
-    borderRadius: '4px',
-    display: 'flex',
-    flexDirection: 'column',
-    overflow: 'hidden',
-    boxShadow: '0 2px 4px rgba(30, 64, 175, 0.08)',
-    marginTop: '2px',
-    marginBottom: '2px',
-  },
-  photoHistoryHeader: {
-    backgroundColor: '#EFF6FF',
-    borderBottom: '1px solid #BFDBFE',
-    padding: '4px 8px',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    minHeight: '26px',
-  },
-  photoHistoryTitle: {
-    fontSize: '11px',
-    fontWeight: 800,
-    color: '#1E40AF',
-    letterSpacing: '0.2px',
-  },
-  photoHistoryCloseBtn: {
-    background: 'none',
-    border: '1px solid #BFDBFE',
-    backgroundColor: '#FFFFFF',
-    borderRadius: '3px',
-    color: '#1D4ED8',
-    fontSize: '10px',
-    fontWeight: 700,
-    padding: '1px 6px',
-    cursor: 'pointer',
-  },
-  photoHistoryScrollArea: {
-    maxHeight: '230px',
-    overflowY: 'auto',
-    overflowX: 'auto',
-    backgroundColor: '#FFFFFF',
-  },
-  photoHistoryLoading: {
-    padding: '12px',
-    textAlign: 'center',
-    fontSize: '11px',
-    color: '#64748B',
-    fontStyle: 'italic',
-  },
-  photoHistoryEmpty: {
-    padding: '12px',
-    textAlign: 'center',
-    fontSize: '11px',
-    color: '#94A3B8',
-    fontStyle: 'italic',
-  },
-  photoHistoryTable: {
-    width: '100%',
-    borderCollapse: 'collapse',
-    fontSize: '10.5px',
-    minWidth: '780px',
-  },
-  photoHistoryTh: {
-    backgroundColor: '#F8FAFC',
-    borderBottom: '1px solid #CBD5E1',
-    borderRight: '1px solid #E2E8F0',
-    padding: '3px 6px',
-    fontSize: '10px',
-    fontWeight: 700,
-    color: '#334155',
-    textAlign: 'left',
-    position: 'sticky',
-    top: 0,
-    zIndex: 2,
-  },
-  photoHistoryTr: {
-    borderBottom: '1px solid #E2E8F0',
-    backgroundColor: '#FFFFFF',
-  },
-  photoHistoryTd: {
-    padding: '3px 6px',
-    color: '#1E293B',
-    verticalAlign: 'top',
-    borderRight: '1px solid #F1F5F9',
-    fontSize: '10px',
-  },
-  photoHistoryTdBold: {
-    padding: '3px 6px',
-    fontWeight: 700,
-    color: '#0F172A',
-    verticalAlign: 'top',
-    borderRight: '1px solid #F1F5F9',
-    fontSize: '10px',
-  },
-  historyAlertBp: {
-    fontSize: '9px',
-    fontWeight: 700,
-    backgroundColor: '#FEE2E2',
-    color: '#B91C1C',
-    border: '1px solid #FECACA',
-    borderRadius: '3px',
-    padding: '0 4px',
-    whiteSpace: 'nowrap',
-  },
-  historyAlertSugar: {
-    fontSize: '9px',
-    fontWeight: 700,
-    backgroundColor: '#FFEDD5',
-    color: '#C2410C',
-    border: '1px solid #FED7AA',
-    borderRadius: '3px',
-    padding: '0 4px',
-    whiteSpace: 'nowrap',
-  },
-  historyAlertOther: {
-    fontSize: '9px',
-    fontWeight: 700,
-    backgroundColor: '#FEF3C7',
-    color: '#B45309',
-    border: '1px solid #FDE68A',
-    borderRadius: '3px',
-    padding: '0 4px',
-    whiteSpace: 'nowrap',
-  },
-  historyAlertLab: {
-    fontSize: '9px',
-    fontWeight: 700,
-    backgroundColor: '#E0F2FE',
-    color: '#0369A1',
-    border: '1px solid #BAE6FD',
-    borderRadius: '3px',
-    padding: '0 4px',
-    whiteSpace: 'nowrap',
-  },
-  historyActBtn: {
-    width: '20px',
-    height: '20px',
-    display: 'inline-flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    border: '1px solid #CBD5E1',
-    backgroundColor: '#FFFFFF',
-    borderRadius: '3px',
-    cursor: 'pointer',
-    padding: 0,
-  },
-  photoHistoryLinkBtn: {
-    background: 'none',
-    border: 'none',
-    color: '#2563EB',
-    fontSize: '10px',
-    fontWeight: 700,
-    cursor: 'pointer',
-    padding: 0,
-    textDecoration: 'underline',
-  },
-  photoDueLink: {
-    background: '#FEE2E2',
-    border: '1.5px solid #EF4444',
-    borderRadius: '5px',
-    color: '#B91C1C',
-    fontSize: '12px',
-    fontWeight: 900,
-    cursor: 'pointer',
-    padding: '2px 8px',
-    boxShadow: '0 1px 4px rgba(220, 38, 38, 0.2)',
-  },
-  photoPatientDropdown: {
-    position: 'absolute',
-    top: '100%',
-    left: 0,
-    right: 0,
-    minWidth: '100%',
-    backgroundColor: '#FFFFFF',
-    border: '1.5px solid #0D5C4E',
-    borderRadius: '10px',
-    boxShadow: '0 16px 36px -4px rgba(15, 23, 42, 0.22), 0 4px 12px -2px rgba(15, 23, 42, 0.08)',
-    maxHeight: '440px',
-    overflowY: 'auto',
-    zIndex: 1000,
-    marginTop: '4px',
-  },
-  newPatientNoResultsCard: {
-    padding: '12px 14px',
-    backgroundColor: '#F0FDF4',
-    border: '1.5px dashed #16A34A',
-    borderRadius: '8px',
-    cursor: 'pointer',
-    margin: '6px',
-    transition: 'all 0.15s ease',
-  },
-  newPatientPlusCircle: {
-    width: '34px',
-    height: '34px',
-    borderRadius: '50%',
-    backgroundColor: '#DCFCE7',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexShrink: 0,
-    border: '1px solid #86EFAC',
-  },
-  newPatientQuickActionBtn: {
-    fontSize: '11px',
-    fontWeight: 800,
-    color: '#FFFFFF',
-    backgroundColor: '#059669',
-    padding: '5px 10px',
-    borderRadius: '6px',
-    boxShadow: '0 1px 3px rgba(5, 150, 105, 0.3)',
-    flexShrink: 0,
-    whiteSpace: 'nowrap',
-  },
-  newPatientQuickHeader: {
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    padding: '8px 12px',
-    backgroundColor: '#F0FDF4',
-    borderBottom: '1.5px solid #BBF7D0',
-    cursor: 'pointer',
-    color: '#065F46',
-    fontSize: '12px',
-    fontWeight: 700,
-    transition: 'background-color 0.15s ease',
-  },
-  newPatientQuickHint: {
-    fontSize: '10px',
-    color: '#15803D',
-    backgroundColor: '#DCFCE7',
-    border: '1px solid #86EFAC',
-    padding: '2px 7px',
-    borderRadius: '4px',
-    fontWeight: 700,
-  },
-  enterKeyBadge: {
-    padding: '1px 5px',
-    backgroundColor: '#FFFFFF',
-    border: '1px solid #86EFAC',
-    borderRadius: '3px',
-    fontWeight: 700,
-    fontSize: '10px',
-    color: '#166534',
-  },
-  photoDropdownItem: {
-    padding: '9px 12px',
-    borderBottom: '1px solid #F1F5F9',
-    cursor: 'pointer',
-  },
-  dropdownCaseHistoryBox: {
-    marginTop: '6px',
-    padding: '7px 10px',
-    backgroundColor: '#F8FAFC',
-    borderRadius: '8px',
-    border: '1px solid #E2E8F0',
-  },
-  photoMiniBadge: {
-    fontSize: '10px',
-    fontWeight: 700,
-    fontFamily: 'monospace',
-    backgroundColor: '#EFF6FF',
-    color: '#1D4ED8',
-    border: '1px solid #BFDBFE',
-    padding: '1px 5px',
-    borderRadius: '4px',
-  },
-  photoHeadBadge: {
-    fontSize: '9px',
-    fontWeight: 800,
-    backgroundColor: '#DCFCE7',
-    color: '#15803D',
-    border: '1px solid #86EFAC',
-    padding: '1px 5px',
-    borderRadius: '4px',
-    letterSpacing: '0.4px',
-  },
-  photoInputAddRow: {
-    display: 'flex',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    gap: '4px',
-    rowGap: '4px',
-    width: '100%',
-    boxSizing: 'border-box',
-  },
-  photoAddBtnRed: {
-    height: '24px',
-    padding: '0 8px',
-    backgroundColor: '#DC2626',
-    color: '#FFFFFF',
-    border: 'none',
-    borderRadius: '3px',
-    fontSize: '11px',
-    fontWeight: 700,
-    cursor: 'pointer',
-    flexShrink: 0,
-  },
-  photoAddBtnGreen: {
-    height: '24px',
-    padding: '0 8px',
-    backgroundColor: '#059669',
-    color: '#FFFFFF',
-    border: 'none',
-    borderRadius: '3px',
-    fontSize: '11px',
-    fontWeight: 700,
-    cursor: 'pointer',
-    flexShrink: 0,
-  },
-  photoAddBtnPurple: {
-    height: '24px',
-    padding: '0 8px',
-    backgroundColor: '#7C3AED',
-    color: '#FFFFFF',
-    border: 'none',
-    borderRadius: '3px',
-    fontSize: '11px',
-    fontWeight: 700,
-    cursor: 'pointer',
-    flexShrink: 0,
-  },
-  photoAddBtnAmber: {
-    height: '24px',
-    padding: '0 8px',
-    backgroundColor: '#EA580C',
-    color: '#FFFFFF',
-    border: 'none',
-    borderRadius: '3px',
-    fontSize: '11px',
-    fontWeight: 700,
-    cursor: 'pointer',
-    flexShrink: 0,
-  },
-  photoAddBtnBlue: {
-    height: '24px',
-    padding: '0 10px',
-    backgroundColor: '#1E40AF',
-    color: '#FFFFFF',
-    border: 'none',
-    borderRadius: '3px',
-    fontSize: '13px',
-    fontWeight: 800,
-    cursor: 'pointer',
-    flexShrink: 0,
-  },
-  photoApplyBtnGreen: {
-    height: '24px',
-    padding: '0 10px',
-    backgroundColor: '#166534',
-    color: '#FFFFFF',
-    border: 'none',
-    borderRadius: '3px',
-    fontSize: '11px',
-    fontWeight: 700,
-    cursor: 'pointer',
-    flexShrink: 0,
-  },
-  photoLabEntryBtn: {
-    height: '24px',
-    padding: '0 8px',
-    display: 'flex',
-    alignItems: 'center',
-    gap: '3px',
-    backgroundColor: '#F3E8FF',
-    color: '#6B21A8',
-    border: '1px solid #D8B4FE',
-    borderRadius: '3px',
-    fontSize: '11px',
-    fontWeight: 700,
-    cursor: 'pointer',
-    flexShrink: 0,
-  },
-  photoPillsContainer: {
-    display: 'flex',
-    flexWrap: 'wrap',
-    gap: '4px',
-    minHeight: '20px',
-    alignItems: 'center',
-  },
-  photoPillRed: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: '5px',
-    backgroundColor: '#DC2626',
-    border: '1.5px solid #991B1B',
-    color: '#FFFFFF',
-    borderRadius: '5px',
-    padding: '3px 9px',
-    fontSize: '12px',
-    fontWeight: 900,
-    letterSpacing: '0.2px',
-    boxShadow: '0 2px 5px rgba(220, 38, 38, 0.28)',
-  },
-  photoPillGreen: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: '4px',
-    backgroundColor: '#D1FAE5',
-    border: '1px solid #6EE7B7',
-    color: '#065F46',
-    borderRadius: '3px',
-    padding: '1px 6px',
-    fontSize: '11px',
-    fontWeight: 700,
-    borderRadius: '4px',
-    padding: '2px 8px',
-    fontSize: '13.5px',
-    fontWeight: 800,
-  },
-  photoPillAmber: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: '4px',
-    backgroundColor: '#FFEDD5',
-    border: '1px solid #FDBA74',
-    color: '#9A3412',
-    borderRadius: '3px',
-    padding: '1px 6px',
-    fontSize: '11px',
-    fontWeight: 700,
-  },
-  photoPillCloseBtn: {
-    background: 'none',
-    border: 'none',
-    color: 'inherit',
-    padding: 0,
-    cursor: 'pointer',
-    display: 'flex',
-    alignItems: 'center',
-    opacity: 0.75,
-  },
-  photoNoItemsText: {
-    fontSize: '10px',
-    color: '#94A3B8',
-    fontStyle: 'italic',
-  },
-  photoTableWrap: {
-    border: '1px solid #CBD5E1',
-    borderRadius: '3px',
-    overflow: 'visible',
-  },
-  photoTableWrapFlex: {
-    border: '1px solid #CBD5E1',
-    borderRadius: '3px',
-    overflow: 'visible',
-    flex: 'none',
-    height: 'auto',
-    minHeight: 'auto',
-    display: 'flex',
-    flexDirection: 'column',
-    backgroundColor: '#FFFFFF',
-  },
-  photoTableEmptyTdFlex: {
-    padding: '14px 8px',
-    textAlign: 'center',
-    color: '#94A3B8',
-    fontSize: '11px',
-    fontStyle: 'italic',
-    verticalAlign: 'middle',
-    backgroundColor: '#FAFBFD',
-  },
-  photoCardClinicMed: {
-    flex: '1 0 auto',
-    height: 'auto',
-    minHeight: 0,
-    display: 'flex',
-    flexDirection: 'column',
-  },
-  photoCardPrescription: {
-    flex: '1 0 auto',
-    height: 'auto',
-    minHeight: 0,
-    display: 'flex',
-    flexDirection: 'column',
-  },
-  photoCardIpd: {
-    flex: '1 0 auto',
-    height: 'auto',
-    minHeight: 0,
-    display: 'flex',
-    flexDirection: 'column',
-  },
-  photoIpdPillsContainer: {
-    display: 'flex',
-    flexWrap: 'wrap',
-    gap: '4px',
-    minHeight: '38px',
-    alignItems: 'flex-start',
-    flex: 1,
-    overflowY: 'auto',
-    backgroundColor: '#FAFBFD',
-    border: '1px solid #E2E8F0',
-    borderRadius: '3px',
-    padding: '4px 6px',
-  },
-  photoTable: {
-    width: '100%',
-    borderCollapse: 'collapse',
-    fontSize: '11px',
-  },
-  photoTableThTr: {
-    backgroundColor: '#F8FAFC',
-    borderBottom: '1px solid #CBD5E1',
-  },
-  photoTh: {
-    padding: '3px 5px',
-    fontSize: '10px',
-    fontWeight: 700,
-    color: '#475569',
-    textAlign: 'left',
-  },
-  photoTableTr: {
-    borderBottom: '1px solid #F1F5F9',
-    backgroundColor: '#FFFFFF',
-  },
-  photoTd: {
-    padding: '2px 5px',
-    color: '#334155',
-    verticalAlign: 'middle',
-  },
-  photoTdBold: {
-    padding: '2px 5px',
-    fontWeight: 700,
-    color: '#0F172A',
-    verticalAlign: 'middle',
-  },
-  photoTableEmptyTd: {
-    padding: '6px 5px',
-    textAlign: 'center',
-    color: '#94A3B8',
-    fontStyle: 'italic',
-    fontSize: '10px',
-  },
-  photoRowDeleteBtn: {
-    background: 'none',
-    border: 'none',
-    cursor: 'pointer',
-    padding: '1px',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  photoDueDisplay: {
-    width: '100%',
-    height: '28px',
-    display: 'flex',
-    alignItems: 'center',
-    padding: '0 8px',
-    fontSize: '13px',
-    fontWeight: 900,
-    backgroundColor: '#FEE2E2',
-    border: '1.5px solid #EF4444',
-    borderRadius: '5px',
-    color: '#991B1B',
-    boxSizing: 'border-box',
-  },
-  photoBillingDueBar: {
-    display: 'flex',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    gap: '6px',
-    padding: '5px 8px',
-    backgroundColor: '#FEF2F2',
-    border: '1.5px dashed #EF4444',
-    borderRadius: '5px',
-    marginBottom: '4px',
-  },
-  photoBillingTagRed: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: '4px',
-    backgroundColor: '#DC2626',
-    border: '1.5px solid #991B1B',
-    color: '#FFFFFF',
-    borderRadius: '4px',
-    padding: '2px 8px',
-    fontSize: '11.5px',
-    fontWeight: 900,
-    cursor: 'pointer',
-  },
-  photoBillingTagAmber: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: '4px',
-    backgroundColor: '#FDE68A',
-    border: '1.5px solid #D97706',
-    color: '#78350F',
-    borderRadius: '4px',
-    padding: '2px 8px',
-    fontSize: '11.5px',
-    fontWeight: 900,
-    cursor: 'pointer',
-  },
-  photoBillingTagGreen: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: '3px',
-    backgroundColor: '#DCFCE7',
-    border: '1px solid #86EFAC',
-    color: '#15803D',
-    borderRadius: '3px',
-    padding: '1px 6px',
-    fontSize: '10px',
-    fontWeight: 700,
-  },
-  photoEditingBadge: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: '3px',
-    backgroundColor: '#FEF3C7',
-    border: '1px solid #FCD34D',
-    color: '#92400E',
-    borderRadius: '3px',
-    padding: '1px 6px',
-    fontSize: '10px',
-    fontWeight: 700,
-  },
-  photoCancelEditBtn: {
-    backgroundColor: '#FFFFFF',
-    border: '1px solid #FCD34D',
-    borderRadius: '3px',
-    color: '#92400E',
-    fontSize: '10px',
-    fontWeight: 700,
-    padding: '1px 6px',
-    cursor: 'pointer',
-  },
-  photoDietaryDropdown: {
-    position: 'absolute',
-    top: 'calc(100% + 2px)',
-    left: 0,
-    width: '320px',
-    backgroundColor: '#FFFFFF',
-    border: '1.5px solid #16A34A',
-    borderRadius: '4px',
-    boxShadow: '0 8px 20px rgba(0,0,0,0.18)',
-    maxHeight: '200px',
-    overflowY: 'auto',
-    zIndex: 999999,
-    padding: '3px 0',
-    listStyle: 'none',
-    margin: 0,
-  },
-  photoDietaryDropdownItem: {
-    padding: '5px 8px',
-    fontSize: '11px',
-    cursor: 'pointer',
-    borderBottom: '1px solid #F1F5F9',
-  },
-  photoDietaryChipsRow: {
-    display: 'flex',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    gap: '4px',
-    padding: '2px 0',
-  },
-  photoDietaryChipBtn: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: '3px',
-    border: '1px solid #86EFAC',
-    borderRadius: '3px',
-    padding: '1px 5px',
-    fontSize: '10px',
-    cursor: 'pointer',
-    transition: 'all 0.15s ease',
-  },
-  photoBottomActionsRow: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: '8px',
-    marginTop: '2px',
-  },
-  photoSaveActionBtn: {
-    flex: 1,
-    height: '32px',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: '6px',
-    backgroundColor: '#E0F2FE',
-    color: '#0369A1',
-    border: '1px solid #0284C7',
-    borderRadius: '4px',
-    fontSize: '12px',
-    fontWeight: 800,
-    cursor: 'pointer',
-    boxShadow: '0 1px 2px rgba(0,0,0,0.05)',
-  },
-  photoSavePrintActionBtn: {
-    flex: 1.4,
-    height: '32px',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: '6px',
-    backgroundColor: '#EDE9FE',
-    color: '#4338CA',
-    border: '1px solid #6366F1',
-    borderRadius: '4px',
-    fontSize: '12px',
-    fontWeight: 800,
-    cursor: 'pointer',
-    boxShadow: '0 1px 2px rgba(0,0,0,0.05)',
+      // Photo Layout Styles (High-contrast, spacious, bold clinical workspace)
+      photoLayoutMain: {
+        display: 'flex',
+      flexDirection: 'row',
+      alignItems: 'stretch',
+      width: '100%',
+      height: '100%',
+      flex: 1,
+      minHeight: 0,
+      gap: '8px',
+      padding: '5px 8px',
+      boxSizing: 'border-box',
+      overflow: 'hidden',
+      backgroundColor: '#E2E8F0',
+  },
+      photoLeftCol: {
+        flex: '1 1 50%',
+      width: '50%',
+      minWidth: 0,
+      height: '100%',
+      minHeight: 0,
+      display: 'flex',
+      flexDirection: 'column',
+      gap: '6px',
+      overflowY: 'auto',
+      overflowX: 'hidden',
+      paddingRight: '2px',
+      boxSizing: 'border-box',
+  },
+      photoRightCol: {
+        flex: '1 1 50%',
+      width: '50%',
+      minWidth: 0,
+      height: '100%',
+      minHeight: 0,
+      display: 'flex',
+      flexDirection: 'column',
+      gap: '6px',
+      overflowY: 'auto',
+      overflowX: 'hidden',
+      paddingRight: '2px',
+      boxSizing: 'border-box',
+  },
+      photoCard: {
+        backgroundColor: '#FFFFFF',
+      border: '1.5px solid #94A3B8',
+      borderRadius: '7px',
+      display: 'flex',
+      flexDirection: 'column',
+      overflow: 'visible',
+      position: 'relative',
+      boxShadow: '0 2px 6px rgba(15, 23, 42, 0.08)',
+  },
+      photoHeaderBlue: {
+        backgroundColor: '#BFDBFE',
+      borderBottom: '1.5px solid #60A5FA',
+      padding: '4px 10px',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      minHeight: '26px',
+      borderTopLeftRadius: '5px',
+      borderTopRightRadius: '5px',
+  },
+      photoHeaderRed: {
+        backgroundColor: '#FECACA',
+      borderBottom: '2px solid #EF4444',
+      padding: '4px 10px',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      minHeight: '26px',
+      borderTopLeftRadius: '5px',
+      borderTopRightRadius: '5px',
+  },
+      photoHeaderGreen: {
+        backgroundColor: '#A7F3D0',
+      borderBottom: '1.5px solid #34D399',
+      padding: '4px 10px',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      minHeight: '26px',
+      borderTopLeftRadius: '5px',
+      borderTopRightRadius: '5px',
+  },
+      photoHeaderPurple: {
+        backgroundColor: '#DDD6FE',
+      borderBottom: '1.5px solid #A78BFA',
+      padding: '4px 10px',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      minHeight: '26px',
+      borderTopLeftRadius: '5px',
+      borderTopRightRadius: '5px',
+  },
+      photoHeaderAmber: {
+        backgroundColor: '#FED7AA',
+      borderBottom: '1.5px solid #FB923C',
+      padding: '4px 10px',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      minHeight: '26px',
+      borderTopLeftRadius: '5px',
+      borderTopRightRadius: '5px',
+  },
+      photoHeaderTitle: {
+        fontSize: '12px',
+      fontWeight: 900,
+      color: '#0F172A',
+      letterSpacing: '0.4px',
+      textTransform: 'uppercase',
+  },
+      photoMiniActionBtn: {
+        display: 'inline-flex',
+      alignItems: 'center',
+      gap: '3px',
+      backgroundColor: '#FFFFFF',
+      border: '1px solid #93C5FD',
+      color: '#1D4ED8',
+      fontSize: '10px',
+      fontWeight: 600,
+      padding: '1px 6px',
+      borderRadius: '3px',
+      cursor: 'pointer',
+  },
+      photoCardBody: {
+        padding: '6px 8px',
+      display: 'flex',
+      flexDirection: 'column',
+      gap: '4px',
+      overflow: 'visible',
+  },
+      photoRow1Col: {
+        display: 'flex',
+      flexWrap: 'wrap',
+      width: '100%',
+      gap: '6px',
+  },
+      photoRow2Col: {
+        display: 'flex',
+      flexWrap: 'wrap',
+      width: '100%',
+      gap: '6px',
+  },
+      photoRow3Col: {
+        display: 'flex',
+      flexWrap: 'wrap',
+      width: '100%',
+      gap: '6px',
+  },
+      photoFieldGroup: {
+        display: 'flex',
+      flexDirection: 'column',
+      gap: '1px',
+      flex: '1 1 110px',
+      minWidth: '95px',
+      boxSizing: 'border-box',
+  },
+      photoLabel: {
+        fontSize: '11px',
+      fontWeight: 700,
+      color: '#0F172A',
+      whiteSpace: 'nowrap',
+      overflow: 'hidden',
+      textOverflow: 'ellipsis',
+  },
+      photoInput: {
+        width: '100%',
+      height: '30px',
+      padding: '2px 7px',
+      fontSize: '14px',
+      fontWeight: 700,
+      border: '1.5px solid #64748B',
+      borderRadius: '5px',
+      outline: 'none',
+      backgroundColor: '#FFFFFF',
+      color: '#0F172A',
+      boxSizing: 'border-box',
+      minWidth: 0,
+  },
+      photoSelect: {
+        width: '100%',
+      height: '30px',
+      padding: '1px 5px',
+      fontSize: '14px',
+      fontWeight: 700,
+      border: '1.5px solid #64748B',
+      borderRadius: '5px',
+      outline: 'none',
+      backgroundColor: '#FFFFFF',
+      color: '#0F172A',
+      boxSizing: 'border-box',
+      minWidth: 0,
+  },
+      photoHistoryContainer: {
+        backgroundColor: '#FFFFFF',
+      border: '1px solid #93C5FD',
+      borderRadius: '4px',
+      display: 'flex',
+      flexDirection: 'column',
+      overflow: 'hidden',
+      boxShadow: '0 2px 4px rgba(30, 64, 175, 0.08)',
+      marginTop: '2px',
+      marginBottom: '2px',
+  },
+      photoHistoryHeader: {
+        backgroundColor: '#EFF6FF',
+      borderBottom: '1px solid #BFDBFE',
+      padding: '4px 8px',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      minHeight: '26px',
+  },
+      photoHistoryTitle: {
+        fontSize: '11px',
+      fontWeight: 800,
+      color: '#1E40AF',
+      letterSpacing: '0.2px',
+  },
+      photoHistoryCloseBtn: {
+        background: 'none',
+      border: '1px solid #BFDBFE',
+      backgroundColor: '#FFFFFF',
+      borderRadius: '3px',
+      color: '#1D4ED8',
+      fontSize: '10px',
+      fontWeight: 700,
+      padding: '1px 6px',
+      cursor: 'pointer',
+  },
+      photoHistoryScrollArea: {
+        maxHeight: '230px',
+      overflowY: 'auto',
+      overflowX: 'auto',
+      backgroundColor: '#FFFFFF',
+  },
+      photoHistoryLoading: {
+        padding: '12px',
+      textAlign: 'center',
+      fontSize: '11px',
+      color: '#64748B',
+      fontStyle: 'italic',
+  },
+      photoHistoryEmpty: {
+        padding: '12px',
+      textAlign: 'center',
+      fontSize: '11px',
+      color: '#94A3B8',
+      fontStyle: 'italic',
+  },
+      photoHistoryTable: {
+        width: '100%',
+      borderCollapse: 'collapse',
+      fontSize: '10.5px',
+      minWidth: '780px',
+  },
+      photoHistoryTh: {
+        backgroundColor: '#F8FAFC',
+      borderBottom: '1px solid #CBD5E1',
+      borderRight: '1px solid #E2E8F0',
+      padding: '3px 6px',
+      fontSize: '10px',
+      fontWeight: 700,
+      color: '#334155',
+      textAlign: 'left',
+      position: 'sticky',
+      top: 0,
+      zIndex: 2,
+  },
+      photoHistoryTr: {
+        borderBottom: '1px solid #E2E8F0',
+      backgroundColor: '#FFFFFF',
+  },
+      photoHistoryTd: {
+        padding: '3px 6px',
+      color: '#1E293B',
+      verticalAlign: 'top',
+      borderRight: '1px solid #F1F5F9',
+      fontSize: '10px',
+  },
+      photoHistoryTdBold: {
+        padding: '3px 6px',
+      fontWeight: 700,
+      color: '#0F172A',
+      verticalAlign: 'top',
+      borderRight: '1px solid #F1F5F9',
+      fontSize: '10px',
+  },
+      historyAlertBp: {
+        fontSize: '9px',
+      fontWeight: 700,
+      backgroundColor: '#FEE2E2',
+      color: '#B91C1C',
+      border: '1px solid #FECACA',
+      borderRadius: '3px',
+      padding: '0 4px',
+      whiteSpace: 'nowrap',
+  },
+      historyAlertSugar: {
+        fontSize: '9px',
+      fontWeight: 700,
+      backgroundColor: '#FFEDD5',
+      color: '#C2410C',
+      border: '1px solid #FED7AA',
+      borderRadius: '3px',
+      padding: '0 4px',
+      whiteSpace: 'nowrap',
+  },
+      historyAlertOther: {
+        fontSize: '9px',
+      fontWeight: 700,
+      backgroundColor: '#FEF3C7',
+      color: '#B45309',
+      border: '1px solid #FDE68A',
+      borderRadius: '3px',
+      padding: '0 4px',
+      whiteSpace: 'nowrap',
+  },
+      historyAlertLab: {
+        fontSize: '9px',
+      fontWeight: 700,
+      backgroundColor: '#E0F2FE',
+      color: '#0369A1',
+      border: '1px solid #BAE6FD',
+      borderRadius: '3px',
+      padding: '0 4px',
+      whiteSpace: 'nowrap',
+  },
+      historyActBtn: {
+        width: '20px',
+      height: '20px',
+      display: 'inline-flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      border: '1px solid #CBD5E1',
+      backgroundColor: '#FFFFFF',
+      borderRadius: '3px',
+      cursor: 'pointer',
+      padding: 0,
+  },
+      photoHistoryLinkBtn: {
+        background: 'none',
+      border: 'none',
+      color: '#2563EB',
+      fontSize: '10px',
+      fontWeight: 700,
+      cursor: 'pointer',
+      padding: 0,
+      textDecoration: 'underline',
+  },
+      photoDueLink: {
+        background: '#FEE2E2',
+      border: '1.5px solid #EF4444',
+      borderRadius: '5px',
+      color: '#B91C1C',
+      fontSize: '12px',
+      fontWeight: 900,
+      cursor: 'pointer',
+      padding: '2px 8px',
+      boxShadow: '0 1px 4px rgba(220, 38, 38, 0.2)',
+  },
+      photoPatientDropdown: {
+        position: 'absolute',
+      top: '100%',
+      left: 0,
+      right: 0,
+      minWidth: '100%',
+      backgroundColor: '#FFFFFF',
+      border: '1.5px solid #0D5C4E',
+      borderRadius: '10px',
+      boxShadow: '0 16px 36px -4px rgba(15, 23, 42, 0.22), 0 4px 12px -2px rgba(15, 23, 42, 0.08)',
+      maxHeight: '440px',
+      overflowY: 'auto',
+      zIndex: 1000,
+      marginTop: '4px',
+  },
+      newPatientNoResultsCard: {
+        padding: '12px 14px',
+      backgroundColor: '#F0FDF4',
+      border: '1.5px dashed #16A34A',
+      borderRadius: '8px',
+      cursor: 'pointer',
+      margin: '6px',
+      transition: 'all 0.15s ease',
+  },
+      newPatientPlusCircle: {
+        width: '34px',
+      height: '34px',
+      borderRadius: '50%',
+      backgroundColor: '#DCFCE7',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      flexShrink: 0,
+      border: '1px solid #86EFAC',
+  },
+      newPatientQuickActionBtn: {
+        fontSize: '11px',
+      fontWeight: 800,
+      color: '#FFFFFF',
+      backgroundColor: '#059669',
+      padding: '5px 10px',
+      borderRadius: '6px',
+      boxShadow: '0 1px 3px rgba(5, 150, 105, 0.3)',
+      flexShrink: 0,
+      whiteSpace: 'nowrap',
+  },
+      newPatientQuickHeader: {
+        display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      padding: '8px 12px',
+      backgroundColor: '#F0FDF4',
+      borderBottom: '1.5px solid #BBF7D0',
+      cursor: 'pointer',
+      color: '#065F46',
+      fontSize: '12px',
+      fontWeight: 700,
+      transition: 'background-color 0.15s ease',
+  },
+      newPatientQuickHint: {
+        fontSize: '10px',
+      color: '#15803D',
+      backgroundColor: '#DCFCE7',
+      border: '1px solid #86EFAC',
+      padding: '2px 7px',
+      borderRadius: '4px',
+      fontWeight: 700,
+  },
+      enterKeyBadge: {
+        padding: '1px 5px',
+      backgroundColor: '#FFFFFF',
+      border: '1px solid #86EFAC',
+      borderRadius: '3px',
+      fontWeight: 700,
+      fontSize: '10px',
+      color: '#166534',
+  },
+      photoDropdownItem: {
+        padding: '9px 12px',
+      borderBottom: '1px solid #F1F5F9',
+      cursor: 'pointer',
+  },
+      dropdownCaseHistoryBox: {
+        marginTop: '6px',
+      padding: '7px 10px',
+      backgroundColor: '#F8FAFC',
+      borderRadius: '8px',
+      border: '1px solid #E2E8F0',
+  },
+      photoMiniBadge: {
+        fontSize: '10px',
+      fontWeight: 700,
+      fontFamily: 'monospace',
+      backgroundColor: '#EFF6FF',
+      color: '#1D4ED8',
+      border: '1px solid #BFDBFE',
+      padding: '1px 5px',
+      borderRadius: '4px',
+  },
+      photoHeadBadge: {
+        fontSize: '9px',
+      fontWeight: 800,
+      backgroundColor: '#DCFCE7',
+      color: '#15803D',
+      border: '1px solid #86EFAC',
+      padding: '1px 5px',
+      borderRadius: '4px',
+      letterSpacing: '0.4px',
+  },
+      photoInputAddRow: {
+        display: 'flex',
+      alignItems: 'center',
+      flexWrap: 'wrap',
+      gap: '4px',
+      rowGap: '4px',
+      width: '100%',
+      boxSizing: 'border-box',
+  },
+      photoAddBtnRed: {
+        height: '24px',
+      padding: '0 8px',
+      backgroundColor: '#DC2626',
+      color: '#FFFFFF',
+      border: 'none',
+      borderRadius: '3px',
+      fontSize: '11px',
+      fontWeight: 700,
+      cursor: 'pointer',
+      flexShrink: 0,
+  },
+      photoAddBtnGreen: {
+        height: '24px',
+      padding: '0 8px',
+      backgroundColor: '#059669',
+      color: '#FFFFFF',
+      border: 'none',
+      borderRadius: '3px',
+      fontSize: '11px',
+      fontWeight: 700,
+      cursor: 'pointer',
+      flexShrink: 0,
+  },
+      photoAddBtnPurple: {
+        height: '24px',
+      padding: '0 8px',
+      backgroundColor: '#7C3AED',
+      color: '#FFFFFF',
+      border: 'none',
+      borderRadius: '3px',
+      fontSize: '11px',
+      fontWeight: 700,
+      cursor: 'pointer',
+      flexShrink: 0,
+  },
+      photoAddBtnAmber: {
+        height: '24px',
+      padding: '0 8px',
+      backgroundColor: '#EA580C',
+      color: '#FFFFFF',
+      border: 'none',
+      borderRadius: '3px',
+      fontSize: '11px',
+      fontWeight: 700,
+      cursor: 'pointer',
+      flexShrink: 0,
+  },
+      photoAddBtnBlue: {
+        height: '24px',
+      padding: '0 10px',
+      backgroundColor: '#1E40AF',
+      color: '#FFFFFF',
+      border: 'none',
+      borderRadius: '3px',
+      fontSize: '13px',
+      fontWeight: 800,
+      cursor: 'pointer',
+      flexShrink: 0,
+  },
+      photoApplyBtnGreen: {
+        height: '24px',
+      padding: '0 10px',
+      backgroundColor: '#166534',
+      color: '#FFFFFF',
+      border: 'none',
+      borderRadius: '3px',
+      fontSize: '11px',
+      fontWeight: 700,
+      cursor: 'pointer',
+      flexShrink: 0,
+  },
+      photoLabEntryBtn: {
+        height: '24px',
+      padding: '0 8px',
+      display: 'flex',
+      alignItems: 'center',
+      gap: '3px',
+      backgroundColor: '#F3E8FF',
+      color: '#6B21A8',
+      border: '1px solid #D8B4FE',
+      borderRadius: '3px',
+      fontSize: '11px',
+      fontWeight: 700,
+      cursor: 'pointer',
+      flexShrink: 0,
+  },
+      photoPillsContainer: {
+        display: 'flex',
+      flexWrap: 'wrap',
+      gap: '4px',
+      minHeight: '20px',
+      alignItems: 'center',
+  },
+      photoPillRed: {
+        display: 'inline-flex',
+      alignItems: 'center',
+      gap: '5px',
+      backgroundColor: '#DC2626',
+      border: '1.5px solid #991B1B',
+      color: '#FFFFFF',
+      borderRadius: '5px',
+      padding: '3px 9px',
+      fontSize: '12px',
+      fontWeight: 900,
+      letterSpacing: '0.2px',
+      boxShadow: '0 2px 5px rgba(220, 38, 38, 0.28)',
+  },
+      photoPillGreen: {
+        display: 'inline-flex',
+      alignItems: 'center',
+      gap: '4px',
+      backgroundColor: '#D1FAE5',
+      border: '1px solid #6EE7B7',
+      color: '#065F46',
+      borderRadius: '3px',
+      padding: '1px 6px',
+      fontSize: '11px',
+      fontWeight: 700,
+      borderRadius: '4px',
+      padding: '2px 8px',
+      fontSize: '13.5px',
+      fontWeight: 800,
+  },
+      photoPillAmber: {
+        display: 'inline-flex',
+      alignItems: 'center',
+      gap: '4px',
+      backgroundColor: '#FFEDD5',
+      border: '1px solid #FDBA74',
+      color: '#9A3412',
+      borderRadius: '3px',
+      padding: '1px 6px',
+      fontSize: '11px',
+      fontWeight: 700,
+  },
+      photoPillCloseBtn: {
+        background: 'none',
+      border: 'none',
+      color: 'inherit',
+      padding: 0,
+      cursor: 'pointer',
+      display: 'flex',
+      alignItems: 'center',
+      opacity: 0.75,
+  },
+      photoNoItemsText: {
+        fontSize: '10px',
+      color: '#94A3B8',
+      fontStyle: 'italic',
+  },
+      photoTableWrap: {
+        border: '1px solid #CBD5E1',
+      borderRadius: '3px',
+      overflow: 'visible',
+  },
+      photoTableWrapFlex: {
+        border: '1px solid #CBD5E1',
+      borderRadius: '3px',
+      overflow: 'visible',
+      flex: 'none',
+      height: 'auto',
+      minHeight: 'auto',
+      display: 'flex',
+      flexDirection: 'column',
+      backgroundColor: '#FFFFFF',
+  },
+      photoTableEmptyTdFlex: {
+        padding: '14px 8px',
+      textAlign: 'center',
+      color: '#94A3B8',
+      fontSize: '11px',
+      fontStyle: 'italic',
+      verticalAlign: 'middle',
+      backgroundColor: '#FAFBFD',
+  },
+      photoCardClinicMed: {
+        flex: '1 0 auto',
+      height: 'auto',
+      minHeight: 0,
+      display: 'flex',
+      flexDirection: 'column',
+  },
+      photoCardPrescription: {
+        flex: '1 0 auto',
+      height: 'auto',
+      minHeight: 0,
+      display: 'flex',
+      flexDirection: 'column',
+  },
+      photoCardIpd: {
+        flex: '1 0 auto',
+      height: 'auto',
+      minHeight: 0,
+      display: 'flex',
+      flexDirection: 'column',
+  },
+      photoIpdPillsContainer: {
+        display: 'flex',
+      flexWrap: 'wrap',
+      gap: '4px',
+      minHeight: '38px',
+      alignItems: 'flex-start',
+      flex: 1,
+      overflowY: 'auto',
+      backgroundColor: '#FAFBFD',
+      border: '1px solid #E2E8F0',
+      borderRadius: '3px',
+      padding: '4px 6px',
+  },
+      photoTable: {
+        width: '100%',
+      borderCollapse: 'collapse',
+      fontSize: '11px',
+  },
+      photoTableThTr: {
+        backgroundColor: '#F8FAFC',
+      borderBottom: '1px solid #CBD5E1',
+  },
+      photoTh: {
+        padding: '3px 5px',
+      fontSize: '10px',
+      fontWeight: 700,
+      color: '#475569',
+      textAlign: 'left',
+  },
+      photoTableTr: {
+        borderBottom: '1px solid #F1F5F9',
+      backgroundColor: '#FFFFFF',
+  },
+      photoTd: {
+        padding: '2px 5px',
+      color: '#334155',
+      verticalAlign: 'middle',
+  },
+      photoTdBold: {
+        padding: '2px 5px',
+      fontWeight: 700,
+      color: '#0F172A',
+      verticalAlign: 'middle',
+  },
+      photoTableEmptyTd: {
+        padding: '6px 5px',
+      textAlign: 'center',
+      color: '#94A3B8',
+      fontStyle: 'italic',
+      fontSize: '10px',
+  },
+      photoRowDeleteBtn: {
+        background: 'none',
+      border: 'none',
+      cursor: 'pointer',
+      padding: '1px',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+  },
+      photoDueDisplay: {
+        width: '100%',
+      height: '28px',
+      display: 'flex',
+      alignItems: 'center',
+      padding: '0 8px',
+      fontSize: '13px',
+      fontWeight: 900,
+      backgroundColor: '#FEE2E2',
+      border: '1.5px solid #EF4444',
+      borderRadius: '5px',
+      color: '#991B1B',
+      boxSizing: 'border-box',
+  },
+      photoBillingDueBar: {
+        display: 'flex',
+      alignItems: 'center',
+      flexWrap: 'wrap',
+      gap: '6px',
+      padding: '5px 8px',
+      backgroundColor: '#FEF2F2',
+      border: '1.5px dashed #EF4444',
+      borderRadius: '5px',
+      marginBottom: '4px',
+  },
+      photoBillingTagRed: {
+        display: 'inline-flex',
+      alignItems: 'center',
+      gap: '4px',
+      backgroundColor: '#DC2626',
+      border: '1.5px solid #991B1B',
+      color: '#FFFFFF',
+      borderRadius: '4px',
+      padding: '2px 8px',
+      fontSize: '11.5px',
+      fontWeight: 900,
+      cursor: 'pointer',
+  },
+      photoBillingTagAmber: {
+        display: 'inline-flex',
+      alignItems: 'center',
+      gap: '4px',
+      backgroundColor: '#FDE68A',
+      border: '1.5px solid #D97706',
+      color: '#78350F',
+      borderRadius: '4px',
+      padding: '2px 8px',
+      fontSize: '11.5px',
+      fontWeight: 900,
+      cursor: 'pointer',
+  },
+      photoBillingTagGreen: {
+        display: 'inline-flex',
+      alignItems: 'center',
+      gap: '3px',
+      backgroundColor: '#DCFCE7',
+      border: '1px solid #86EFAC',
+      color: '#15803D',
+      borderRadius: '3px',
+      padding: '1px 6px',
+      fontSize: '10px',
+      fontWeight: 700,
+  },
+      photoEditingBadge: {
+        display: 'inline-flex',
+      alignItems: 'center',
+      gap: '3px',
+      backgroundColor: '#FEF3C7',
+      border: '1px solid #FCD34D',
+      color: '#92400E',
+      borderRadius: '3px',
+      padding: '1px 6px',
+      fontSize: '10px',
+      fontWeight: 700,
+  },
+      photoCancelEditBtn: {
+        backgroundColor: '#FFFFFF',
+      border: '1px solid #FCD34D',
+      borderRadius: '3px',
+      color: '#92400E',
+      fontSize: '10px',
+      fontWeight: 700,
+      padding: '1px 6px',
+      cursor: 'pointer',
+  },
+      photoDietaryDropdown: {
+        position: 'absolute',
+      top: 'calc(100% + 2px)',
+      left: 0,
+      width: '320px',
+      backgroundColor: '#FFFFFF',
+      border: '1.5px solid #16A34A',
+      borderRadius: '4px',
+      boxShadow: '0 8px 20px rgba(0,0,0,0.18)',
+      maxHeight: '200px',
+      overflowY: 'auto',
+      zIndex: 999999,
+      padding: '3px 0',
+      listStyle: 'none',
+      margin: 0,
+  },
+      photoDietaryDropdownItem: {
+        padding: '5px 8px',
+      fontSize: '11px',
+      cursor: 'pointer',
+      borderBottom: '1px solid #F1F5F9',
+  },
+      photoDietaryChipsRow: {
+        display: 'flex',
+      alignItems: 'center',
+      flexWrap: 'wrap',
+      gap: '4px',
+      padding: '2px 0',
+  },
+      photoDietaryChipBtn: {
+        display: 'inline-flex',
+      alignItems: 'center',
+      gap: '3px',
+      border: '1px solid #86EFAC',
+      borderRadius: '3px',
+      padding: '1px 5px',
+      fontSize: '10px',
+      cursor: 'pointer',
+      transition: 'all 0.15s ease',
+  },
+      photoBottomActionsRow: {
+        display: 'flex',
+      alignItems: 'center',
+      gap: '8px',
+      marginTop: '2px',
+  },
+      photoSaveActionBtn: {
+        flex: 1,
+      height: '32px',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: '6px',
+      backgroundColor: '#E0F2FE',
+      color: '#0369A1',
+      border: '1px solid #0284C7',
+      borderRadius: '4px',
+      fontSize: '12px',
+      fontWeight: 800,
+      cursor: 'pointer',
+      boxShadow: '0 1px 2px rgba(0,0,0,0.05)',
+  },
+      photoSavePrintActionBtn: {
+        flex: 1.4,
+      height: '32px',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: '6px',
+      backgroundColor: '#EDE9FE',
+      color: '#4338CA',
+      border: '1px solid #6366F1',
+      borderRadius: '4px',
+      fontSize: '12px',
+      fontWeight: 800,
+      cursor: 'pointer',
+      boxShadow: '0 1px 2px rgba(0,0,0,0.05)',
   },
 
-  toast: {
-    position: 'fixed',
-    top: '14px',
-    right: '16px',
-    color: '#FFF',
-    padding: '8px 14px',
-    borderRadius: '6px',
-    boxShadow: 'var(--shadow-md)',
-    display: 'flex',
-    alignItems: 'center',
-    gap: '8px',
-    zIndex: 9999,
-    fontSize: '12px',
-    fontWeight: 600,
+      toast: {
+        position: 'fixed',
+      top: '14px',
+      right: '16px',
+      color: '#FFF',
+      padding: '8px 14px',
+      borderRadius: '6px',
+      boxShadow: 'var(--shadow-md)',
+      display: 'flex',
+      alignItems: 'center',
+      gap: '8px',
+      zIndex: 9999,
+      fontSize: '12px',
+      fontWeight: 600,
   },
 
-  // Top Control Row
-  topControlRow: {
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: '10px',
-    width: '100%',
+      // Top Control Row
+      topControlRow: {
+        display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: '10px',
+      width: '100%',
   },
-  searchSection: {
-    position: 'relative',
-    flex: 1,
+      searchSection: {
+        position: 'relative',
+      flex: 1,
   },
-  searchInputWrapper: {
-    position: 'relative',
-    display: 'flex',
-    alignItems: 'center',
-    width: '100%',
+      searchInputWrapper: {
+        position: 'relative',
+      display: 'flex',
+      alignItems: 'center',
+      width: '100%',
   },
-  searchIcon: {
-    position: 'absolute',
-    left: '10px',
-    pointerEvents: 'none',
+      searchIcon: {
+        position: 'absolute',
+      left: '10px',
+      pointerEvents: 'none',
   },
-  searchInput: {
-    width: '100%',
-    height: '30px',
-    backgroundColor: '#FFFFFF',
-    border: '1px solid var(--border)',
-    borderRadius: '6px',
-    padding: '0 30px 0 32px',
-    fontSize: '12px',
-    color: 'var(--text)',
-    boxShadow: 'var(--shadow-sm)',
+      searchInput: {
+        width: '100%',
+      height: '30px',
+      backgroundColor: '#FFFFFF',
+      border: '1px solid var(--border)',
+      borderRadius: '6px',
+      padding: '0 30px 0 32px',
+      fontSize: '12px',
+      color: 'var(--text)',
+      boxShadow: 'var(--shadow-sm)',
   },
-  clearSearchBtn: {
-    position: 'absolute',
-    right: '8px',
-    background: 'none',
-    border: 'none',
-    cursor: 'pointer',
-    padding: '2px',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
+      clearSearchBtn: {
+        position: 'absolute',
+      right: '8px',
+      background: 'none',
+      border: 'none',
+      cursor: 'pointer',
+      padding: '2px',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
   },
-  viewModeButtonGroup: {
-    display: 'flex',
-    gap: '4px',
-    alignItems: 'center',
+      viewModeButtonGroup: {
+        display: 'flex',
+      gap: '4px',
+      alignItems: 'center',
   },
-  viewModeBtn: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: '4px',
-    height: '30px',
-    padding: '0 8px',
-    borderRadius: '6px',
-    border: '1px solid var(--border)',
-    fontSize: '11px',
-    fontWeight: 600,
-    cursor: 'pointer',
-  },
-
-  // Dropdown Menu
-  dropdownMenu: {
-    position: 'absolute',
-    top: '34px',
-    left: 0,
-    right: 0,
-    backgroundColor: '#FFFFFF',
-    border: '1px solid var(--border)',
-    borderRadius: '6px',
-    boxShadow: 'var(--shadow-lg)',
-    maxHeight: '260px',
-    overflowY: 'auto',
-    zIndex: 200,
-  },
-  dropdownHeader: {
-    padding: '5px 10px',
-    fontSize: '10px',
-    fontWeight: 700,
-    textTransform: 'uppercase',
-    color: 'var(--text-muted)',
-    backgroundColor: 'var(--surface-alt)',
-    borderBottom: '1px solid var(--border)',
-  },
-  dropdownItem: {
-    padding: '7px 10px',
-    display: 'flex',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    borderBottom: '1px solid var(--border)',
-    cursor: 'pointer',
-  },
-  dropdownItemLeft: {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '2px',
-  },
-  dropdownItemNameRow: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: '6px',
-  },
-  dropdownItemName: {
-    fontSize: '12px',
-    fontWeight: 700,
-    color: 'var(--text)',
-  },
-  dropdownItemBadge: {
-    fontSize: '10px',
-    fontWeight: 600,
-    backgroundColor: 'var(--surface-alt)',
-    color: 'var(--primary)',
-    padding: '1px 5px',
-    borderRadius: '3px',
-  },
-  headTag: {
-    fontSize: '9px',
-    fontWeight: 800,
-    backgroundColor: 'var(--primary-soft)',
-    color: 'var(--primary-dark)',
-    padding: '1px 4px',
-    borderRadius: '2px',
-  },
-  dropdownItemSub: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: '4px',
-    fontSize: '10px',
-    color: 'var(--text-muted)',
-  },
-  dropdownItemRight: {
-    display: 'flex',
-    alignItems: 'center',
-  },
-  dueBadgeDropdown: {
-    fontSize: '10px',
-    fontWeight: 700,
-    backgroundColor: 'var(--danger-soft)',
-    color: 'var(--danger)',
-    padding: '2px 6px',
-    borderRadius: '10px',
-  },
-  clearBadgeDropdown: {
-    fontSize: '10px',
-    fontWeight: 600,
-    backgroundColor: 'var(--primary-soft)',
-    color: 'var(--primary)',
-    padding: '2px 6px',
-    borderRadius: '10px',
+      viewModeBtn: {
+        display: 'inline-flex',
+      alignItems: 'center',
+      gap: '4px',
+      height: '30px',
+      padding: '0 8px',
+      borderRadius: '6px',
+      border: '1px solid var(--border)',
+      fontSize: '11px',
+      fontWeight: 600,
+      cursor: 'pointer',
   },
 
-  // Ultra-Compact Patient Info Banner
-  patientBannerCard: {
-    backgroundColor: '#FFFFFF',
-    border: '1px solid var(--border)',
-    borderLeft: '4px solid var(--primary)',
-    borderRadius: '6px',
-    padding: '7px 12px',
-    boxShadow: 'var(--shadow-sm)',
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '4px',
+      // Dropdown Menu
+      dropdownMenu: {
+        position: 'absolute',
+      top: '34px',
+      left: 0,
+      right: 0,
+      backgroundColor: '#FFFFFF',
+      border: '1px solid var(--border)',
+      borderRadius: '6px',
+      boxShadow: 'var(--shadow-lg)',
+      maxHeight: '260px',
+      overflowY: 'auto',
+      zIndex: 200,
   },
-  bannerTopRow: {
-    display: 'flex',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    gap: '8px',
+      dropdownHeader: {
+        padding: '5px 10px',
+      fontSize: '10px',
+      fontWeight: 700,
+      textTransform: 'uppercase',
+      color: 'var(--text-muted)',
+      backgroundColor: 'var(--surface-alt)',
+      borderBottom: '1px solid var(--border)',
   },
-  bannerNameCol: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: '8px',
-    flexWrap: 'wrap',
+      dropdownItem: {
+        padding: '7px 10px',
+      display: 'flex',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      borderBottom: '1px solid var(--border)',
+      cursor: 'pointer',
   },
-  patientNameHeading: {
-    fontSize: '15px',
-    fontWeight: 800,
-    color: 'var(--text)',
-    textTransform: 'uppercase',
-    margin: 0,
+      dropdownItemLeft: {
+        display: 'flex',
+      flexDirection: 'column',
+      gap: '2px',
   },
-  patientIdBadgeDisplay: {
-    backgroundColor: 'var(--surface-alt)',
-    border: '1px solid var(--border)',
-    color: 'var(--primary-dark)',
-    fontSize: '11px',
-    fontWeight: 800,
-    letterSpacing: '0.4px',
-    padding: '2px 8px',
-    borderRadius: '4px',
+      dropdownItemNameRow: {
+        display: 'flex',
+      alignItems: 'center',
+      gap: '6px',
   },
-  totalDuePillBtn: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: '5px',
-    color: '#FFFFFF',
-    fontSize: '10.5px',
-    fontWeight: 700,
-    padding: '2px 8px',
-    borderRadius: '12px',
-    border: 'none',
-    cursor: 'pointer',
-    boxShadow: '0 1px 3px rgba(0,0,0,0.15)',
-    transition: 'all 0.15s ease',
+      dropdownItemName: {
+        fontSize: '12px',
+      fontWeight: 700,
+      color: 'var(--text)',
   },
-  bannerActionsCol: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: '6px',
+      dropdownItemBadge: {
+        fontSize: '10px',
+      fontWeight: 600,
+      backgroundColor: 'var(--surface-alt)',
+      color: 'var(--primary)',
+      padding: '1px 5px',
+      borderRadius: '3px',
   },
-  deletePatientBtn: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: '4px',
-    backgroundColor: 'var(--danger-soft)',
-    border: '1px solid #EBC6C3',
-    color: 'var(--danger)',
-    fontSize: '11px',
-    fontWeight: 600,
-    padding: '4px 8px',
-    borderRadius: '5px',
-    cursor: 'pointer',
+      headTag: {
+        fontSize: '9px',
+      fontWeight: 800,
+      backgroundColor: 'var(--primary-soft)',
+      color: 'var(--primary-dark)',
+      padding: '1px 4px',
+      borderRadius: '2px',
   },
-  editPatientBtn: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: '4px',
-    backgroundColor: 'var(--primary-soft)',
-    border: '1px solid #B8DFD5',
-    color: 'var(--primary)',
-    fontSize: '11px',
-    fontWeight: 600,
-    padding: '4px 8px',
-    borderRadius: '5px',
-    cursor: 'pointer',
+      dropdownItemSub: {
+        display: 'flex',
+      alignItems: 'center',
+      gap: '4px',
+      fontSize: '10px',
+      color: 'var(--text-muted)',
   },
-  bannerBottomRow: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: '6px',
-    fontSize: '11px',
-    color: 'var(--text-muted)',
-    flexWrap: 'wrap',
+      dropdownItemRight: {
+        display: 'flex',
+      alignItems: 'center',
   },
-  bannerFamilyText: {
-    color: 'var(--text)',
+      dueBadgeDropdown: {
+        fontSize: '10px',
+      fontWeight: 700,
+      backgroundColor: 'var(--danger-soft)',
+      color: 'var(--danger)',
+      padding: '2px 6px',
+      borderRadius: '10px',
   },
-  famDuePillBtn: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: '4px',
-    fontSize: '10px',
-    fontWeight: 700,
-    padding: '1px 7px',
-    borderRadius: '12px',
-    border: '1px solid',
-    cursor: 'pointer',
-    transition: 'all 0.15s ease',
-  },
-  dotSeparator: {
-    color: 'var(--border)',
-    fontWeight: 700,
-  },
-  subDetailText: {
-    color: 'var(--text-muted)',
-    fontWeight: 500,
-  },
-  allergiesPill: {
-    backgroundColor: '#FFF4E5',
-    color: '#B26200',
-    fontSize: '10px',
-    fontWeight: 600,
-    padding: '1px 6px',
-    borderRadius: '3px',
+      clearBadgeDropdown: {
+        fontSize: '10px',
+      fontWeight: 600,
+      backgroundColor: 'var(--primary-soft)',
+      color: 'var(--primary)',
+      padding: '2px 6px',
+      borderRadius: '10px',
   },
 
-  searchAnotherPatientBtn: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: '4px',
-    backgroundColor: 'var(--surface-alt)',
-    border: '1px solid var(--border)',
-    color: 'var(--primary)',
-    fontSize: '11px',
-    fontWeight: 700,
-    padding: '4px 8px',
-    borderRadius: '5px',
-    cursor: 'pointer',
-    transition: 'all 0.15s ease',
+      // Ultra-Compact Patient Info Banner
+      patientBannerCard: {
+        backgroundColor: '#FFFFFF',
+      border: '1px solid var(--border)',
+      borderLeft: '4px solid var(--primary)',
+      borderRadius: '6px',
+      padding: '7px 12px',
+      boxShadow: 'var(--shadow-sm)',
+      display: 'flex',
+      flexDirection: 'column',
+      gap: '4px',
+  },
+      bannerTopRow: {
+        display: 'flex',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      flexWrap: 'wrap',
+      gap: '8px',
+  },
+      bannerNameCol: {
+        display: 'flex',
+      alignItems: 'center',
+      gap: '8px',
+      flexWrap: 'wrap',
+  },
+      patientNameHeading: {
+        fontSize: '15px',
+      fontWeight: 800,
+      color: 'var(--text)',
+      textTransform: 'uppercase',
+      margin: 0,
+  },
+      patientIdBadgeDisplay: {
+        backgroundColor: 'var(--surface-alt)',
+      border: '1px solid var(--border)',
+      color: 'var(--primary-dark)',
+      fontSize: '11px',
+      fontWeight: 800,
+      letterSpacing: '0.4px',
+      padding: '2px 8px',
+      borderRadius: '4px',
+  },
+      totalDuePillBtn: {
+        display: 'inline-flex',
+      alignItems: 'center',
+      gap: '5px',
+      color: '#FFFFFF',
+      fontSize: '10.5px',
+      fontWeight: 700,
+      padding: '2px 8px',
+      borderRadius: '12px',
+      border: 'none',
+      cursor: 'pointer',
+      boxShadow: '0 1px 3px rgba(0,0,0,0.15)',
+      transition: 'all 0.15s ease',
+  },
+      bannerActionsCol: {
+        display: 'flex',
+      alignItems: 'center',
+      gap: '6px',
+  },
+      deletePatientBtn: {
+        display: 'inline-flex',
+      alignItems: 'center',
+      gap: '4px',
+      backgroundColor: 'var(--danger-soft)',
+      border: '1px solid #EBC6C3',
+      color: 'var(--danger)',
+      fontSize: '11px',
+      fontWeight: 600,
+      padding: '4px 8px',
+      borderRadius: '5px',
+      cursor: 'pointer',
+  },
+      editPatientBtn: {
+        display: 'inline-flex',
+      alignItems: 'center',
+      gap: '4px',
+      backgroundColor: 'var(--primary-soft)',
+      border: '1px solid #B8DFD5',
+      color: 'var(--primary)',
+      fontSize: '11px',
+      fontWeight: 600,
+      padding: '4px 8px',
+      borderRadius: '5px',
+      cursor: 'pointer',
+  },
+      bannerBottomRow: {
+        display: 'flex',
+      alignItems: 'center',
+      gap: '6px',
+      fontSize: '11px',
+      color: 'var(--text-muted)',
+      flexWrap: 'wrap',
+  },
+      bannerFamilyText: {
+        color: 'var(--text)',
+  },
+      famDuePillBtn: {
+        display: 'inline-flex',
+      alignItems: 'center',
+      gap: '4px',
+      fontSize: '10px',
+      fontWeight: 700,
+      padding: '1px 7px',
+      borderRadius: '12px',
+      border: '1px solid',
+      cursor: 'pointer',
+      transition: 'all 0.15s ease',
+  },
+      dotSeparator: {
+        color: 'var(--border)',
+      fontWeight: 700,
+  },
+      subDetailText: {
+        color: 'var(--text-muted)',
+      fontWeight: 500,
+  },
+      allergiesPill: {
+        backgroundColor: '#FFF4E5',
+      color: '#B26200',
+      fontSize: '10px',
+      fontWeight: 600,
+      padding: '1px 6px',
+      borderRadius: '3px',
   },
 
-  searchLandingHero: {
-    backgroundColor: '#FFFFFF',
-    border: '1px solid var(--border)',
-    borderRadius: '10px',
-    padding: '24px 20px',
-    display: 'flex',
-    flexDirection: 'column',
-    alignItems: 'center',
-    justifyContent: 'flex-start',
-    gap: '10px',
-    textAlign: 'center',
-    boxShadow: 'var(--shadow-sm)',
-    flex: 1,
-    overflowY: 'auto',
-  },
-  searchLandingIconCircle: {
-    width: '58px',
-    height: '58px',
-    borderRadius: '50%',
-    backgroundColor: 'var(--primary-soft)',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: '2px',
-  },
-  searchLandingTitle: {
-    fontSize: '17px',
-    fontWeight: 800,
-    color: 'var(--text)',
-    letterSpacing: '-0.02em',
-    margin: 0,
-  },
-  searchLandingSubtitle: {
-    fontSize: '12.5px',
-    color: 'var(--text-muted)',
-    maxWidth: '520px',
-    margin: 0,
-    lineHeight: 1.4,
-  },
-  quickSearchHintBox: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: '10px',
-    backgroundColor: 'var(--surface-alt)',
-    border: '1.5px dashed var(--primary)',
-    borderRadius: '8px',
-    padding: '9px 16px',
-    cursor: 'pointer',
-    marginTop: '4px',
-    maxWidth: '560px',
-    width: '100%',
-    transition: 'all 0.15s ease',
-  },
-  quickSearchHintText: {
-    fontSize: '12px',
-    color: 'var(--primary-dark)',
-    fontWeight: 600,
-    flex: 1,
-    textAlign: 'left',
-  },
-  searchKeyPill: {
-    fontSize: '10.5px',
-    fontWeight: 700,
-    backgroundColor: 'var(--primary)',
-    color: '#FFFFFF',
-    padding: '2px 8px',
-    borderRadius: '4px',
-    letterSpacing: '0.4px',
-  },
-  recentPatientsSection: {
-    width: '100%',
-    maxWidth: '820px',
-    marginTop: '12px',
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '8px',
-  },
-  recentSectionHeader: {
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    padding: '0 2px',
-    flexWrap: 'wrap',
-    gap: '4px',
-  },
-  recentSectionTitle: {
-    fontSize: '11.5px',
-    fontWeight: 700,
-    textTransform: 'uppercase',
-    letterSpacing: '0.5px',
-    color: 'var(--text)',
-  },
-  recentCountBadge: {
-    fontSize: '10px',
-    fontWeight: 700,
-    color: 'var(--primary)',
-    backgroundColor: 'var(--primary-soft)',
-    padding: '2px 7px',
-    borderRadius: '10px',
-    border: '1px solid rgba(20, 107, 92, 0.2)',
-  },
-  searchedPill: {
-    fontSize: '9px',
-    fontWeight: 700,
-    color: '#059669',
-    backgroundColor: '#ECFDF5',
-    padding: '1px 5px',
-    borderRadius: '4px',
-    border: '1px solid #A7F3D0',
-    flexShrink: 0,
-    textTransform: 'uppercase',
-    letterSpacing: '0.3px',
-  },
-  recentSectionSub: {
-    fontSize: '11px',
-    color: 'var(--text-muted)',
-  },
-  recentPatientsGrid: {
-    display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))',
-    gap: '8px',
-  },
-  recentPatientCard: {
-    backgroundColor: '#FFFFFF',
-    border: '1px solid var(--border)',
-    borderRadius: '7px',
-    padding: '9px 12px',
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '5px',
-    cursor: 'pointer',
-    textAlign: 'left',
-    transition: 'all 0.15s ease',
-    boxShadow: '0 1px 3px rgba(0,0,0,0.03)',
-  },
-  recentPatientCardTop: {
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  recentPatientName: {
-    fontSize: '12.5px',
-    fontWeight: 700,
-    color: 'var(--text)',
-  },
-  recentPatientPid: {
-    fontSize: '10px',
-    fontWeight: 700,
-    backgroundColor: 'var(--surface-alt)',
-    padding: '1px 5px',
-    borderRadius: '4px',
-    color: 'var(--primary)',
-  },
-  recentPatientCardMeta: {
-    fontSize: '11px',
-    color: 'var(--text-muted)',
-    display: 'flex',
-    alignItems: 'center',
-    gap: '4px',
-  },
-  recentPatientStartBtn: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: '4px',
-    fontSize: '10.5px',
-    fontWeight: 700,
-    color: 'var(--primary)',
-    marginTop: '2px',
-  },
-  newPatientRegisterFooter: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: '10px',
-    marginTop: '12px',
-    flexWrap: 'wrap',
-    justifyContent: 'center',
-  },
-  newPatientPromptText: {
-    fontSize: '11.5px',
-    color: 'var(--text-muted)',
-  },
-  registerNewMemberHeroBtn: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: '6px',
-    backgroundColor: 'var(--primary)',
-    color: '#FFFFFF',
-    padding: '5px 12px',
-    borderRadius: '6px',
-    fontSize: '11.5px',
-    fontWeight: 700,
-    cursor: 'pointer',
-    border: 'none',
-    boxShadow: '0 2px 6px rgba(20, 107, 92, 0.25)',
-  },
-  registerNewMemberBtn: {
-    backgroundColor: 'var(--primary)',
-    color: '#FFFFFF',
-    padding: '5px 12px',
-    borderRadius: '6px',
-    fontSize: '12px',
-    fontWeight: 600,
-    border: 'none',
-    cursor: 'pointer',
+      searchAnotherPatientBtn: {
+        display: 'inline-flex',
+      alignItems: 'center',
+      gap: '4px',
+      backgroundColor: 'var(--surface-alt)',
+      border: '1px solid var(--border)',
+      color: 'var(--primary)',
+      fontSize: '11px',
+      fontWeight: 700,
+      padding: '4px 8px',
+      borderRadius: '5px',
+      cursor: 'pointer',
+      transition: 'all 0.15s ease',
   },
 
-  // Visit Layout Wrapper
-  visitLayoutWrapper: {
-    display: 'flex',
-    width: '100%',
-    height: '100%',
-    flex: 1,
-    minHeight: 0,
-    gap: '6px',
-    alignItems: 'stretch',
-    overflow: 'hidden',
+      searchLandingHero: {
+        backgroundColor: '#FFFFFF',
+      border: '1px solid var(--border)',
+      borderRadius: '10px',
+      padding: '24px 20px',
+      display: 'flex',
+      flexDirection: 'column',
+      alignItems: 'center',
+      justifyContent: 'flex-start',
+      gap: '10px',
+      textAlign: 'center',
+      boxShadow: 'var(--shadow-sm)',
+      flex: 1,
+      overflowY: 'auto',
   },
-  visitFormPane: {
-    display: 'flex',
-    flexDirection: 'column',
-    minWidth: '360px',
-    overflowY: 'auto',
+      searchLandingIconCircle: {
+        width: '58px',
+      height: '58px',
+      borderRadius: '50%',
+      backgroundColor: 'var(--primary-soft)',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginBottom: '2px',
   },
-
-  // Highlighted New Visit Card
-  highlightedVisitCard: {
-    backgroundColor: '#FDF6EE',
-    border: '1px solid #F1DAC2',
-    borderRadius: '6px',
-    padding: '6px 10px',
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '5px',
-    boxShadow: 'var(--shadow-sm)',
+      searchLandingTitle: {
+        fontSize: '17px',
+      fontWeight: 800,
+      color: 'var(--text)',
+      letterSpacing: '-0.02em',
+      margin: 0,
   },
-  caseEntryHeaderRow: {
-    display: 'flex',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    borderBottom: '1px dashed #EAD2B8',
-    paddingBottom: '2px',
-    flexWrap: 'wrap',
-    gap: '6px',
+      searchLandingSubtitle: {
+        fontSize: '12.5px',
+      color: 'var(--text-muted)',
+      maxWidth: '520px',
+      margin: 0,
+      lineHeight: 1.4,
   },
-  caseHeaderLeft: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: '8px',
-    flexWrap: 'wrap',
+      quickSearchHintBox: {
+        display: 'flex',
+      alignItems: 'center',
+      gap: '10px',
+      backgroundColor: 'var(--surface-alt)',
+      border: '1.5px dashed var(--primary)',
+      borderRadius: '8px',
+      padding: '9px 16px',
+      cursor: 'pointer',
+      marginTop: '4px',
+      maxWidth: '560px',
+      width: '100%',
+      transition: 'all 0.15s ease',
   },
-  caseHeaderRight: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: '6px',
+      quickSearchHintText: {
+        fontSize: '12px',
+      color: 'var(--primary-dark)',
+      fontWeight: 600,
+      flex: 1,
+      textAlign: 'left',
   },
-  caseEntryHeaderTitle: {
-    fontSize: '11px',
-    fontWeight: 800,
-    letterSpacing: '0.4px',
-    color: '#8C6339',
-    textTransform: 'uppercase',
+      searchKeyPill: {
+        fontSize: '10.5px',
+      fontWeight: 700,
+      backgroundColor: 'var(--primary)',
+      color: '#FFFFFF',
+      padding: '2px 8px',
+      borderRadius: '4px',
+      letterSpacing: '0.4px',
   },
-  editingTag: {
-    fontSize: '9px',
-    fontWeight: 800,
-    backgroundColor: '#FEE2E2',
-    color: '#B91C1C',
-    padding: '1px 5px',
-    borderRadius: '3px',
+      recentPatientsSection: {
+        width: '100%',
+      maxWidth: '820px',
+      marginTop: '12px',
+      display: 'flex',
+      flexDirection: 'column',
+      gap: '8px',
   },
-  titleDateWrap: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: '4px',
-    backgroundColor: '#FFFFFF',
-    border: '1px solid #D6C2AC',
-    borderRadius: '4px',
-    padding: '1px 6px',
+      recentSectionHeader: {
+        display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      padding: '0 2px',
+      flexWrap: 'wrap',
+      gap: '4px',
   },
-  titleDateLabel: {
-    fontSize: '9px',
-    fontWeight: 800,
-    color: '#7D5A38',
-    textTransform: 'uppercase',
+      recentSectionTitle: {
+        fontSize: '11.5px',
+      fontWeight: 700,
+      textTransform: 'uppercase',
+      letterSpacing: '0.5px',
+      color: 'var(--text)',
   },
-  titleDateInput: {
-    border: 'none',
-    outline: 'none',
-    fontSize: '11px',
-    color: 'var(--text)',
-    backgroundColor: 'transparent',
-    fontWeight: 600,
+      recentCountBadge: {
+        fontSize: '10px',
+      fontWeight: 700,
+      color: 'var(--primary)',
+      backgroundColor: 'var(--primary-soft)',
+      padding: '2px 7px',
+      borderRadius: '10px',
+      border: '1px solid rgba(20, 107, 92, 0.2)',
   },
-  reportAddBtn: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: '4px',
-    backgroundColor: '#FFFFFF',
-    border: '1px solid #146B5C',
-    borderRadius: '4px',
-    color: '#146B5C',
-    fontSize: '11px',
-    fontWeight: 700,
-    padding: '3px 8px',
-    cursor: 'pointer',
+      searchedPill: {
+        fontSize: '9px',
+      fontWeight: 700,
+      color: '#059669',
+      backgroundColor: '#ECFDF5',
+      padding: '1px 5px',
+      borderRadius: '4px',
+      border: '1px solid #A7F3D0',
+      flexShrink: 0,
+      textTransform: 'uppercase',
+      letterSpacing: '0.3px',
   },
-  attachedReportGroup: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    backgroundColor: '#DCFCE7',
-    border: '1px solid #86EFAC',
-    borderRadius: '4px',
-    overflow: 'hidden',
+      recentSectionSub: {
+        fontSize: '11px',
+      color: 'var(--text-muted)',
   },
-  reportAttachedBtn: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: '4px',
-    backgroundColor: 'transparent',
-    border: 'none',
-    fontSize: '11px',
-    fontWeight: 700,
-    color: '#15803D',
-    padding: '3px 8px',
-    cursor: 'pointer',
+      recentPatientsGrid: {
+        display: 'grid',
+      gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))',
+      gap: '8px',
   },
-  detachReportBtn: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: '3px 6px',
-    backgroundColor: 'transparent',
-    border: 'none',
-    borderLeft: '1px solid #86EFAC',
-    cursor: 'pointer',
+      recentPatientCard: {
+        backgroundColor: '#FFFFFF',
+      border: '1px solid var(--border)',
+      borderRadius: '7px',
+      padding: '9px 12px',
+      display: 'flex',
+      flexDirection: 'column',
+      gap: '5px',
+      cursor: 'pointer',
+      textAlign: 'left',
+      transition: 'all 0.15s ease',
+      boxShadow: '0 1px 3px rgba(0,0,0,0.03)',
   },
-  viewPastReportBtn: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: '4px',
-    padding: '2px 8px',
-    backgroundColor: '#EEF6F4',
-    border: '1px solid #C4DFD9',
-    borderRadius: '12px',
-    fontSize: '10.5px',
-    fontWeight: 700,
-    color: '#146B5C',
-    cursor: 'pointer',
-    transition: 'all 0.15s ease',
+      recentPatientCardTop: {
+        display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'space-between',
   },
-  closeCaseBtn: {
-    width: '24px',
-    height: '24px',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'transparent',
-    border: 'none',
-    color: '#8C6339',
-    cursor: 'pointer',
-    borderRadius: '3px',
+      recentPatientName: {
+        fontSize: '12.5px',
+      fontWeight: 700,
+      color: 'var(--text)',
   },
-  openNewCaseBtn: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: '6px',
-    backgroundColor: '#146B5C',
-    border: 'none',
-    borderRadius: '6px',
-    color: '#FFFFFF',
-    fontSize: '12px',
-    fontWeight: 700,
-    padding: '6px 14px',
-    cursor: 'pointer',
-    boxShadow: '0 2px 4px rgba(20, 107, 92, 0.25)',
-    transition: 'all 0.15s ease',
+      recentPatientPid: {
+        fontSize: '10px',
+      fontWeight: 700,
+      backgroundColor: 'var(--surface-alt)',
+      padding: '1px 5px',
+      borderRadius: '4px',
+      color: 'var(--primary)',
   },
-  treatmentPrescriptionGrid: {
-    display: 'grid',
-    gridTemplateColumns: '1fr 1.3fr',
-    gap: '8px',
-    paddingTop: '2px',
-    borderTop: '1px dashed #E5CDAF',
-    position: 'relative',
-    zIndex: 5,
-    overflow: 'visible',
+      recentPatientCardMeta: {
+        fontSize: '11px',
+      color: 'var(--text-muted)',
+      display: 'flex',
+      alignItems: 'center',
+      gap: '4px',
   },
-  halfSectionBlock: {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '3px',
-    backgroundColor: 'rgba(255, 255, 255, 0.55)',
-    padding: '4px 6px',
-    borderRadius: '4px',
-    border: '1px solid #F1DAC2',
-    minWidth: 0,
-    position: 'relative',
-    overflow: 'visible',
+      recentPatientStartBtn: {
+        display: 'inline-flex',
+      alignItems: 'center',
+      gap: '4px',
+      fontSize: '10.5px',
+      fontWeight: 700,
+      color: 'var(--primary)',
+      marginTop: '2px',
   },
-  shortcutCaseTag: {
-    fontSize: '9px',
-    fontWeight: 700,
-    backgroundColor: '#FFF',
-    border: '1px solid #D6C2AC',
-    padding: '1px 5px',
-    borderRadius: '3px',
-    color: '#8C6339',
+      newPatientRegisterFooter: {
+        display: 'flex',
+      alignItems: 'center',
+      gap: '10px',
+      marginTop: '12px',
+      flexWrap: 'wrap',
+      justifyContent: 'center',
   },
-
-  vitalsRowGrid: {
-    display: 'flex',
-    gap: '6px',
-    alignItems: 'flex-end',
-    flexWrap: 'wrap',
-    position: 'relative',
-    zIndex: 15,
-    overflow: 'visible',
+      newPatientPromptText: {
+        fontSize: '11.5px',
+      color: 'var(--text-muted)',
   },
-  fieldCol: {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '1px',
-    minWidth: 0,
+      registerNewMemberHeroBtn: {
+        display: 'inline-flex',
+      alignItems: 'center',
+      gap: '6px',
+      backgroundColor: 'var(--primary)',
+      color: '#FFFFFF',
+      padding: '5px 12px',
+      borderRadius: '6px',
+      fontSize: '11.5px',
+      fontWeight: 700,
+      cursor: 'pointer',
+      border: 'none',
+      boxShadow: '0 2px 6px rgba(20, 107, 92, 0.25)',
   },
-  miniLabel: {
-    fontSize: '8.5px',
-    fontWeight: 800,
-    letterSpacing: '0.3px',
-    color: '#7D5A38',
-    textTransform: 'uppercase',
-  },
-  vitalsInput: {
-    width: '100%',
-    height: '24px',
-    backgroundColor: '#FFFFFF',
-    border: '1px solid #D6C2AC',
-    borderRadius: '4px',
-    padding: '0 5px',
-    fontSize: '11px',
-    color: 'var(--text)',
-  },
-  rxIconCol: {
-    height: '24px',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: '0 2px',
+      registerNewMemberBtn: {
+        backgroundColor: 'var(--primary)',
+      color: '#FFFFFF',
+      padding: '5px 12px',
+      borderRadius: '6px',
+      fontSize: '12px',
+      fontWeight: 600,
+      border: 'none',
+      cursor: 'pointer',
   },
 
-  subSectionBlock: {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '3px',
-    paddingTop: '2px',
-    borderTop: '1px dashed #E5CDAF',
+      // Visit Layout Wrapper
+      visitLayoutWrapper: {
+        display: 'flex',
+      width: '100%',
+      height: '100%',
+      flex: 1,
+      minHeight: 0,
+      gap: '6px',
+      alignItems: 'stretch',
+      overflow: 'hidden',
   },
-  subSectionHeader: {
-    display: 'flex',
-    alignItems: 'center',
-  },
-  subSectionTitle: {
-    fontSize: '8.5px',
-    fontWeight: 800,
-    letterSpacing: '0.4px',
-    color: '#8C6339',
-    textTransform: 'uppercase',
-  },
-  treatmentRow: {
-    display: 'flex',
-    gap: '4px',
-    alignItems: 'center',
-    flexWrap: 'nowrap',
-    minWidth: 0,
-    width: '100%',
-    position: 'relative',
-    overflow: 'visible',
-  },
-  prescriptionRow: {
-    display: 'flex',
-    gap: '3px',
-    alignItems: 'center',
-    flexWrap: 'nowrap',
-    minWidth: 0,
-    width: '100%',
-    position: 'relative',
-    overflow: 'visible',
-  },
-  tableInput: {
-    width: '100%',
-    height: '24px',
-    backgroundColor: '#FFFFFF',
-    border: '1px solid #D6C2AC',
-    borderRadius: '4px',
-    padding: '0 5px',
-    fontSize: '11px',
-    color: 'var(--text)',
-  },
-  doseInput: {
-    width: '100%',
-    height: '24px',
-    backgroundColor: '#FFFFFF',
-    border: '1px solid #D6C2AC',
-    borderRadius: '4px',
-    padding: '0 1px',
-    fontSize: '11px',
-    textAlign: 'center',
-    fontWeight: 600,
-    color: 'var(--text)',
-  },
-  timingRadioGroup: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: '3px',
-    backgroundColor: '#FFFFFF',
-    height: '24px',
-    border: '1px solid #D6C2AC',
-    borderRadius: '4px',
-    padding: '0 4px',
-    flexShrink: 0,
-  },
-  radioLabel: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: '2px',
-    fontSize: '9.5px',
-    fontWeight: 700,
-    color: 'var(--text)',
-    cursor: 'pointer',
-  },
-  actionBtnCol: {
-    display: 'flex',
-    alignItems: 'center',
-    flexShrink: 0,
-  },
-  addRowBtn: {
-    width: '24px',
-    height: '24px',
-    backgroundColor: '#FFFFFF',
-    border: '1px solid #D6C2AC',
-    borderRadius: '4px',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    cursor: 'pointer',
-  },
-  removeRowBtn: {
-    width: '24px',
-    height: '24px',
-    backgroundColor: '#FFFFFF',
-    border: '1px solid #EBC6C3',
-    borderRadius: '4px',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    cursor: 'pointer',
+      visitFormPane: {
+        display: 'flex',
+      flexDirection: 'column',
+      minWidth: '360px',
+      overflowY: 'auto',
   },
 
-  billingActionsRow: {
-    display: 'flex',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    gap: '8px',
-    paddingTop: '4px',
-    borderTop: '1px solid #EAD2B8',
-    position: 'relative',
-    zIndex: 1,
+      // Highlighted New Visit Card
+      highlightedVisitCard: {
+        backgroundColor: '#FDF6EE',
+      border: '1px solid #F1DAC2',
+      borderRadius: '6px',
+      padding: '6px 10px',
+      display: 'flex',
+      flexDirection: 'column',
+      gap: '5px',
+      boxShadow: 'var(--shadow-sm)',
   },
-  billingInputsGroup: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: '6px',
-    flexWrap: 'nowrap',
+      caseEntryHeaderRow: {
+        display: 'flex',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      borderBottom: '1px dashed #EAD2B8',
+      paddingBottom: '2px',
+      flexWrap: 'wrap',
+      gap: '6px',
   },
-  billingField: {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '1px',
+      caseHeaderLeft: {
+        display: 'flex',
+      alignItems: 'center',
+      gap: '8px',
+      flexWrap: 'wrap',
   },
-  billingLabel: {
-    fontSize: '8.5px',
-    fontWeight: 800,
-    letterSpacing: '0.4px',
-    color: '#8C6339',
-    textTransform: 'uppercase',
+      caseHeaderRight: {
+        display: 'flex',
+      alignItems: 'center',
+      gap: '6px',
   },
-  billingInput: {
-    width: '68px',
-    height: '24px',
-    backgroundColor: '#FFFFFF',
-    border: '1px solid #D6C2AC',
-    borderRadius: '4px',
-    padding: '0 5px',
-    fontSize: '11.5px',
-    fontWeight: 700,
-    color: 'var(--text)',
+      caseEntryHeaderTitle: {
+        fontSize: '11px',
+      fontWeight: 800,
+      letterSpacing: '0.4px',
+      color: '#8C6339',
+      textTransform: 'uppercase',
   },
-  dueDisplayBox: {
-    height: '24px',
-    display: 'flex',
-    alignItems: 'center',
-    fontSize: '13px',
-    fontWeight: 800,
-    padding: '0 4px',
+      editingTag: {
+        fontSize: '9px',
+      fontWeight: 800,
+      backgroundColor: '#FEE2E2',
+      color: '#B91C1C',
+      padding: '1px 5px',
+      borderRadius: '3px',
   },
-  actionButtonsGroup: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: '5px',
+      titleDateWrap: {
+        display: 'inline-flex',
+      alignItems: 'center',
+      gap: '4px',
+      backgroundColor: '#FFFFFF',
+      border: '1px solid #D6C2AC',
+      borderRadius: '4px',
+      padding: '1px 6px',
   },
-  cancelDraftBtn: {
-    height: '26px',
-    padding: '0 8px',
-    backgroundColor: '#FFFFFF',
-    border: '1px solid #D6C2AC',
-    borderRadius: '4px',
-    fontSize: '11px',
-    fontWeight: 600,
-    color: 'var(--text)',
-    cursor: 'pointer',
+      titleDateLabel: {
+        fontSize: '9px',
+      fontWeight: 800,
+      color: '#7D5A38',
+      textTransform: 'uppercase',
   },
-  saveOnlyBtn: {
-    height: '26px',
-    padding: '0 10px',
-    backgroundColor: 'var(--surface-alt)',
-    border: '1px solid var(--border)',
-    borderRadius: '4px',
-    fontSize: '11px',
-    fontWeight: 700,
-    color: 'var(--primary)',
-    display: 'flex',
-    alignItems: 'center',
-    gap: '4px',
-    cursor: 'pointer',
+      titleDateInput: {
+        border: 'none',
+      outline: 'none',
+      fontSize: '11px',
+      color: 'var(--text)',
+      backgroundColor: 'transparent',
+      fontWeight: 600,
   },
-  saveAndPrintBtn: {
-    height: '26px',
-    padding: '0 12px',
-    backgroundColor: 'var(--primary)',
-    border: 'none',
-    borderRadius: '4px',
-    fontSize: '11px',
-    fontWeight: 700,
-    color: '#FFFFFF',
-    display: 'flex',
-    alignItems: 'center',
-    gap: '5px',
-    cursor: 'pointer',
+      reportAddBtn: {
+        display: 'inline-flex',
+      alignItems: 'center',
+      gap: '4px',
+      backgroundColor: '#FFFFFF',
+      border: '1px solid #146B5C',
+      borderRadius: '4px',
+      color: '#146B5C',
+      fontSize: '11px',
+      fontWeight: 700,
+      padding: '3px 8px',
+      cursor: 'pointer',
   },
-  shortcutPill: {
-    fontSize: '10px',
-    fontWeight: 700,
-    backgroundColor: '#EEF2F6',
-    color: '#475569',
-    padding: '1px 5px',
-    borderRadius: '4px',
-    marginLeft: '4px',
-    border: '1px solid #CBD5E1',
+      attachedReportGroup: {
+        display: 'inline-flex',
+      alignItems: 'center',
+      backgroundColor: '#DCFCE7',
+      border: '1px solid #86EFAC',
+      borderRadius: '4px',
+      overflow: 'hidden',
   },
-  shortcutPillLight: {
-    fontSize: '10px',
-    fontWeight: 700,
-    backgroundColor: 'rgba(255, 255, 255, 0.22)',
-    color: '#FFFFFF',
-    padding: '1px 5px',
-    borderRadius: '4px',
-    marginLeft: '4px',
-    border: '1px solid rgba(255, 255, 255, 0.35)',
+      reportAttachedBtn: {
+        display: 'inline-flex',
+      alignItems: 'center',
+      gap: '4px',
+      backgroundColor: 'transparent',
+      border: 'none',
+      fontSize: '11px',
+      fontWeight: 700,
+      color: '#15803D',
+      padding: '3px 8px',
+      cursor: 'pointer',
   },
-
-  // Dragger Bars
-  verticalDraggerBar: {
-    width: '8px',
-    cursor: 'col-resize',
-    position: 'relative',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: '4px',
-    flexShrink: 0,
-    transition: 'background-color 0.15s ease',
-    userSelect: 'none',
+      detachReportBtn: {
+        display: 'inline-flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      padding: '3px 6px',
+      backgroundColor: 'transparent',
+      border: 'none',
+      borderLeft: '1px solid #86EFAC',
+      cursor: 'pointer',
   },
-  draggerGripV: {
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    width: '100%',
-    pointerEvents: 'none',
+      viewPastReportBtn: {
+        display: 'inline-flex',
+      alignItems: 'center',
+      gap: '4px',
+      padding: '2px 8px',
+      backgroundColor: '#EEF6F4',
+      border: '1px solid #C4DFD9',
+      borderRadius: '12px',
+      fontSize: '10.5px',
+      fontWeight: 700,
+      color: '#146B5C',
+      cursor: 'pointer',
+      transition: 'all 0.15s ease',
   },
-  horizontalDraggerBar: {
-    height: '14px',
-    cursor: 'row-resize',
-    position: 'relative',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: '4px',
-    margin: '2px 0',
-    flexShrink: 0,
-    transition: 'background-color 0.15s ease',
-    userSelect: 'none',
+      closeCaseBtn: {
+        width: '24px',
+      height: '24px',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: 'transparent',
+      border: 'none',
+      color: '#8C6339',
+      cursor: 'pointer',
+      borderRadius: '3px',
   },
-  draggerGripH: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: '6px',
-    pointerEvents: 'none',
+      openNewCaseBtn: {
+        display: 'inline-flex',
+      alignItems: 'center',
+      gap: '6px',
+      backgroundColor: '#146B5C',
+      border: 'none',
+      borderRadius: '6px',
+      color: '#FFFFFF',
+      fontSize: '12px',
+      fontWeight: 700,
+      padding: '6px 14px',
+      cursor: 'pointer',
+      boxShadow: '0 2px 4px rgba(20, 107, 92, 0.25)',
+      transition: 'all 0.15s ease',
   },
-  draggerHintText: {
-    fontSize: '9px',
-    color: 'var(--text-muted)',
-    fontWeight: 600,
-    letterSpacing: '0.2px',
+      treatmentPrescriptionGrid: {
+        display: 'grid',
+      gridTemplateColumns: '1fr 1.3fr',
+      gap: '8px',
+      paddingTop: '2px',
+      borderTop: '1px dashed #E5CDAF',
+      position: 'relative',
+      zIndex: 5,
+      overflow: 'visible',
   },
-
-  // Visit History Pane
-  visitHistoryPane: {
-    display: 'flex',
-    flexDirection: 'column',
-    minWidth: '240px',
-    flex: 1,
-    height: '100%',
-    minHeight: 0,
-    overflowY: 'auto',
+      halfSectionBlock: {
+        display: 'flex',
+      flexDirection: 'column',
+      gap: '3px',
+      backgroundColor: 'rgba(255, 255, 255, 0.55)',
+      padding: '4px 6px',
+      borderRadius: '4px',
+      border: '1px solid #F1DAC2',
+      minWidth: 0,
+      position: 'relative',
+      overflow: 'visible',
   },
-  historyListSection: {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '6px',
-  },
-  historySectionHeaderRow: {
-    display: 'flex',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  historySectionSubTitle: {
-    fontSize: '12px',
-    fontWeight: 700,
-    color: 'var(--text)',
-    margin: 0,
-  },
-  emptyState: {
-    backgroundColor: '#FFFFFF',
-    border: '1px dashed var(--border)',
-    borderRadius: '6px',
-    padding: '12px',
-    textAlign: 'center',
-    fontSize: '11px',
-    color: 'var(--text-muted)',
-  },
-  visitsListGrid: {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '6px',
-  },
-  visitHistoryCard: {
-    backgroundColor: '#FFFFFF',
-    border: '1px solid #E2E8F0',
-    borderLeft: '3px solid #146B5C',
-    borderRadius: '6px',
-    padding: '6px 10px',
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '4px',
-    boxShadow: '0 1px 2px rgba(15, 23, 42, 0.04)',
-    transition: 'all 0.15s ease',
-  },
-  visitCardHeader: {
-    display: 'flex',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    gap: '6px',
-    paddingBottom: '3px',
-    borderBottom: '1px solid #F1F5F9',
-  },
-  visitCardDate: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: '6px',
-    fontSize: '11px',
-    color: '#0F172A',
-    flexWrap: 'wrap',
-  },
-  visitDateText: {
-    fontWeight: 700,
-    fontSize: '11.5px',
-    color: '#0F172A',
-  },
-  vitalsBadgeBP: {
-    backgroundColor: '#EFF6FF',
-    border: '1px solid #BFDBFE',
-    color: '#1D4ED8',
-    fontSize: '9.5px',
-    fontWeight: 600,
-    padding: '1px 6px',
-    borderRadius: '10px',
-  },
-  vitalsBadgeSugar: {
-    backgroundColor: '#FFFBEB',
-    border: '1px solid #FDE68A',
-    color: '#B45309',
-    fontSize: '9.5px',
-    fontWeight: 600,
-    padding: '1px 6px',
-    borderRadius: '10px',
-  },
-  vitalsBadgeOther: {
-    backgroundColor: '#FAF5FF',
-    border: '1px solid #E9D5FF',
-    color: '#7E22CE',
-    fontSize: '9.5px',
-    fontWeight: 600,
-    padding: '1px 6px',
-    borderRadius: '10px',
-  },
-  visitCardActions: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: '4px',
-    flexWrap: 'wrap',
-  },
-  visitDueBadge: {
-    fontSize: '9.5px',
-    fontWeight: 700,
-    padding: '1px 6px',
-    borderRadius: '10px',
-    border: '1px solid transparent',
-  },
-  editVisitBtn: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: '3px',
-    backgroundColor: '#F8FAFC',
-    border: '1px solid #CBD5E1',
-    color: '#334155',
-    fontSize: '10px',
-    fontWeight: 600,
-    padding: '2px 7px',
-    borderRadius: '4px',
-    cursor: 'pointer',
-    transition: 'all 0.15s ease',
-  },
-  printPastRxBtn: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: '3px',
-    backgroundColor: '#EFF6FF',
-    border: '1px solid #BFDBFE',
-    color: '#1D4ED8',
-    fontSize: '10px',
-    fontWeight: 600,
-    padding: '2px 7px',
-    borderRadius: '4px',
-    cursor: 'pointer',
-    transition: 'all 0.15s ease',
-  },
-  deleteVisitBtn: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: '3px',
-    backgroundColor: '#FEF2F2',
-    border: '1px solid #FECACA',
-    color: '#DC2626',
-    fontSize: '10px',
-    fontWeight: 600,
-    padding: '2px 7px',
-    borderRadius: '4px',
-    cursor: 'pointer',
-    transition: 'all 0.15s ease',
-  },
-  complaintBlock: {
-    backgroundColor: '#FFF7F7',
-    border: '1px solid #FECACA',
-    borderRadius: '4px',
-    padding: '3px 8px',
-    display: 'flex',
-    alignItems: 'center',
-    gap: '6px',
-    flexWrap: 'wrap',
-  },
-  complaintHeaderRow: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: '3px',
-    flexShrink: 0,
-  },
-  complaintHeaderLabel: {
-    fontSize: '10px',
-    fontWeight: 800,
-    color: '#B91C1C',
-    textTransform: 'uppercase',
-    letterSpacing: '0.2px',
-  },
-  investigationBlock: {
-    backgroundColor: '#F0F9FF',
-    border: '1px solid #BAE6FD',
-    borderRadius: '4px',
-    padding: '3px 8px',
-    display: 'flex',
-    alignItems: 'center',
-    gap: '6px',
-    flexWrap: 'wrap',
-  },
-  investigationHeaderRow: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: '3px',
-    flexShrink: 0,
-  },
-  investigationHeaderLabel: {
-    fontSize: '10px',
-    fontWeight: 800,
-    color: '#0369A1',
-    textTransform: 'uppercase',
-    letterSpacing: '0.2px',
-  },
-  clinicalChipsRow: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: '4px',
-    flexWrap: 'wrap',
-  },
-  complaintChip: {
-    backgroundColor: '#FFFFFF',
-    border: '1px solid #FECACA',
-    color: '#991B1B',
-    fontSize: '10px',
-    fontWeight: 700,
-    padding: '1px 6px',
-    borderRadius: '3px',
-    boxShadow: '0 1px 1px rgba(0,0,0,0.02)',
-  },
-  investigationChip: {
-    backgroundColor: '#FFFFFF',
-    border: '1px solid #BAE6FD',
-    color: '#0369A1',
-    fontSize: '10px',
-    fontWeight: 700,
-    padding: '1px 6px',
-    borderRadius: '3px',
-    boxShadow: '0 1px 1px rgba(0,0,0,0.02)',
-  },
-  pastTreatmentsBlock: {
-    backgroundColor: '#FFFDF9',
-    border: '1px solid #FED7AA',
-    borderRadius: '4px',
-    padding: '3px 8px',
-    display: 'flex',
-    alignItems: 'center',
-    gap: '6px',
-    flexWrap: 'wrap',
-  },
-  treatmentHeaderRow: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: '3px',
-    flexShrink: 0,
-  },
-  treatmentHeaderLabel: {
-    fontSize: '10px',
-    fontWeight: 800,
-    color: '#C2410C',
-    textTransform: 'uppercase',
-    letterSpacing: '0.2px',
-  },
-  treatmentChipsRow: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: '4px',
-    flexWrap: 'wrap',
-  },
-  treatmentChip: {
-    backgroundColor: '#FFFFFF',
-    border: '1px solid #FDBA74',
-    color: '#9A3412',
-    fontSize: '10px',
-    fontWeight: 700,
-    padding: '1px 6px',
-    borderRadius: '3px',
-    boxShadow: '0 1px 1px rgba(0,0,0,0.02)',
-  },
-  pastPrescriptionBlock: {
-    backgroundColor: '#F0FDF4',
-    border: '1px solid #BBF7D0',
-    borderRadius: '4px',
-    padding: '3px 8px',
-    display: 'flex',
-    alignItems: 'center',
-    gap: '6px',
-    flexWrap: 'wrap',
-  },
-  rxHeaderRow: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: '3px',
-    flexShrink: 0,
-  },
-  rxHeaderLabel: {
-    fontSize: '10px',
-    fontWeight: 800,
-    color: '#15803D',
-    textTransform: 'uppercase',
-    letterSpacing: '0.2px',
-  },
-  pastRxChips: {
-    display: 'inline-flex',
-    flexWrap: 'wrap',
-    gap: '4px',
-  },
-  rxCard: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: '4px',
-    backgroundColor: '#FFFFFF',
-    border: '1px solid #86EFAC',
-    borderRadius: '4px',
-    padding: '1px 6px',
-    fontSize: '10px',
-    boxShadow: '0 1px 1px rgba(0,0,0,0.02)',
-  },
-  rxMedName: {
-    fontWeight: 700,
-    color: '#0F172A',
-  },
-  rxQtyBadge: {
-    backgroundColor: '#F1F5F9',
-    color: '#475569',
-    fontSize: '9px',
-    fontWeight: 600,
-    padding: '0 4px',
-    borderRadius: '3px',
-  },
-  rxDoseBadge: {
-    backgroundColor: '#EFF6FF',
-    border: '1px solid #BFDBFE',
-    color: '#1D4ED8',
-    fontSize: '9.5px',
-    fontWeight: 700,
-    padding: '0 4px',
-    borderRadius: '3px',
-    letterSpacing: '0.2px',
-  },
-  rxTimingBadge: {
-    backgroundColor: '#FEF3C7',
-    border: '1px solid #FDE68A',
-    color: '#92400E',
-    fontSize: '9px',
-    fontWeight: 700,
-    padding: '0 4px',
-    borderRadius: '3px',
-  },
-  visitFinancialStrip: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: '6px',
-    fontSize: '10px',
-    color: '#64748B',
-    paddingTop: '2px',
-    borderTop: '1px dashed #E2E8F0',
-  },
-  stripDot: {
-    color: '#CBD5E1',
-    fontWeight: 700,
+      shortcutCaseTag: {
+        fontSize: '9px',
+      fontWeight: 700,
+      backgroundColor: '#FFF',
+      border: '1px solid #D6C2AC',
+      padding: '1px 5px',
+      borderRadius: '3px',
+      color: '#8C6339',
   },
 
-  // Modals
-  modalOverlay: {
-    position: 'fixed',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    backgroundColor: 'rgba(15, 23, 42, 0.65)',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    zIndex: 1000005,
-    padding: '16px',
-    boxSizing: 'border-box',
-    backdropFilter: 'blur(2px)',
+      vitalsRowGrid: {
+        display: 'flex',
+      gap: '6px',
+      alignItems: 'flex-end',
+      flexWrap: 'wrap',
+      position: 'relative',
+      zIndex: 15,
+      overflow: 'visible',
   },
-  modalCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: '8px',
-    width: '100%',
-    maxWidth: '520px',
-    boxShadow: 'var(--shadow-lg)',
-    overflow: 'hidden',
+      fieldCol: {
+        display: 'flex',
+      flexDirection: 'column',
+      gap: '1px',
+      minWidth: 0,
   },
-  modalHeader: {
-    display: 'flex',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    padding: '10px 14px',
-    borderBottom: '1px solid var(--border)',
-    backgroundColor: 'var(--surface-alt)',
+      miniLabel: {
+        fontSize: '8.5px',
+      fontWeight: 800,
+      letterSpacing: '0.3px',
+      color: '#7D5A38',
+      textTransform: 'uppercase',
   },
-  modalHeaderTitle: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: '6px',
-    fontSize: '14px',
-    fontWeight: 700,
-    color: 'var(--text)',
+      vitalsInput: {
+        width: '100%',
+      height: '24px',
+      backgroundColor: '#FFFFFF',
+      border: '1px solid #D6C2AC',
+      borderRadius: '4px',
+      padding: '0 5px',
+      fontSize: '11px',
+      color: 'var(--text)',
   },
-  closeModalBtn: {
-    background: 'none',
-    border: 'none',
-    cursor: 'pointer',
-    color: 'var(--text-muted)',
-    padding: '2px',
-  },
-  modalForm: {
-    padding: '14px',
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '10px',
-  },
-  formGroup: {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '4px',
-  },
-  formLabel: {
-    fontSize: '11px',
-    fontWeight: 700,
-    color: 'var(--text)',
-  },
-  modalInput: {
-    width: '100%',
-    height: '34px',
-    backgroundColor: '#FFFFFF',
-    border: '1px solid var(--border)',
-    borderRadius: '5px',
-    padding: '0 10px',
-    fontSize: '14px',
-    fontWeight: 700,
-    color: 'var(--text)',
-  },
-  formGrid2: {
-    display: 'grid',
-    gridTemplateColumns: '1fr 1fr',
-    gap: '10px',
-  },
-  modalFooter: {
-    display: 'flex',
-    justifyContent: 'flex-end',
-    gap: '8px',
-    marginTop: '6px',
-    paddingTop: '10px',
-    borderTop: '1px solid var(--border)',
-  },
-  modalCancelBtn: {
-    height: '30px',
-    padding: '0 12px',
-    backgroundColor: '#FFFFFF',
-    border: '1px solid var(--border)',
-    borderRadius: '5px',
-    fontSize: '11px',
-    fontWeight: 600,
-    color: 'var(--text)',
-    cursor: 'pointer',
-  },
-  modalSubmitBtn: {
-    height: '30px',
-    padding: '0 16px',
-    backgroundColor: 'var(--primary)',
-    border: 'none',
-    borderRadius: '5px',
-    fontSize: '11px',
-    fontWeight: 700,
-    color: '#FFFFFF',
-    cursor: 'pointer',
-  },
-  modalBodyText: {
-    padding: '14px',
-    fontSize: '13px',
-    color: 'var(--text)',
-    lineHeight: '1.4',
-  },
-  dangerConfirmBtn: {
-    height: '30px',
-    padding: '0 14px',
-    backgroundColor: 'var(--danger)',
-    border: 'none',
-    borderRadius: '5px',
-    fontSize: '11px',
-    fontWeight: 700,
-    color: '#FFFFFF',
-    cursor: 'pointer',
+      rxIconCol: {
+        height: '24px',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      padding: '0 2px',
   },
 
-  // Print Modal
-  printModalCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: '10px',
-    width: '100%',
-    maxWidth: '860px',
-    height: '92vh',
-    maxHeight: '92vh',
-    display: 'flex',
-    flexDirection: 'column',
-    boxShadow: '0 25px 60px -12px rgba(0, 0, 0, 0.45)',
-    overflow: 'hidden',
-    position: 'relative',
-    margin: 'auto',
+      subSectionBlock: {
+        display: 'flex',
+      flexDirection: 'column',
+      gap: '3px',
+      paddingTop: '2px',
+      borderTop: '1px dashed #E5CDAF',
   },
-  printModalHeader: {
-    display: 'flex',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    padding: '10px 16px',
-    backgroundColor: 'var(--surface-alt)',
-    borderBottom: '1px solid var(--border)',
-    flexShrink: 0,
+      subSectionHeader: {
+        display: 'flex',
+      alignItems: 'center',
   },
-  printClinicBadge: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: '6px',
-    fontSize: '13px',
-    fontWeight: 700,
-    color: 'var(--primary)',
+      subSectionTitle: {
+        fontSize: '8.5px',
+      fontWeight: 800,
+      letterSpacing: '0.4px',
+      color: '#8C6339',
+      textTransform: 'uppercase',
   },
-  printActionButtons: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: '8px',
+      treatmentRow: {
+        display: 'flex',
+      gap: '4px',
+      alignItems: 'center',
+      flexWrap: 'nowrap',
+      minWidth: 0,
+      width: '100%',
+      position: 'relative',
+      overflow: 'visible',
   },
-  printTriggerBtn: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: '6px',
-    backgroundColor: 'var(--primary)',
-    color: '#FFFFFF',
-    fontSize: '12px',
-    fontWeight: 700,
-    padding: '6px 14px',
-    borderRadius: '5px',
-    border: 'none',
-    cursor: 'pointer',
-    boxShadow: '0 2px 5px rgba(20, 107, 92, 0.25)',
+      prescriptionRow: {
+        display: 'flex',
+      gap: '3px',
+      alignItems: 'center',
+      flexWrap: 'nowrap',
+      minWidth: 0,
+      width: '100%',
+      position: 'relative',
+      overflow: 'visible',
   },
-  printModalFooter: {
-    display: 'flex',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    padding: '10px 16px',
-    backgroundColor: 'var(--surface-alt)',
-    borderTop: '1px solid var(--border)',
-    flexShrink: 0,
+      tableInput: {
+        width: '100%',
+      height: '24px',
+      backgroundColor: '#FFFFFF',
+      border: '1px solid #D6C2AC',
+      borderRadius: '4px',
+      padding: '0 5px',
+      fontSize: '11px',
+      color: 'var(--text)',
   },
-  printFooterCloseBtn: {
-    padding: '6px 14px',
-    borderRadius: '5px',
-    border: '1px solid var(--border)',
-    backgroundColor: '#FFFFFF',
-    color: '#475569',
-    fontSize: '12px',
-    fontWeight: 600,
-    cursor: 'pointer',
+      doseInput: {
+        width: '100%',
+      height: '24px',
+      backgroundColor: '#FFFFFF',
+      border: '1px solid #D6C2AC',
+      borderRadius: '4px',
+      padding: '0 1px',
+      fontSize: '11px',
+      textAlign: 'center',
+      fontWeight: 600,
+      color: 'var(--text)',
   },
-
-  // Print Modal Interactive Controls Bar
-  printControlPanel: {
-    backgroundColor: '#F8FAF9',
-    borderBottom: '1px solid var(--border)',
-    padding: '8px 16px',
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '8px',
-    flexShrink: 0,
+      timingRadioGroup: {
+        display: 'flex',
+      alignItems: 'center',
+      gap: '3px',
+      backgroundColor: '#FFFFFF',
+      height: '24px',
+      border: '1px solid #D6C2AC',
+      borderRadius: '4px',
+      padding: '0 4px',
+      flexShrink: 0,
   },
-  printOptionRow: {
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    flexWrap: 'wrap',
-    gap: '8px',
+      radioLabel: {
+        display: 'flex',
+      alignItems: 'center',
+      gap: '2px',
+      fontSize: '9.5px',
+      fontWeight: 700,
+      color: 'var(--text)',
+      cursor: 'pointer',
   },
-  printOptionLabelCol: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: '6px',
+      actionBtnCol: {
+        display: 'flex',
+      alignItems: 'center',
+      flexShrink: 0,
   },
-  printOptionHeading: {
-    fontSize: '11.5px',
-    fontWeight: 800,
-    color: 'var(--text)',
-    letterSpacing: '0.2px',
+      addRowBtn: {
+        width: '24px',
+      height: '24px',
+      backgroundColor: '#FFFFFF',
+      border: '1px solid #D6C2AC',
+      borderRadius: '4px',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      cursor: 'pointer',
   },
-  langPillsGroup: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: '6px',
-  },
-  langPillBtn: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: '5px',
-    padding: '4px 12px',
-    borderRadius: '16px',
-    border: '1px solid var(--border)',
-    fontSize: '11px',
-    cursor: 'pointer',
-    transition: 'all 0.15s ease',
-  },
-  dietaryControlBox: {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '6px',
-    backgroundColor: '#FFFFFF',
-    border: '1px solid var(--border)',
-    borderRadius: '6px',
-    padding: '8px 12px',
-  },
-  dietaryControlHeader: {
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  clearDietaryBtn: {
-    background: 'none',
-    border: 'none',
-    color: 'var(--danger)',
-    fontSize: '10.5px',
-    fontWeight: 600,
-    cursor: 'pointer',
-    padding: '0 4px',
-  },
-  dietarySearchInput: {
-    width: '100%',
-    height: '30px',
-    fontSize: '13.5px',
-    fontWeight: 700,
-    backgroundColor: 'var(--surface-alt)',
-    border: '1px solid var(--border)',
-    borderRadius: '4px',
-    padding: '0 8px',
-  },
-  quickChipsWrapper: {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '4px',
-    marginTop: '2px',
-  },
-  quickChipsLabel: {
-    fontSize: '10px',
-    fontWeight: 700,
-    color: 'var(--text-muted)',
-    textTransform: 'uppercase',
-    letterSpacing: '0.3px',
-  },
-  quickChipsRow: {
-    display: 'flex',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    gap: '5px',
-  },
-  masterDietaryChip: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    padding: '2px 8px',
-    borderRadius: '12px',
-    border: '1px solid var(--border)',
-    fontSize: '10px',
-    fontWeight: 600,
-    cursor: 'pointer',
-    transition: 'all 0.15s ease',
-  },
-  selectedDietaryPillsRow: {
-    display: 'flex',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    gap: '6px',
-    marginTop: '2px',
-    paddingTop: '4px',
-    borderTop: '1px dashed var(--border)',
-  },
-  activeDietaryTag: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: '4px',
-    backgroundColor: '#D1FAE5',
-    color: '#065F46',
-    border: '1px solid #6EE7B7',
-    padding: '1px 7px',
-    borderRadius: '10px',
-    fontSize: '10px',
-    fontWeight: 600,
-  },
-  removeDietaryTagBtn: {
-    background: 'none',
-    border: 'none',
-    color: '#047857',
-    fontSize: '12px',
-    fontWeight: 'bold',
-    cursor: 'pointer',
-    padding: 0,
-    lineHeight: 1,
-  },
-  printHelpNotice: {
-    fontSize: '10.5px',
-    color: '#0E4F44',
-    backgroundColor: '#E6F4EA',
-    padding: '4px 8px',
-    borderRadius: '4px',
-    display: 'flex',
-    alignItems: 'center',
-    gap: '4px',
+      removeRowBtn: {
+        width: '24px',
+      height: '24px',
+      backgroundColor: '#FFFFFF',
+      border: '1px solid #EBC6C3',
+      borderRadius: '4px',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      cursor: 'pointer',
   },
 
-  // Doctor's Letterpad Printable Paper Document (#printable-rx)
-  cleanRxPaper: {
-    padding: '24px 30px',
-    overflowY: 'auto',
-    backgroundColor: '#FFFFFF',
-    color: '#000000',
-    minHeight: 0,
-    flex: 1,
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '10px',
-    fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
-    position: 'relative',
-  },
-  letterpadTopRow: {
-    display: 'flex',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-    gap: '12px',
-  },
-  letterpadDocName: {
-    fontSize: '27px',
-    fontWeight: '900',
-    color: '#0B63AC',
-    letterSpacing: '0.4px',
-    lineHeight: 1.1,
-    fontFamily: "'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif",
-    textShadow: '0.5px 0.5px 0px rgba(11,99,172,0.15)',
-  },
-  letterpadDocSubRow: {
-    display: 'flex',
-    alignItems: 'baseline',
-    gap: '6px',
-    marginTop: '2px',
-  },
-  letterpadDocSpecialty: {
-    fontSize: '12.5px',
-    fontWeight: '800',
-    color: '#0088CC',
-    letterSpacing: '0.6px',
-    textTransform: 'uppercase',
-  },
-  letterpadDocDegree: {
-    fontSize: '11.5px',
-    fontWeight: '700',
-    color: '#334155',
-  },
-  letterpadRightContact: {
-    textAlign: 'right',
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '2px',
-    flexShrink: 0,
-  },
-  letterpadContactLine: {
-    fontSize: '12px',
-    fontWeight: '700',
-    color: '#1E293B',
-  },
-  letterpadAddressBar: {
-    backgroundColor: '#D4D8DC',
-    border: '1px solid #CBD5E1',
-    borderRadius: '3px',
-    padding: '3px 8px',
-    margin: '4px 0 6px 0',
-    textAlign: 'center',
-    fontSize: '10.5px',
-    fontStyle: 'italic',
-    fontWeight: '600',
-    color: '#1E293B',
-    letterSpacing: '0.2px',
-  },
-  letterpadForDateRow: {
-    display: 'flex',
-    justifyContent: 'space-between',
-    alignItems: 'baseline',
-    padding: '3px 0 5px 0',
-    position: 'relative',
-    zIndex: 1,
-  },
-  photoPatientInfoBlock: {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '3px',
-    margin: '3px 0 5px 0',
-    position: 'relative',
-    zIndex: 1,
-  },
-  photoPatientInfoRow: {
-    display: 'flex',
-    justifyContent: 'space-between',
-    alignItems: 'baseline',
-    fontSize: '12px',
-    color: '#000000',
-  },
-  photoPatientColLeft: {
-    width: '58%',
-    display: 'flex',
-    alignItems: 'baseline',
-    gap: '4px',
-  },
-  photoPatientColRight: {
-    width: '42%',
-    display: 'flex',
-    alignItems: 'baseline',
-    gap: '4px',
-  },
-  photoPatientLabel: {
-    fontWeight: 700,
-    fontSize: '12px',
-    color: '#000000',
-  },
-  photoPatientValue: {
-    fontWeight: 600,
-    fontSize: '12px',
-    color: '#000000',
-  },
-  photoPatientValueBold: {
-    fontWeight: 800,
-    fontSize: '12.5px',
-    color: '#000000',
-    textTransform: 'uppercase',
-  },
-  photoBlackDivider: {
-    height: '1px',
-    backgroundColor: '#000000',
-    width: '100%',
-    margin: '3px 0 5px 0',
-    position: 'relative',
-    zIndex: 1,
-  },
-  photoRxRow: {
-    display: 'flex',
-    alignItems: 'center',
-    margin: '1px 0 3px 0',
-    position: 'relative',
-    zIndex: 1,
-  },
-  photoRxSymbol: {
-    fontSize: '22px',
-    fontWeight: 900,
-    fontFamily: 'serif',
-    color: '#000000',
-    lineHeight: 1,
-  },
-  photoRxTable: {
-    width: '100%',
-    borderCollapse: 'collapse',
-    fontSize: '11px',
-    color: '#000000',
-    position: 'relative',
-    zIndex: 1,
-  },
-  photoRxTh: {
-    padding: '4px 6px',
-    color: '#000000',
-    fontWeight: 700,
-    fontSize: '11px',
-    borderBottom: '1.5px solid #000000',
-  },
-  photoRxTr: {
-    borderBottom: '1px solid #E2E8F0',
-  },
-  photoRxTdMedName: {
-    padding: '7px 6px',
-    fontSize: '12px',
-    fontWeight: 800,
-    color: '#000000',
-    textTransform: 'uppercase',
-    verticalAlign: 'middle',
-  },
-  photoRxTdQty: {
-    padding: '7px 6px',
-    fontSize: '12px',
-    fontWeight: 800,
-    color: '#000000',
-    textAlign: 'center',
-    verticalAlign: 'middle',
-  },
-  photoRxTdDose: {
-    padding: '5px 4px',
-    textAlign: 'center',
-    verticalAlign: 'middle',
-  },
-  photoDoseMiniTable: {
-    borderCollapse: 'collapse',
-    border: '1px solid #000000',
-    margin: '0 auto',
-    fontSize: '9px',
-    backgroundColor: '#FFFFFF',
-  },
-  photoDoseMiniTh: {
-    padding: '1px 5px',
-    borderRight: '1px solid #000000',
-    borderBottom: '1px solid #000000',
-    fontWeight: 600,
-    fontSize: '9px',
-    color: '#000000',
-    textAlign: 'center',
-    whiteSpace: 'nowrap',
-  },
-  photoDoseMiniTd: {
-    padding: '2px 5px',
-    borderRight: '1px solid #000000',
-    textAlign: 'center',
-    fontWeight: 800,
-    fontSize: '10px',
-    color: '#000000',
-    minWidth: '22px',
-    height: '14px',
-  },
-  photoDashText: {
-    fontSize: '13px',
-    fontWeight: 700,
-    color: '#000000',
-  },
-  photoRxTdInstruction: {
-    padding: '7px 6px',
-    fontSize: '11px',
-    fontWeight: 700,
-    color: '#000000',
-    verticalAlign: 'middle',
-  },
-  photoAdviceBox: {
-    border: '1px solid #000000',
-    borderRadius: '4px',
-    padding: '6px 10px',
-    marginTop: '10px',
-    marginBottom: '8px',
-    fontSize: '11px',
-    lineHeight: 1.45,
-    backgroundColor: '#FFFFFF',
-    position: 'relative',
-    zIndex: 1,
-  },
-  photoAdviceTitle: {
-    fontWeight: 800,
-    textDecoration: 'underline',
-    color: '#000000',
-  },
-  photoAdviceText: {
-    fontWeight: 700,
-    color: '#000000',
-  },
-  photoFooterDivider: {
-    height: '1px',
-    backgroundColor: '#CBD5E1',
-    width: '100%',
-    margin: '12px 0 6px 0',
-    position: 'relative',
-    zIndex: 1,
-  },
-  photoPharmacyBar: {
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: '12px',
-    padding: '4px 0',
-    position: 'relative',
-    zIndex: 1,
-  },
-  photoPharmacyPlus: {
-    fontSize: '18px',
-    fontWeight: 900,
-    color: '#0F172A',
-    lineHeight: 1,
-  },
-  photoPharmacyText: {
-    fontSize: '15px',
-    fontWeight: 800,
-    fontStyle: 'italic',
-    color: '#0B63AC',
-    letterSpacing: '0.4px',
-    fontFamily: "'Segoe UI', -apple-system, sans-serif",
-  },
-  letterpadPatientRow: {
-    display: 'flex',
-    justifyContent: 'space-between',
-    alignItems: 'flex-end',
-    padding: '4px 0 8px 0',
-    borderBottom: '1px solid #94A3B8',
-    marginBottom: '8px',
-    position: 'relative',
-    zIndex: 1,
-  },
-  letterpadForUnderline: {
-    fontWeight: '800',
-    fontSize: '14px',
-    color: '#000000',
-    borderBottom: '1px dashed #64748B',
-    paddingBottom: '1px',
-    flex: 1,
-    textTransform: 'uppercase',
-  },
-  letterpadDateUnderline: {
-    fontWeight: '800',
-    fontSize: '13px',
-    color: '#000000',
-    borderBottom: '1px dashed #64748B',
-    paddingBottom: '1px',
-    minWidth: '95px',
-    textAlign: 'center',
-  },
-  letterpadClinicalBox: {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '5px',
-    padding: '4px 0 6px 0',
-    borderBottom: '1px solid #94A3B8',
-    marginBottom: '8px',
-    position: 'relative',
-    zIndex: 1,
-  },
-  letterpadClinicalRow: {
-    display: 'flex',
-    alignItems: 'baseline',
-    gap: '20px',
-    flexWrap: 'wrap',
-  },
-  letterpadVitalsItem: {
-    display: 'flex',
-    alignItems: 'baseline',
-    gap: '6px',
-    minWidth: '100px',
-  },
-  clinicalHeaderLabel: {
-    fontSize: '11px',
-    fontWeight: 900,
-    color: '#000000',
-    letterSpacing: '0.4px',
-    textTransform: 'uppercase',
-  },
-  clinicalValueUnderline: {
-    fontSize: '12px',
-    fontWeight: 700,
-    color: '#0F172A',
-    borderBottom: '1px dashed #64748B',
-    paddingBottom: '1px',
-    minWidth: '40px',
-  },
-  letterpadTreatmentsComplaintsRow: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: '16px',
-    flexWrap: 'wrap',
-    marginTop: '2px',
-  },
-  letterpadTreatmentGroup: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: '6px',
-  },
-  letterpadTBox: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    border: '1.5px solid #000000',
-    borderRadius: '3px',
-    fontWeight: 900,
-    fontSize: '11px',
-    padding: '0 4px',
-    height: '18px',
-    backgroundColor: '#F8FAFC',
-    color: '#000000',
-    lineHeight: 1,
-    letterSpacing: '0.5px',
-  },
-  letterpadTreatmentText: {
-    fontSize: '11.5px',
-    fontWeight: 700,
-    color: '#0F172A',
-  },
-  letterpadComplaintGroup: {
-    display: 'flex',
-    alignItems: 'baseline',
-    gap: '4px',
-  },
-  complaintBulletPoint: {
-    fontSize: '14px',
-    fontWeight: 900,
-    color: '#000000',
-    lineHeight: 1,
-  },
-  complaintTitleLabel: {
-    fontSize: '11px',
-    fontWeight: 900,
-    color: '#000000',
-    letterSpacing: '0.3px',
-    textTransform: 'uppercase',
-  },
-  complaintTextValue: {
-    fontSize: '11.5px',
-    fontWeight: 700,
-    color: '#0F172A',
-  },
-  letterpadPharmacyBar: {
-    marginTop: '22px',
-    padding: '6px 12px',
-    borderTop: '1.5px solid #CBD5E1',
-    backgroundColor: '#F8FAFC',
-    display: 'flex',
-    justifyContent: 'center',
-    alignItems: 'center',
-    gap: '12px',
-    position: 'relative',
-    zIndex: 1,
-  },
-  letterpadPharmacyPlus: {
-    fontSize: '18px',
-    fontWeight: '900',
-    color: '#0B63AC',
-    lineHeight: 1,
-  },
-  letterpadPharmacyText: {
-    fontSize: '13.5px',
-    fontWeight: '800',
-    color: '#0B63AC',
-    letterSpacing: '0.5px',
-    textTransform: 'uppercase',
-    fontFamily: "'Segoe UI', -apple-system, Roboto, sans-serif",
-  },
-  letterpadHeader: {
-    textAlign: 'center',
-    paddingBottom: '8px',
-    marginBottom: '4px',
-  },
-  letterpadClinicTitle: {
-    fontSize: '22px',
-    fontWeight: '900',
-    color: '#0D483E',
-    letterSpacing: '1px',
-    textTransform: 'uppercase',
-    margin: '0 0 3px 0',
-  },
-  letterpadClinicSub: {
-    fontSize: '11px',
-    fontWeight: '500',
-    color: '#4B5563',
-    margin: '0 0 3px 0',
-  },
-  letterpadDoctorLine: {
-    fontSize: '12px',
-    fontWeight: '600',
-    color: '#1F2937',
-    margin: '0 0 8px 0',
-  },
-  letterpadDividerLine: {
-    height: '2.5px',
-    backgroundColor: '#146B5C',
-    width: '100%',
-    margin: '0 auto',
-  },
-  letterpadPatientGrid: {
-    display: 'flex',
-    justifyContent: 'space-between',
-    alignItems: 'baseline',
-    padding: '6px 0',
-    flexWrap: 'wrap',
-    gap: '8px',
-  },
-  letterpadPatientDivider: {
-    height: '1px',
-    backgroundColor: '#CBD5E1',
-    width: '100%',
-    marginBottom: '6px',
-  },
-  cleanPatientBlock: {
-    display: 'flex',
-    alignItems: 'baseline',
-    gap: '8px',
-    flexWrap: 'wrap',
-  },
-  cleanLabel: {
-    fontSize: '12px',
-    fontWeight: 800,
-    color: '#000000',
-    letterSpacing: '0.4px',
-    textTransform: 'uppercase',
-  },
-  cleanPatientName: {
-    fontSize: '16px',
-    fontWeight: 800,
-    color: '#000000',
-    textTransform: 'uppercase',
-    letterSpacing: '0.2px',
-  },
-  cleanAge: {
-    fontSize: '12px',
-    fontWeight: 600,
-    color: '#333333',
-  },
-  cleanDateBlock: {
-    display: 'flex',
-    alignItems: 'baseline',
-    gap: '6px',
-  },
-  cleanDateValue: {
-    fontSize: '13.5px',
-    fontWeight: 700,
-    color: '#000000',
-  },
-  cleanRxBody: {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '8px',
-    marginTop: '2px',
-  },
-  cleanRxTitleRow: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: '8px',
-    marginBottom: '2px',
-  },
-  cleanRxSymbol: {
-    fontSize: '24px',
-    fontWeight: 900,
-    color: '#146B5C',
-    fontFamily: 'serif',
-    lineHeight: 1,
-  },
-  cleanRxTitle: {
-    fontSize: '13px',
-    fontWeight: 800,
-    color: '#0D483E',
-    letterSpacing: '0.4px',
-  },
-  cleanRxTable: {
-    width: '100%',
-    borderCollapse: 'collapse',
-    fontSize: '11.5px',
-    color: '#000000',
-    marginTop: '2px',
-  },
-  cleanTh: {
-    padding: '7px 8px',
-    backgroundColor: '#F3F4F6',
-    border: '1px solid #000000',
-    color: '#000000',
-    fontWeight: 800,
-    fontSize: '11px',
-    letterSpacing: '0.3px',
-  },
-  cleanTd: {
-    padding: '7px 8px',
-    border: '1px solid #000000',
-    color: '#000000',
-    verticalAlign: 'middle',
-  },
-  cleanMedName: {
-    fontSize: '12.5px',
-    fontWeight: 800,
-    color: '#000000',
-  },
-  dosageCellWrapper: {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '3px',
-  },
-  dosageHeaderRow: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: '6px',
-    flexWrap: 'wrap',
-  },
-  dosePillBadge: {
-    fontSize: '11px',
-    fontWeight: '800',
-    color: '#0F172A',
-    backgroundColor: '#F1F5F9',
-    padding: '1px 6px',
-    borderRadius: '4px',
-    border: '1px solid #CBD5E1',
-    letterSpacing: '0.6px',
-  },
-  timingPillBadge: {
-    fontSize: '10px',
-    fontWeight: '700',
-    padding: '1px 6px',
-    borderRadius: '4px',
-    border: '1px solid transparent',
-  },
-  humanDoseInstruction: {
-    fontSize: '11px',
-    fontWeight: '700',
-    color: '#0D483E',
-    marginTop: '1px',
-  },
-  letterpadFooterRow: {
-    marginTop: '20px',
-    paddingTop: '14px',
-    borderTop: '1px dashed #CBD5E1',
-    display: 'flex',
-    justifyContent: 'space-between',
-    alignItems: 'flex-end',
-    flexWrap: 'wrap',
-    gap: '14px',
-  },
-  letterpadFooterAdviceCol: {
-    flex: 1,
-    minWidth: '200px',
-  },
-  letterpadFooterAdviceText: {
-    margin: 0,
-    fontSize: '11px',
-    fontWeight: '600',
-    color: '#4B5563',
-  },
-  letterpadFooterTimingsText: {
-    margin: '3px 0 0 0',
-    fontSize: '10.5px',
-    fontWeight: '500',
-    color: '#64748B',
-  },
-  letterpadSignCol: {
-    textAlign: 'center',
-    minWidth: '170px',
-  },
-  letterpadCursiveSignature: {
-    fontFamily: '"Brush Script MT", cursive, sans-serif',
-    fontSize: '22px',
-    color: '#0D483E',
-    display: 'block',
-    lineHeight: 1,
-    marginBottom: '2px',
-  },
-  letterpadSignLine: {
-    height: '1px',
-    backgroundColor: '#0D483E',
-    width: '140px',
-    margin: '2px auto 4px auto',
-  },
-  letterpadSignName: {
-    fontSize: '12px',
-    fontWeight: '800',
-    color: '#111827',
-    display: 'block',
-  },
-  letterpadSignRole: {
-    fontSize: '10px',
-    fontWeight: '600',
-    color: '#4B5563',
-    display: 'block',
-  },
-  cleanTimingBadge: {
-    display: 'inline-block',
-    padding: '2px 8px',
-    borderRadius: '4px',
-    fontSize: '11px',
-    fontWeight: 700,
-    backgroundColor: '#F3F4F6',
-    color: '#000000',
-    border: '1px solid #000000',
-  },
-  cleanDietaryBox: {
-    marginTop: '14px',
-    padding: '9px 12px',
-    border: '1.5px solid #0D483E',
-    borderRadius: '6px',
-    backgroundColor: '#F0FDF4',
-  },
-  cleanDietaryTitle: {
-    fontSize: '11.5px',
-    fontWeight: 800,
-    color: '#0D483E',
-    letterSpacing: '0.3px',
-    marginBottom: '5px',
-    display: 'block',
-  },
-  cleanDietaryList: {
-    margin: 0,
-    paddingLeft: '18px',
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '3px',
-  },
-  cleanDietaryItem: {
-    fontSize: '11.5px',
-    fontWeight: 600,
-    color: '#166534',
-    lineHeight: '1.4',
+      billingActionsRow: {
+        display: 'flex',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      flexWrap: 'wrap',
+      gap: '8px',
+      paddingTop: '4px',
+      borderTop: '1px solid #EAD2B8',
+      position: 'relative',
+      zIndex: 1,
+  },
+      billingInputsGroup: {
+        display: 'flex',
+      alignItems: 'center',
+      gap: '6px',
+      flexWrap: 'nowrap',
+  },
+      billingField: {
+        display: 'flex',
+      flexDirection: 'column',
+      gap: '1px',
+  },
+      billingLabel: {
+        fontSize: '8.5px',
+      fontWeight: 800,
+      letterSpacing: '0.4px',
+      color: '#8C6339',
+      textTransform: 'uppercase',
+  },
+      billingInput: {
+        width: '68px',
+      height: '24px',
+      backgroundColor: '#FFFFFF',
+      border: '1px solid #D6C2AC',
+      borderRadius: '4px',
+      padding: '0 5px',
+      fontSize: '11.5px',
+      fontWeight: 700,
+      color: 'var(--text)',
+  },
+      dueDisplayBox: {
+        height: '24px',
+      display: 'flex',
+      alignItems: 'center',
+      fontSize: '13px',
+      fontWeight: 800,
+      padding: '0 4px',
+  },
+      actionButtonsGroup: {
+        display: 'flex',
+      alignItems: 'center',
+      gap: '5px',
+  },
+      cancelDraftBtn: {
+        height: '26px',
+      padding: '0 8px',
+      backgroundColor: '#FFFFFF',
+      border: '1px solid #D6C2AC',
+      borderRadius: '4px',
+      fontSize: '11px',
+      fontWeight: 600,
+      color: 'var(--text)',
+      cursor: 'pointer',
+  },
+      saveOnlyBtn: {
+        height: '26px',
+      padding: '0 10px',
+      backgroundColor: 'var(--surface-alt)',
+      border: '1px solid var(--border)',
+      borderRadius: '4px',
+      fontSize: '11px',
+      fontWeight: 700,
+      color: 'var(--primary)',
+      display: 'flex',
+      alignItems: 'center',
+      gap: '4px',
+      cursor: 'pointer',
+  },
+      saveAndPrintBtn: {
+        height: '26px',
+      padding: '0 12px',
+      backgroundColor: 'var(--primary)',
+      border: 'none',
+      borderRadius: '4px',
+      fontSize: '11px',
+      fontWeight: 700,
+      color: '#FFFFFF',
+      display: 'flex',
+      alignItems: 'center',
+      gap: '5px',
+      cursor: 'pointer',
+  },
+      shortcutPill: {
+        fontSize: '10px',
+      fontWeight: 700,
+      backgroundColor: '#EEF2F6',
+      color: '#475569',
+      padding: '1px 5px',
+      borderRadius: '4px',
+      marginLeft: '4px',
+      border: '1px solid #CBD5E1',
+  },
+      shortcutPillLight: {
+        fontSize: '10px',
+      fontWeight: 700,
+      backgroundColor: 'rgba(255, 255, 255, 0.22)',
+      color: '#FFFFFF',
+      padding: '1px 5px',
+      borderRadius: '4px',
+      marginLeft: '4px',
+      border: '1px solid rgba(255, 255, 255, 0.35)',
   },
 
-  // Due Breakdown Modals
-  dueModalCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: '8px',
-    width: '100%',
-    maxWidth: '720px',
-    maxHeight: '90vh',
-    display: 'flex',
-    flexDirection: 'column',
-    boxShadow: 'var(--shadow-lg)',
-    overflow: 'hidden',
+      // Dragger Bars
+      verticalDraggerBar: {
+        width: '8px',
+      cursor: 'col-resize',
+      position: 'relative',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderRadius: '4px',
+      flexShrink: 0,
+      transition: 'background-color 0.15s ease',
+      userSelect: 'none',
   },
-  dueModalHeader: {
-    display: 'flex',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    padding: '12px 16px',
-    borderBottom: '1px solid #E2E8F0',
-    backgroundColor: '#F8FAFC',
+      draggerGripV: {
+        display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      width: '100%',
+      pointerEvents: 'none',
   },
-  dueModalTitle: {
-    fontSize: '14px',
-    fontWeight: 700,
-    color: '#0F172A',
-    margin: 0,
+      horizontalDraggerBar: {
+        height: '14px',
+      cursor: 'row-resize',
+      position: 'relative',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderRadius: '4px',
+      margin: '2px 0',
+      flexShrink: 0,
+      transition: 'background-color 0.15s ease',
+      userSelect: 'none',
   },
-  dueModalSubtitle: {
-    fontSize: '11px',
-    color: '#64748B',
-    margin: '3px 0 0 0',
+      draggerGripH: {
+        display: 'flex',
+      alignItems: 'center',
+      gap: '6px',
+      pointerEvents: 'none',
   },
-  dueModalStatsRow: {
-    display: 'grid',
-    gridTemplateColumns: 'repeat(3, 1fr)',
-    gap: '8px',
-    padding: '10px 16px',
-    backgroundColor: '#FAFAFA',
-    borderBottom: '1px solid #E2E8F0',
+      draggerHintText: {
+        fontSize: '9px',
+      color: 'var(--text-muted)',
+      fontWeight: 600,
+      letterSpacing: '0.2px',
   },
-  dueKpiCard: {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '2px',
-    padding: '8px 10px',
-    backgroundColor: '#FFFFFF',
-    border: '1px solid #E2E8F0',
-    borderRadius: '6px',
-    textAlign: 'center',
+
+      // Visit History Pane
+      visitHistoryPane: {
+        display: 'flex',
+      flexDirection: 'column',
+      minWidth: '240px',
+      flex: 1,
+      height: '100%',
+      minHeight: 0,
+      overflowY: 'auto',
   },
-  dueKpiLabel: {
-    fontSize: '9.5px',
-    fontWeight: 800,
-    letterSpacing: '0.4px',
-    color: '#64748B',
-    textTransform: 'uppercase',
+      historyListSection: {
+        display: 'flex',
+      flexDirection: 'column',
+      gap: '6px',
   },
-  dueKpiValue: {
-    fontSize: '16px',
-    fontWeight: 800,
-    color: '#0F172A',
+      historySectionHeaderRow: {
+        display: 'flex',
+      justifyContent: 'space-between',
+      alignItems: 'center',
   },
-  dueFilterRow: {
-    display: 'flex',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    padding: '8px 16px',
-    borderBottom: '1px solid #F1F5F9',
-    backgroundColor: '#FFFFFF',
-    flexWrap: 'wrap',
-    gap: '8px',
+      historySectionSubTitle: {
+        fontSize: '12px',
+      fontWeight: 700,
+      color: 'var(--text)',
+      margin: 0,
   },
-  dueFilterBtn: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: '4px',
-    padding: '3px 10px',
-    borderRadius: '12px',
-    border: 'none',
-    fontSize: '11px',
-    fontWeight: 600,
-    cursor: 'pointer',
-    transition: 'all 0.15s ease',
+      emptyState: {
+        backgroundColor: '#FFFFFF',
+      border: '1px dashed var(--border)',
+      borderRadius: '6px',
+      padding: '12px',
+      textAlign: 'center',
+      fontSize: '11px',
+      color: 'var(--text-muted)',
   },
-  dueTableWrap: {
-    flex: 1,
-    overflowY: 'auto',
-    padding: '0 16px',
-    maxHeight: '340px',
+      visitsListGrid: {
+        display: 'flex',
+      flexDirection: 'column',
+      gap: '6px',
   },
-  dueTable: {
-    width: '100%',
-    borderCollapse: 'collapse',
-    fontSize: '11px',
+      visitHistoryCard: {
+        backgroundColor: '#FFFFFF',
+      border: '1px solid #E2E8F0',
+      borderLeft: '3px solid #146B5C',
+      borderRadius: '6px',
+      padding: '6px 10px',
+      display: 'flex',
+      flexDirection: 'column',
+      gap: '4px',
+      boxShadow: '0 1px 2px rgba(15, 23, 42, 0.04)',
+      transition: 'all 0.15s ease',
   },
-  dueTableHeadTr: {
-    backgroundColor: '#F8FAFC',
-    borderBottom: '1px solid #E2E8F0',
-    position: 'sticky',
-    top: 0,
-    zIndex: 1,
+      visitCardHeader: {
+        display: 'flex',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      flexWrap: 'wrap',
+      gap: '6px',
+      paddingBottom: '3px',
+      borderBottom: '1px solid #F1F5F9',
   },
-  dueTh: {
-    padding: '8px 6px',
-    fontSize: '10px',
-    fontWeight: 700,
-    color: '#64748B',
-    letterSpacing: '0.3px',
-    textAlign: 'left',
+      visitCardDate: {
+        display: 'flex',
+      alignItems: 'center',
+      gap: '6px',
+      fontSize: '11px',
+      color: '#0F172A',
+      flexWrap: 'wrap',
   },
-  dueTableTr: {
-    borderBottom: '1px solid #F1F5F9',
-    transition: 'background-color 0.1s ease',
+      visitDateText: {
+        fontWeight: 700,
+      fontSize: '11.5px',
+      color: '#0F172A',
   },
-  dueTd: {
-    padding: '8px 6px',
-    verticalAlign: 'middle',
+      vitalsBadgeBP: {
+        backgroundColor: '#EFF6FF',
+      border: '1px solid #BFDBFE',
+      color: '#1D4ED8',
+      fontSize: '9.5px',
+      fontWeight: 600,
+      padding: '1px 6px',
+      borderRadius: '10px',
   },
-  dueStatusBadge: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    padding: '2px 8px',
-    borderRadius: '12px',
-    fontSize: '10px',
-    fontWeight: 600,
-    border: '1px solid',
+      vitalsBadgeSugar: {
+        backgroundColor: '#FFFBEB',
+      border: '1px solid #FDE68A',
+      color: '#B45309',
+      fontSize: '9.5px',
+      fontWeight: 600,
+      padding: '1px 6px',
+      borderRadius: '10px',
   },
-  dueActionBtn: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: '3px',
-    backgroundColor: '#EFF6FF',
-    border: '1px solid #BFDBFE',
-    color: '#1D4ED8',
-    fontSize: '10px',
-    fontWeight: 600,
-    padding: '3px 8px',
-    borderRadius: '4px',
-    cursor: 'pointer',
+      vitalsBadgeOther: {
+        backgroundColor: '#FAF5FF',
+      border: '1px solid #E9D5FF',
+      color: '#7E22CE',
+      fontSize: '9.5px',
+      fontWeight: 600,
+      padding: '1px 6px',
+      borderRadius: '10px',
   },
-  dueEmptyBox: {
-    display: 'flex',
-    flexDirection: 'column',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: '8px',
-    padding: '36px 16px',
-    backgroundColor: '#F0FDF4',
-    borderRadius: '6px',
-    margin: '16px 0',
+      visitCardActions: {
+        display: 'flex',
+      alignItems: 'center',
+      gap: '4px',
+      flexWrap: 'wrap',
   },
-  dueModalFooter: {
-    display: 'flex',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    padding: '10px 16px',
-    borderTop: '1px solid #E2E8F0',
-    backgroundColor: '#F8FAFC',
+      visitDueBadge: {
+        fontSize: '9.5px',
+      fontWeight: 700,
+      padding: '1px 6px',
+      borderRadius: '10px',
+      border: '1px solid transparent',
+  },
+      editVisitBtn: {
+        display: 'inline-flex',
+      alignItems: 'center',
+      gap: '3px',
+      backgroundColor: '#F8FAFC',
+      border: '1px solid #CBD5E1',
+      color: '#334155',
+      fontSize: '10px',
+      fontWeight: 600,
+      padding: '2px 7px',
+      borderRadius: '4px',
+      cursor: 'pointer',
+      transition: 'all 0.15s ease',
+  },
+      printPastRxBtn: {
+        display: 'inline-flex',
+      alignItems: 'center',
+      gap: '3px',
+      backgroundColor: '#EFF6FF',
+      border: '1px solid #BFDBFE',
+      color: '#1D4ED8',
+      fontSize: '10px',
+      fontWeight: 600,
+      padding: '2px 7px',
+      borderRadius: '4px',
+      cursor: 'pointer',
+      transition: 'all 0.15s ease',
+  },
+      deleteVisitBtn: {
+        display: 'inline-flex',
+      alignItems: 'center',
+      gap: '3px',
+      backgroundColor: '#FEF2F2',
+      border: '1px solid #FECACA',
+      color: '#DC2626',
+      fontSize: '10px',
+      fontWeight: 600,
+      padding: '2px 7px',
+      borderRadius: '4px',
+      cursor: 'pointer',
+      transition: 'all 0.15s ease',
+  },
+      complaintBlock: {
+        backgroundColor: '#FFF7F7',
+      border: '1px solid #FECACA',
+      borderRadius: '4px',
+      padding: '3px 8px',
+      display: 'flex',
+      alignItems: 'center',
+      gap: '6px',
+      flexWrap: 'wrap',
+  },
+      complaintHeaderRow: {
+        display: 'inline-flex',
+      alignItems: 'center',
+      gap: '3px',
+      flexShrink: 0,
+  },
+      complaintHeaderLabel: {
+        fontSize: '10px',
+      fontWeight: 800,
+      color: '#B91C1C',
+      textTransform: 'uppercase',
+      letterSpacing: '0.2px',
+  },
+      investigationBlock: {
+        backgroundColor: '#F0F9FF',
+      border: '1px solid #BAE6FD',
+      borderRadius: '4px',
+      padding: '3px 8px',
+      display: 'flex',
+      alignItems: 'center',
+      gap: '6px',
+      flexWrap: 'wrap',
+  },
+      investigationHeaderRow: {
+        display: 'inline-flex',
+      alignItems: 'center',
+      gap: '3px',
+      flexShrink: 0,
+  },
+      investigationHeaderLabel: {
+        fontSize: '10px',
+      fontWeight: 800,
+      color: '#0369A1',
+      textTransform: 'uppercase',
+      letterSpacing: '0.2px',
+  },
+      clinicalChipsRow: {
+        display: 'inline-flex',
+      alignItems: 'center',
+      gap: '4px',
+      flexWrap: 'wrap',
+  },
+      complaintChip: {
+        backgroundColor: '#FFFFFF',
+      border: '1px solid #FECACA',
+      color: '#991B1B',
+      fontSize: '10px',
+      fontWeight: 700,
+      padding: '1px 6px',
+      borderRadius: '3px',
+      boxShadow: '0 1px 1px rgba(0,0,0,0.02)',
+  },
+      investigationChip: {
+        backgroundColor: '#FFFFFF',
+      border: '1px solid #BAE6FD',
+      color: '#0369A1',
+      fontSize: '10px',
+      fontWeight: 700,
+      padding: '1px 6px',
+      borderRadius: '3px',
+      boxShadow: '0 1px 1px rgba(0,0,0,0.02)',
+  },
+      pastTreatmentsBlock: {
+        backgroundColor: '#FFFDF9',
+      border: '1px solid #FED7AA',
+      borderRadius: '4px',
+      padding: '3px 8px',
+      display: 'flex',
+      alignItems: 'center',
+      gap: '6px',
+      flexWrap: 'wrap',
+  },
+      treatmentHeaderRow: {
+        display: 'inline-flex',
+      alignItems: 'center',
+      gap: '3px',
+      flexShrink: 0,
+  },
+      treatmentHeaderLabel: {
+        fontSize: '10px',
+      fontWeight: 800,
+      color: '#C2410C',
+      textTransform: 'uppercase',
+      letterSpacing: '0.2px',
+  },
+      treatmentChipsRow: {
+        display: 'inline-flex',
+      alignItems: 'center',
+      gap: '4px',
+      flexWrap: 'wrap',
+  },
+      treatmentChip: {
+        backgroundColor: '#FFFFFF',
+      border: '1px solid #FDBA74',
+      color: '#9A3412',
+      fontSize: '10px',
+      fontWeight: 700,
+      padding: '1px 6px',
+      borderRadius: '3px',
+      boxShadow: '0 1px 1px rgba(0,0,0,0.02)',
+  },
+      pastPrescriptionBlock: {
+        backgroundColor: '#F0FDF4',
+      border: '1px solid #BBF7D0',
+      borderRadius: '4px',
+      padding: '3px 8px',
+      display: 'flex',
+      alignItems: 'center',
+      gap: '6px',
+      flexWrap: 'wrap',
+  },
+      rxHeaderRow: {
+        display: 'inline-flex',
+      alignItems: 'center',
+      gap: '3px',
+      flexShrink: 0,
+  },
+      rxHeaderLabel: {
+        fontSize: '10px',
+      fontWeight: 800,
+      color: '#15803D',
+      textTransform: 'uppercase',
+      letterSpacing: '0.2px',
+  },
+      pastRxChips: {
+        display: 'inline-flex',
+      flexWrap: 'wrap',
+      gap: '4px',
+  },
+      rxCard: {
+        display: 'inline-flex',
+      alignItems: 'center',
+      gap: '4px',
+      backgroundColor: '#FFFFFF',
+      border: '1px solid #86EFAC',
+      borderRadius: '4px',
+      padding: '1px 6px',
+      fontSize: '10px',
+      boxShadow: '0 1px 1px rgba(0,0,0,0.02)',
+  },
+      rxMedName: {
+        fontWeight: 700,
+      color: '#0F172A',
+  },
+      rxQtyBadge: {
+        backgroundColor: '#F1F5F9',
+      color: '#475569',
+      fontSize: '9px',
+      fontWeight: 600,
+      padding: '0 4px',
+      borderRadius: '3px',
+  },
+      rxDoseBadge: {
+        backgroundColor: '#EFF6FF',
+      border: '1px solid #BFDBFE',
+      color: '#1D4ED8',
+      fontSize: '9.5px',
+      fontWeight: 700,
+      padding: '0 4px',
+      borderRadius: '3px',
+      letterSpacing: '0.2px',
+  },
+      rxTimingBadge: {
+        backgroundColor: '#FEF3C7',
+      border: '1px solid #FDE68A',
+      color: '#92400E',
+      fontSize: '9px',
+      fontWeight: 700,
+      padding: '0 4px',
+      borderRadius: '3px',
+  },
+      visitFinancialStrip: {
+        display: 'flex',
+      alignItems: 'center',
+      gap: '6px',
+      fontSize: '10px',
+      color: '#64748B',
+      paddingTop: '2px',
+      borderTop: '1px dashed #E2E8F0',
+  },
+      stripDot: {
+        color: '#CBD5E1',
+      fontWeight: 700,
+  },
+
+      // Modals
+      modalOverlay: {
+        position: 'fixed',
+      top: 0,
+      left: 0,
+      right: 0,
+      bottom: 0,
+      backgroundColor: 'rgba(15, 23, 42, 0.65)',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      zIndex: 1000005,
+      padding: '16px',
+      boxSizing: 'border-box',
+      backdropFilter: 'blur(2px)',
+  },
+      modalCard: {
+        backgroundColor: '#FFFFFF',
+      borderRadius: '8px',
+      width: '100%',
+      maxWidth: '520px',
+      boxShadow: 'var(--shadow-lg)',
+      overflow: 'hidden',
+  },
+      modalHeader: {
+        display: 'flex',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      padding: '10px 14px',
+      borderBottom: '1px solid var(--border)',
+      backgroundColor: 'var(--surface-alt)',
+  },
+      modalHeaderTitle: {
+        display: 'flex',
+      alignItems: 'center',
+      gap: '6px',
+      fontSize: '14px',
+      fontWeight: 700,
+      color: 'var(--text)',
+  },
+      closeModalBtn: {
+        background: 'none',
+      border: 'none',
+      cursor: 'pointer',
+      color: 'var(--text-muted)',
+      padding: '2px',
+  },
+      modalForm: {
+        padding: '14px',
+      display: 'flex',
+      flexDirection: 'column',
+      gap: '10px',
+  },
+      formGroup: {
+        display: 'flex',
+      flexDirection: 'column',
+      gap: '4px',
+  },
+      formLabel: {
+        fontSize: '11px',
+      fontWeight: 700,
+      color: 'var(--text)',
+  },
+      modalInput: {
+        width: '100%',
+      height: '34px',
+      backgroundColor: '#FFFFFF',
+      border: '1px solid var(--border)',
+      borderRadius: '5px',
+      padding: '0 10px',
+      fontSize: '14px',
+      fontWeight: 700,
+      color: 'var(--text)',
+  },
+      formGrid2: {
+        display: 'grid',
+      gridTemplateColumns: '1fr 1fr',
+      gap: '10px',
+  },
+      modalFooter: {
+        display: 'flex',
+      justifyContent: 'flex-end',
+      gap: '8px',
+      marginTop: '6px',
+      paddingTop: '10px',
+      borderTop: '1px solid var(--border)',
+  },
+      modalCancelBtn: {
+        height: '30px',
+      padding: '0 12px',
+      backgroundColor: '#FFFFFF',
+      border: '1px solid var(--border)',
+      borderRadius: '5px',
+      fontSize: '11px',
+      fontWeight: 600,
+      color: 'var(--text)',
+      cursor: 'pointer',
+  },
+      modalSubmitBtn: {
+        height: '30px',
+      padding: '0 16px',
+      backgroundColor: 'var(--primary)',
+      border: 'none',
+      borderRadius: '5px',
+      fontSize: '11px',
+      fontWeight: 700,
+      color: '#FFFFFF',
+      cursor: 'pointer',
+  },
+      modalBodyText: {
+        padding: '14px',
+      fontSize: '13px',
+      color: 'var(--text)',
+      lineHeight: '1.4',
+  },
+      dangerConfirmBtn: {
+        height: '30px',
+      padding: '0 14px',
+      backgroundColor: 'var(--danger)',
+      border: 'none',
+      borderRadius: '5px',
+      fontSize: '11px',
+      fontWeight: 700,
+      color: '#FFFFFF',
+      cursor: 'pointer',
+  },
+
+      // Print Modal
+      printModalCard: {
+        backgroundColor: '#FFFFFF',
+      borderRadius: '10px',
+      width: '100%',
+      maxWidth: '860px',
+      height: '92vh',
+      maxHeight: '92vh',
+      display: 'flex',
+      flexDirection: 'column',
+      boxShadow: '0 25px 60px -12px rgba(0, 0, 0, 0.45)',
+      overflow: 'hidden',
+      position: 'relative',
+      margin: 'auto',
+  },
+      printModalHeader: {
+        display: 'flex',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      padding: '10px 16px',
+      backgroundColor: 'var(--surface-alt)',
+      borderBottom: '1px solid var(--border)',
+      flexShrink: 0,
+  },
+      printClinicBadge: {
+        display: 'flex',
+      alignItems: 'center',
+      gap: '6px',
+      fontSize: '13px',
+      fontWeight: 700,
+      color: 'var(--primary)',
+  },
+      printActionButtons: {
+        display: 'flex',
+      alignItems: 'center',
+      gap: '8px',
+  },
+      printTriggerBtn: {
+        display: 'flex',
+      alignItems: 'center',
+      gap: '6px',
+      backgroundColor: 'var(--primary)',
+      color: '#FFFFFF',
+      fontSize: '12px',
+      fontWeight: 700,
+      padding: '6px 14px',
+      borderRadius: '5px',
+      border: 'none',
+      cursor: 'pointer',
+      boxShadow: '0 2px 5px rgba(20, 107, 92, 0.25)',
+  },
+      printModalFooter: {
+        display: 'flex',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      padding: '10px 16px',
+      backgroundColor: 'var(--surface-alt)',
+      borderTop: '1px solid var(--border)',
+      flexShrink: 0,
+  },
+      printFooterCloseBtn: {
+        padding: '6px 14px',
+      borderRadius: '5px',
+      border: '1px solid var(--border)',
+      backgroundColor: '#FFFFFF',
+      color: '#475569',
+      fontSize: '12px',
+      fontWeight: 600,
+      cursor: 'pointer',
+  },
+
+      // Print Modal Interactive Controls Bar
+      printControlPanel: {
+        backgroundColor: '#F8FAF9',
+      borderBottom: '1px solid var(--border)',
+      padding: '8px 16px',
+      display: 'flex',
+      flexDirection: 'column',
+      gap: '8px',
+      flexShrink: 0,
+  },
+      printOptionRow: {
+        display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      flexWrap: 'wrap',
+      gap: '8px',
+  },
+      printOptionLabelCol: {
+        display: 'flex',
+      alignItems: 'center',
+      gap: '6px',
+  },
+      printOptionHeading: {
+        fontSize: '11.5px',
+      fontWeight: 800,
+      color: 'var(--text)',
+      letterSpacing: '0.2px',
+  },
+      langPillsGroup: {
+        display: 'flex',
+      alignItems: 'center',
+      gap: '6px',
+  },
+      langPillBtn: {
+        display: 'inline-flex',
+      alignItems: 'center',
+      gap: '5px',
+      padding: '4px 12px',
+      borderRadius: '16px',
+      border: '1px solid var(--border)',
+      fontSize: '11px',
+      cursor: 'pointer',
+      transition: 'all 0.15s ease',
+  },
+      dietaryControlBox: {
+        display: 'flex',
+      flexDirection: 'column',
+      gap: '6px',
+      backgroundColor: '#FFFFFF',
+      border: '1px solid var(--border)',
+      borderRadius: '6px',
+      padding: '8px 12px',
+  },
+      dietaryControlHeader: {
+        display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+  },
+      clearDietaryBtn: {
+        background: 'none',
+      border: 'none',
+      color: 'var(--danger)',
+      fontSize: '10.5px',
+      fontWeight: 600,
+      cursor: 'pointer',
+      padding: '0 4px',
+  },
+      dietarySearchInput: {
+        width: '100%',
+      height: '30px',
+      fontSize: '13.5px',
+      fontWeight: 700,
+      backgroundColor: 'var(--surface-alt)',
+      border: '1px solid var(--border)',
+      borderRadius: '4px',
+      padding: '0 8px',
+  },
+      quickChipsWrapper: {
+        display: 'flex',
+      flexDirection: 'column',
+      gap: '4px',
+      marginTop: '2px',
+  },
+      quickChipsLabel: {
+        fontSize: '10px',
+      fontWeight: 700,
+      color: 'var(--text-muted)',
+      textTransform: 'uppercase',
+      letterSpacing: '0.3px',
+  },
+      quickChipsRow: {
+        display: 'flex',
+      alignItems: 'center',
+      flexWrap: 'wrap',
+      gap: '5px',
+  },
+      masterDietaryChip: {
+        display: 'inline-flex',
+      alignItems: 'center',
+      padding: '2px 8px',
+      borderRadius: '12px',
+      border: '1px solid var(--border)',
+      fontSize: '10px',
+      fontWeight: 600,
+      cursor: 'pointer',
+      transition: 'all 0.15s ease',
+  },
+      selectedDietaryPillsRow: {
+        display: 'flex',
+      alignItems: 'center',
+      flexWrap: 'wrap',
+      gap: '6px',
+      marginTop: '2px',
+      paddingTop: '4px',
+      borderTop: '1px dashed var(--border)',
+  },
+      activeDietaryTag: {
+        display: 'inline-flex',
+      alignItems: 'center',
+      gap: '4px',
+      backgroundColor: '#D1FAE5',
+      color: '#065F46',
+      border: '1px solid #6EE7B7',
+      padding: '1px 7px',
+      borderRadius: '10px',
+      fontSize: '10px',
+      fontWeight: 600,
+  },
+      removeDietaryTagBtn: {
+        background: 'none',
+      border: 'none',
+      color: '#047857',
+      fontSize: '12px',
+      fontWeight: 'bold',
+      cursor: 'pointer',
+      padding: 0,
+      lineHeight: 1,
+  },
+      printHelpNotice: {
+        fontSize: '10.5px',
+      color: '#0E4F44',
+      backgroundColor: '#E6F4EA',
+      padding: '4px 8px',
+      borderRadius: '4px',
+      display: 'flex',
+      alignItems: 'center',
+      gap: '4px',
+  },
+
+      // Doctor's Letterpad Printable Paper Document (#printable-rx)
+      cleanRxPaper: {
+        padding: '24px 30px',
+      overflowY: 'auto',
+      backgroundColor: '#FFFFFF',
+      color: '#000000',
+      minHeight: 0,
+      flex: 1,
+      display: 'flex',
+      flexDirection: 'column',
+      gap: '10px',
+      fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+      position: 'relative',
+  },
+      letterpadTopRow: {
+        display: 'flex',
+      justifyContent: 'space-between',
+      alignItems: 'flex-start',
+      gap: '12px',
+  },
+      letterpadDocName: {
+        fontSize: '27px',
+      fontWeight: '900',
+      color: '#0B63AC',
+      letterSpacing: '0.4px',
+      lineHeight: 1.1,
+      fontFamily: "'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif",
+      textShadow: '0.5px 0.5px 0px rgba(11,99,172,0.15)',
+  },
+      letterpadDocSubRow: {
+        display: 'flex',
+      alignItems: 'baseline',
+      gap: '6px',
+      marginTop: '2px',
+  },
+      letterpadDocSpecialty: {
+        fontSize: '12.5px',
+      fontWeight: '800',
+      color: '#0088CC',
+      letterSpacing: '0.6px',
+      textTransform: 'uppercase',
+  },
+      letterpadDocDegree: {
+        fontSize: '11.5px',
+      fontWeight: '700',
+      color: '#334155',
+  },
+      letterpadRightContact: {
+        textAlign: 'right',
+      display: 'flex',
+      flexDirection: 'column',
+      gap: '2px',
+      flexShrink: 0,
+  },
+      letterpadContactLine: {
+        fontSize: '12px',
+      fontWeight: '700',
+      color: '#1E293B',
+  },
+      letterpadAddressBar: {
+        backgroundColor: '#D4D8DC',
+      border: '1px solid #CBD5E1',
+      borderRadius: '3px',
+      padding: '3px 8px',
+      margin: '4px 0 6px 0',
+      textAlign: 'center',
+      fontSize: '10.5px',
+      fontStyle: 'italic',
+      fontWeight: '600',
+      color: '#1E293B',
+      letterSpacing: '0.2px',
+  },
+      letterpadForDateRow: {
+        display: 'flex',
+      justifyContent: 'space-between',
+      alignItems: 'baseline',
+      padding: '3px 0 5px 0',
+      position: 'relative',
+      zIndex: 1,
+  },
+      photoPatientInfoBlock: {
+        display: 'flex',
+      flexDirection: 'column',
+      gap: '3px',
+      margin: '3px 0 5px 0',
+      position: 'relative',
+      zIndex: 1,
+  },
+      photoPatientInfoRow: {
+        display: 'flex',
+      justifyContent: 'space-between',
+      alignItems: 'baseline',
+      fontSize: '12px',
+      color: '#000000',
+  },
+      photoPatientColLeft: {
+        width: '58%',
+      display: 'flex',
+      alignItems: 'baseline',
+      gap: '4px',
+  },
+      photoPatientColRight: {
+        width: '42%',
+      display: 'flex',
+      alignItems: 'baseline',
+      gap: '4px',
+  },
+      photoPatientLabel: {
+        fontWeight: 700,
+      fontSize: '12px',
+      color: '#000000',
+  },
+      photoPatientValue: {
+        fontWeight: 600,
+      fontSize: '12px',
+      color: '#000000',
+  },
+      photoPatientValueBold: {
+        fontWeight: 800,
+      fontSize: '12.5px',
+      color: '#000000',
+      textTransform: 'uppercase',
+  },
+      photoBlackDivider: {
+        height: '1px',
+      backgroundColor: '#000000',
+      width: '100%',
+      margin: '3px 0 5px 0',
+      position: 'relative',
+      zIndex: 1,
+  },
+      photoRxRow: {
+        display: 'flex',
+      alignItems: 'center',
+      margin: '1px 0 3px 0',
+      position: 'relative',
+      zIndex: 1,
+  },
+      photoRxSymbol: {
+        fontSize: '22px',
+      fontWeight: 900,
+      fontFamily: 'serif',
+      color: '#000000',
+      lineHeight: 1,
+  },
+      photoRxTable: {
+        width: '100%',
+      borderCollapse: 'collapse',
+      fontSize: '11px',
+      color: '#000000',
+      position: 'relative',
+      zIndex: 1,
+  },
+      photoRxTh: {
+        padding: '4px 6px',
+      color: '#000000',
+      fontWeight: 700,
+      fontSize: '11px',
+      borderBottom: '1.5px solid #000000',
+  },
+      photoRxTr: {
+        borderBottom: '1px solid #E2E8F0',
+  },
+      photoRxTdMedName: {
+        padding: '7px 6px',
+      fontSize: '12px',
+      fontWeight: 800,
+      color: '#000000',
+      textTransform: 'uppercase',
+      verticalAlign: 'middle',
+  },
+      photoRxTdQty: {
+        padding: '7px 6px',
+      fontSize: '12px',
+      fontWeight: 800,
+      color: '#000000',
+      textAlign: 'center',
+      verticalAlign: 'middle',
+  },
+      photoRxTdDose: {
+        padding: '5px 4px',
+      textAlign: 'center',
+      verticalAlign: 'middle',
+  },
+      photoDoseMiniTable: {
+        borderCollapse: 'collapse',
+      border: '1px solid #000000',
+      margin: '0 auto',
+      fontSize: '9px',
+      backgroundColor: '#FFFFFF',
+  },
+      photoDoseMiniTh: {
+        padding: '1px 5px',
+      borderRight: '1px solid #000000',
+      borderBottom: '1px solid #000000',
+      fontWeight: 600,
+      fontSize: '9px',
+      color: '#000000',
+      textAlign: 'center',
+      whiteSpace: 'nowrap',
+  },
+      photoDoseMiniTd: {
+        padding: '2px 5px',
+      borderRight: '1px solid #000000',
+      textAlign: 'center',
+      fontWeight: 800,
+      fontSize: '10px',
+      color: '#000000',
+      minWidth: '22px',
+      height: '14px',
+  },
+      photoDashText: {
+        fontSize: '13px',
+      fontWeight: 700,
+      color: '#000000',
+  },
+      photoRxTdInstruction: {
+        padding: '7px 6px',
+      fontSize: '11px',
+      fontWeight: 700,
+      color: '#000000',
+      verticalAlign: 'middle',
+  },
+      photoAdviceBox: {
+        border: '1px solid #000000',
+      borderRadius: '4px',
+      padding: '6px 10px',
+      marginTop: '10px',
+      marginBottom: '8px',
+      fontSize: '11px',
+      lineHeight: 1.45,
+      backgroundColor: '#FFFFFF',
+      position: 'relative',
+      zIndex: 1,
+  },
+      photoAdviceTitle: {
+        fontWeight: 800,
+      textDecoration: 'underline',
+      color: '#000000',
+  },
+      photoAdviceText: {
+        fontWeight: 700,
+      color: '#000000',
+  },
+      photoFooterDivider: {
+        height: '1px',
+      backgroundColor: '#CBD5E1',
+      width: '100%',
+      margin: '12px 0 6px 0',
+      position: 'relative',
+      zIndex: 1,
+  },
+      photoPharmacyBar: {
+        display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: '12px',
+      padding: '4px 0',
+      position: 'relative',
+      zIndex: 1,
+  },
+      photoPharmacyPlus: {
+        fontSize: '18px',
+      fontWeight: 900,
+      color: '#0F172A',
+      lineHeight: 1,
+  },
+      photoPharmacyText: {
+        fontSize: '15px',
+      fontWeight: 800,
+      fontStyle: 'italic',
+      color: '#0B63AC',
+      letterSpacing: '0.4px',
+      fontFamily: "'Segoe UI', -apple-system, sans-serif",
+  },
+      letterpadPatientRow: {
+        display: 'flex',
+      justifyContent: 'space-between',
+      alignItems: 'flex-end',
+      padding: '4px 0 8px 0',
+      borderBottom: '1px solid #94A3B8',
+      marginBottom: '8px',
+      position: 'relative',
+      zIndex: 1,
+  },
+      letterpadForUnderline: {
+        fontWeight: '800',
+      fontSize: '14px',
+      color: '#000000',
+      borderBottom: '1px dashed #64748B',
+      paddingBottom: '1px',
+      flex: 1,
+      textTransform: 'uppercase',
+  },
+      letterpadDateUnderline: {
+        fontWeight: '800',
+      fontSize: '13px',
+      color: '#000000',
+      borderBottom: '1px dashed #64748B',
+      paddingBottom: '1px',
+      minWidth: '95px',
+      textAlign: 'center',
+  },
+      letterpadClinicalBox: {
+        display: 'flex',
+      flexDirection: 'column',
+      gap: '5px',
+      padding: '4px 0 6px 0',
+      borderBottom: '1px solid #94A3B8',
+      marginBottom: '8px',
+      position: 'relative',
+      zIndex: 1,
+  },
+      letterpadClinicalRow: {
+        display: 'flex',
+      alignItems: 'baseline',
+      gap: '20px',
+      flexWrap: 'wrap',
+  },
+      letterpadVitalsItem: {
+        display: 'flex',
+      alignItems: 'baseline',
+      gap: '6px',
+      minWidth: '100px',
+  },
+      clinicalHeaderLabel: {
+        fontSize: '11px',
+      fontWeight: 900,
+      color: '#000000',
+      letterSpacing: '0.4px',
+      textTransform: 'uppercase',
+  },
+      clinicalValueUnderline: {
+        fontSize: '12px',
+      fontWeight: 700,
+      color: '#0F172A',
+      borderBottom: '1px dashed #64748B',
+      paddingBottom: '1px',
+      minWidth: '40px',
+  },
+      letterpadTreatmentsComplaintsRow: {
+        display: 'flex',
+      alignItems: 'center',
+      gap: '16px',
+      flexWrap: 'wrap',
+      marginTop: '2px',
+  },
+      letterpadTreatmentGroup: {
+        display: 'flex',
+      alignItems: 'center',
+      gap: '6px',
+  },
+      letterpadTBox: {
+        display: 'inline-flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      border: '1.5px solid #000000',
+      borderRadius: '3px',
+      fontWeight: 900,
+      fontSize: '11px',
+      padding: '0 4px',
+      height: '18px',
+      backgroundColor: '#F8FAFC',
+      color: '#000000',
+      lineHeight: 1,
+      letterSpacing: '0.5px',
+  },
+      letterpadTreatmentText: {
+        fontSize: '11.5px',
+      fontWeight: 700,
+      color: '#0F172A',
+  },
+      letterpadComplaintGroup: {
+        display: 'flex',
+      alignItems: 'baseline',
+      gap: '4px',
+  },
+      complaintBulletPoint: {
+        fontSize: '14px',
+      fontWeight: 900,
+      color: '#000000',
+      lineHeight: 1,
+  },
+      complaintTitleLabel: {
+        fontSize: '11px',
+      fontWeight: 900,
+      color: '#000000',
+      letterSpacing: '0.3px',
+      textTransform: 'uppercase',
+  },
+      complaintTextValue: {
+        fontSize: '11.5px',
+      fontWeight: 700,
+      color: '#0F172A',
+  },
+      letterpadPharmacyBar: {
+        marginTop: '22px',
+      padding: '6px 12px',
+      borderTop: '1.5px solid #CBD5E1',
+      backgroundColor: '#F8FAFC',
+      display: 'flex',
+      justifyContent: 'center',
+      alignItems: 'center',
+      gap: '12px',
+      position: 'relative',
+      zIndex: 1,
+  },
+      letterpadPharmacyPlus: {
+        fontSize: '18px',
+      fontWeight: '900',
+      color: '#0B63AC',
+      lineHeight: 1,
+  },
+      letterpadPharmacyText: {
+        fontSize: '13.5px',
+      fontWeight: '800',
+      color: '#0B63AC',
+      letterSpacing: '0.5px',
+      textTransform: 'uppercase',
+      fontFamily: "'Segoe UI', -apple-system, Roboto, sans-serif",
+  },
+      letterpadHeader: {
+        textAlign: 'center',
+      paddingBottom: '8px',
+      marginBottom: '4px',
+  },
+      letterpadClinicTitle: {
+        fontSize: '22px',
+      fontWeight: '900',
+      color: '#0D483E',
+      letterSpacing: '1px',
+      textTransform: 'uppercase',
+      margin: '0 0 3px 0',
+  },
+      letterpadClinicSub: {
+        fontSize: '11px',
+      fontWeight: '500',
+      color: '#4B5563',
+      margin: '0 0 3px 0',
+  },
+      letterpadDoctorLine: {
+        fontSize: '12px',
+      fontWeight: '600',
+      color: '#1F2937',
+      margin: '0 0 8px 0',
+  },
+      letterpadDividerLine: {
+        height: '2.5px',
+      backgroundColor: '#146B5C',
+      width: '100%',
+      margin: '0 auto',
+  },
+      letterpadPatientGrid: {
+        display: 'flex',
+      justifyContent: 'space-between',
+      alignItems: 'baseline',
+      padding: '6px 0',
+      flexWrap: 'wrap',
+      gap: '8px',
+  },
+      letterpadPatientDivider: {
+        height: '1px',
+      backgroundColor: '#CBD5E1',
+      width: '100%',
+      marginBottom: '6px',
+  },
+      cleanPatientBlock: {
+        display: 'flex',
+      alignItems: 'baseline',
+      gap: '8px',
+      flexWrap: 'wrap',
+  },
+      cleanLabel: {
+        fontSize: '12px',
+      fontWeight: 800,
+      color: '#000000',
+      letterSpacing: '0.4px',
+      textTransform: 'uppercase',
+  },
+      cleanPatientName: {
+        fontSize: '16px',
+      fontWeight: 800,
+      color: '#000000',
+      textTransform: 'uppercase',
+      letterSpacing: '0.2px',
+  },
+      cleanAge: {
+        fontSize: '12px',
+      fontWeight: 600,
+      color: '#333333',
+  },
+      cleanDateBlock: {
+        display: 'flex',
+      alignItems: 'baseline',
+      gap: '6px',
+  },
+      cleanDateValue: {
+        fontSize: '13.5px',
+      fontWeight: 700,
+      color: '#000000',
+  },
+      cleanRxBody: {
+        display: 'flex',
+      flexDirection: 'column',
+      gap: '8px',
+      marginTop: '2px',
+  },
+      cleanRxTitleRow: {
+        display: 'flex',
+      alignItems: 'center',
+      gap: '8px',
+      marginBottom: '2px',
+  },
+      cleanRxSymbol: {
+        fontSize: '24px',
+      fontWeight: 900,
+      color: '#146B5C',
+      fontFamily: 'serif',
+      lineHeight: 1,
+  },
+      cleanRxTitle: {
+        fontSize: '13px',
+      fontWeight: 800,
+      color: '#0D483E',
+      letterSpacing: '0.4px',
+  },
+      cleanRxTable: {
+        width: '100%',
+      borderCollapse: 'collapse',
+      fontSize: '11.5px',
+      color: '#000000',
+      marginTop: '2px',
+  },
+      cleanTh: {
+        padding: '7px 8px',
+      backgroundColor: '#F3F4F6',
+      border: '1px solid #000000',
+      color: '#000000',
+      fontWeight: 800,
+      fontSize: '11px',
+      letterSpacing: '0.3px',
+  },
+      cleanTd: {
+        padding: '7px 8px',
+      border: '1px solid #000000',
+      color: '#000000',
+      verticalAlign: 'middle',
+  },
+      cleanMedName: {
+        fontSize: '12.5px',
+      fontWeight: 800,
+      color: '#000000',
+  },
+      dosageCellWrapper: {
+        display: 'flex',
+      flexDirection: 'column',
+      gap: '3px',
+  },
+      dosageHeaderRow: {
+        display: 'flex',
+      alignItems: 'center',
+      gap: '6px',
+      flexWrap: 'wrap',
+  },
+      dosePillBadge: {
+        fontSize: '11px',
+      fontWeight: '800',
+      color: '#0F172A',
+      backgroundColor: '#F1F5F9',
+      padding: '1px 6px',
+      borderRadius: '4px',
+      border: '1px solid #CBD5E1',
+      letterSpacing: '0.6px',
+  },
+      timingPillBadge: {
+        fontSize: '10px',
+      fontWeight: '700',
+      padding: '1px 6px',
+      borderRadius: '4px',
+      border: '1px solid transparent',
+  },
+      humanDoseInstruction: {
+        fontSize: '11px',
+      fontWeight: '700',
+      color: '#0D483E',
+      marginTop: '1px',
+  },
+      letterpadFooterRow: {
+        marginTop: '20px',
+      paddingTop: '14px',
+      borderTop: '1px dashed #CBD5E1',
+      display: 'flex',
+      justifyContent: 'space-between',
+      alignItems: 'flex-end',
+      flexWrap: 'wrap',
+      gap: '14px',
+  },
+      letterpadFooterAdviceCol: {
+        flex: 1,
+      minWidth: '200px',
+  },
+      letterpadFooterAdviceText: {
+        margin: 0,
+      fontSize: '11px',
+      fontWeight: '600',
+      color: '#4B5563',
+  },
+      letterpadFooterTimingsText: {
+        margin: '3px 0 0 0',
+      fontSize: '10.5px',
+      fontWeight: '500',
+      color: '#64748B',
+  },
+      letterpadSignCol: {
+        textAlign: 'center',
+      minWidth: '170px',
+  },
+      letterpadCursiveSignature: {
+        fontFamily: '"Brush Script MT", cursive, sans-serif',
+      fontSize: '22px',
+      color: '#0D483E',
+      display: 'block',
+      lineHeight: 1,
+      marginBottom: '2px',
+  },
+      letterpadSignLine: {
+        height: '1px',
+      backgroundColor: '#0D483E',
+      width: '140px',
+      margin: '2px auto 4px auto',
+  },
+      letterpadSignName: {
+        fontSize: '12px',
+      fontWeight: '800',
+      color: '#111827',
+      display: 'block',
+  },
+      letterpadSignRole: {
+        fontSize: '10px',
+      fontWeight: '600',
+      color: '#4B5563',
+      display: 'block',
+  },
+      cleanTimingBadge: {
+        display: 'inline-block',
+      padding: '2px 8px',
+      borderRadius: '4px',
+      fontSize: '11px',
+      fontWeight: 700,
+      backgroundColor: '#F3F4F6',
+      color: '#000000',
+      border: '1px solid #000000',
+  },
+      cleanDietaryBox: {
+        marginTop: '14px',
+      padding: '9px 12px',
+      border: '1.5px solid #0D483E',
+      borderRadius: '6px',
+      backgroundColor: '#F0FDF4',
+  },
+      cleanDietaryTitle: {
+        fontSize: '11.5px',
+      fontWeight: 800,
+      color: '#0D483E',
+      letterSpacing: '0.3px',
+      marginBottom: '5px',
+      display: 'block',
+  },
+      cleanDietaryList: {
+        margin: 0,
+      paddingLeft: '18px',
+      display: 'flex',
+      flexDirection: 'column',
+      gap: '3px',
+  },
+      cleanDietaryItem: {
+        fontSize: '11.5px',
+      fontWeight: 600,
+      color: '#166534',
+      lineHeight: '1.4',
+  },
+
+      // Due Breakdown Modals
+      dueModalCard: {
+        backgroundColor: '#FFFFFF',
+      borderRadius: '8px',
+      width: '100%',
+      maxWidth: '720px',
+      maxHeight: '90vh',
+      display: 'flex',
+      flexDirection: 'column',
+      boxShadow: 'var(--shadow-lg)',
+      overflow: 'hidden',
+  },
+      dueModalHeader: {
+        display: 'flex',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      padding: '12px 16px',
+      borderBottom: '1px solid #E2E8F0',
+      backgroundColor: '#F8FAFC',
+  },
+      dueModalTitle: {
+        fontSize: '14px',
+      fontWeight: 700,
+      color: '#0F172A',
+      margin: 0,
+  },
+      dueModalSubtitle: {
+        fontSize: '11px',
+      color: '#64748B',
+      margin: '3px 0 0 0',
+  },
+      dueModalStatsRow: {
+        display: 'grid',
+      gridTemplateColumns: 'repeat(3, 1fr)',
+      gap: '8px',
+      padding: '10px 16px',
+      backgroundColor: '#FAFAFA',
+      borderBottom: '1px solid #E2E8F0',
+  },
+      dueKpiCard: {
+        display: 'flex',
+      flexDirection: 'column',
+      gap: '2px',
+      padding: '8px 10px',
+      backgroundColor: '#FFFFFF',
+      border: '1px solid #E2E8F0',
+      borderRadius: '6px',
+      textAlign: 'center',
+  },
+      dueKpiLabel: {
+        fontSize: '9.5px',
+      fontWeight: 800,
+      letterSpacing: '0.4px',
+      color: '#64748B',
+      textTransform: 'uppercase',
+  },
+      dueKpiValue: {
+        fontSize: '16px',
+      fontWeight: 800,
+      color: '#0F172A',
+  },
+      dueFilterRow: {
+        display: 'flex',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      padding: '8px 16px',
+      borderBottom: '1px solid #F1F5F9',
+      backgroundColor: '#FFFFFF',
+      flexWrap: 'wrap',
+      gap: '8px',
+  },
+      dueFilterBtn: {
+        display: 'inline-flex',
+      alignItems: 'center',
+      gap: '4px',
+      padding: '3px 10px',
+      borderRadius: '12px',
+      border: 'none',
+      fontSize: '11px',
+      fontWeight: 600,
+      cursor: 'pointer',
+      transition: 'all 0.15s ease',
+  },
+      dueTableWrap: {
+        flex: 1,
+      overflowY: 'auto',
+      padding: '0 16px',
+      maxHeight: '340px',
+  },
+      dueTable: {
+        width: '100%',
+      borderCollapse: 'collapse',
+      fontSize: '11px',
+  },
+      dueTableHeadTr: {
+        backgroundColor: '#F8FAFC',
+      borderBottom: '1px solid #E2E8F0',
+      position: 'sticky',
+      top: 0,
+      zIndex: 1,
+  },
+      dueTh: {
+        padding: '8px 6px',
+      fontSize: '10px',
+      fontWeight: 700,
+      color: '#64748B',
+      letterSpacing: '0.3px',
+      textAlign: 'left',
+  },
+      dueTableTr: {
+        borderBottom: '1px solid #F1F5F9',
+      transition: 'background-color 0.1s ease',
+  },
+      dueTd: {
+        padding: '8px 6px',
+      verticalAlign: 'middle',
+  },
+      dueStatusBadge: {
+        display: 'inline-flex',
+      alignItems: 'center',
+      padding: '2px 8px',
+      borderRadius: '12px',
+      fontSize: '10px',
+      fontWeight: 600,
+      border: '1px solid',
+  },
+      dueActionBtn: {
+        display: 'inline-flex',
+      alignItems: 'center',
+      gap: '3px',
+      backgroundColor: '#EFF6FF',
+      border: '1px solid #BFDBFE',
+      color: '#1D4ED8',
+      fontSize: '10px',
+      fontWeight: 600,
+      padding: '3px 8px',
+      borderRadius: '4px',
+      cursor: 'pointer',
+  },
+      dueEmptyBox: {
+        display: 'flex',
+      flexDirection: 'column',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: '8px',
+      padding: '36px 16px',
+      backgroundColor: '#F0FDF4',
+      borderRadius: '6px',
+      margin: '16px 0',
+  },
+      dueModalFooter: {
+        display: 'flex',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      padding: '10px 16px',
+      borderTop: '1px solid #E2E8F0',
+      backgroundColor: '#F8FAFC',
   },
 };
