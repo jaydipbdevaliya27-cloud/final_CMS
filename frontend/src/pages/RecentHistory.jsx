@@ -573,8 +573,7 @@ export const RecentHistory = ({
       });
     }
 
-    // 4. LAB (Investigations & Radiology from Patient Record, showing Report Type with Lab Name)
-    const seenLabItems = new Set();
+    // 4. LAB (Investigations & Radiology from Patient Record, showing Lab Name : Report Type)
     const getLabBadgeMeta = (upper) => {
       if (upper.includes('*')) return { type: 'lab', variant: 'red' };
       if (
@@ -591,7 +590,15 @@ export const RecentHistory = ({
       return { type: 'lab', variant: 'purple' };
     };
 
-    if (Array.isArray(visit.investigationList)) {
+    const hasStructuredInvestigations =
+      Array.isArray(visit.investigationList) &&
+      visit.investigationList.some((inv) => {
+        if (!inv) return false;
+        const n = typeof inv === 'string' ? inv : (inv.reportType || inv.testName || inv.name || '');
+        return String(n).trim().length > 0;
+      });
+
+    if (hasStructuredInvestigations) {
       visit.investigationList.forEach((inv) => {
         if (!inv) return;
         const name = (typeof inv === 'string' ? inv : (inv.reportType || inv.testName || inv.name || '')).trim();
@@ -600,24 +607,19 @@ export const RecentHistory = ({
         const labName = typeof inv === 'object' && inv.labName ? String(inv.labName).trim().toUpperCase() : '';
         const res = typeof inv === 'object' && inv.result ? String(inv.result).trim() : '';
         const isAbnormal = (typeof inv === 'object' && inv.isAbnormal) || res.includes('*') || upperName.includes('*');
-        seenLabItems.add(upperName);
 
         const baseMeta = getLabBadgeMeta(upperName);
-        const labelWithLab = labName ? `${upperName} (${labName})` : upperName;
+        const labelWithLab = labName ? `${labName} : ${upperName}` : upperName;
         alerts.push({
           type: baseMeta.type,
-          text: res ? `${labelWithLab}: ${res}` : labelWithLab,
+          text: res ? `${labelWithLab} (${res})` : labelWithLab,
           variant: isAbnormal ? 'red' : baseMeta.variant,
         });
       });
-    }
-
-    if (visit.investigation && visit.investigation.trim()) {
+    } else if (visit.investigation && visit.investigation.trim()) {
       const items = visit.investigation.split(',').map((i) => i.trim()).filter(Boolean);
       items.forEach((item) => {
         const upper = item.toUpperCase();
-        if (seenLabItems.has(upper)) return;
-        seenLabItems.add(upper);
         const meta = getLabBadgeMeta(upper);
         alerts.push({
           type: meta.type,
