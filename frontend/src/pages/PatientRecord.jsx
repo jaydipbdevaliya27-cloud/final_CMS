@@ -4119,7 +4119,7 @@ export const PatientRecord = ({
                       inputStyle={styles.photoInput}
                     />
                   </div>
-                  <div style={{ width: '45px', flexShrink: 0 }}>
+                  <div style={{ width: '50px', flexShrink: 0 }}>
                     <input
                       ref={rxQtyRef}
                       type="text"
@@ -4134,11 +4134,11 @@ export const PatientRecord = ({
                         }
                       }}
                       placeholder="QTY"
-                      style={{ ...styles.photoInput, textAlign: 'center' }}
+                      style={{ ...styles.photoInput, textAlign: 'center', fontSize: '12.5px', fontWeight: 700 }}
                     />
                   </div>
                   {/* M, N, E, NT */}
-                  <div style={{ width: '26px', flexShrink: 0 }}>
+                  <div style={{ width: '30px', flexShrink: 0 }}>
                     <input
                       ref={rxMorningRef}
                       type="text"
@@ -4152,11 +4152,11 @@ export const PatientRecord = ({
                         }
                       }}
                       placeholder="M"
-                      style={{ ...styles.photoInput, textAlign: 'center', padding: '2px 0' }}
+                      style={{ ...styles.photoInput, textAlign: 'center', padding: '2px 0', fontSize: '12.5px', fontWeight: 700 }}
                       title="Morning"
                     />
                   </div>
-                  <div style={{ width: '26px', flexShrink: 0 }}>
+                  <div style={{ width: '30px', flexShrink: 0 }}>
                     <input
                       ref={rxNoonRef}
                       type="text"
@@ -4170,11 +4170,11 @@ export const PatientRecord = ({
                         }
                       }}
                       placeholder="N"
-                      style={{ ...styles.photoInput, textAlign: 'center', padding: '2px 0' }}
+                      style={{ ...styles.photoInput, textAlign: 'center', padding: '2px 0', fontSize: '12.5px', fontWeight: 700 }}
                       title="Noon"
                     />
                   </div>
-                  <div style={{ width: '26px', flexShrink: 0 }}>
+                  <div style={{ width: '30px', flexShrink: 0 }}>
                     <input
                       ref={rxEveningRef}
                       type="text"
@@ -4188,11 +4188,11 @@ export const PatientRecord = ({
                         }
                       }}
                       placeholder="E"
-                      style={{ ...styles.photoInput, textAlign: 'center', padding: '2px 0' }}
+                      style={{ ...styles.photoInput, textAlign: 'center', padding: '2px 0', fontSize: '12.5px', fontWeight: 700 }}
                       title="Evening"
                     />
                   </div>
-                  <div style={{ width: '26px', flexShrink: 0 }}>
+                  <div style={{ width: '30px', flexShrink: 0 }}>
                     <input
                       ref={rxNightRef}
                       type="text"
@@ -4205,12 +4205,12 @@ export const PatientRecord = ({
                         }
                       }}
                       placeholder="NT"
-                      style={{ ...styles.photoInput, textAlign: 'center', padding: '2px 0' }}
+                      style={{ ...styles.photoInput, textAlign: 'center', padding: '2px 0', fontSize: '12.5px', fontWeight: 700 }}
                       title="Night"
                     />
                   </div>
                   {/* Meal Instruction select with AF, BF, SOS */}
-                  <div style={{ width: rxForm.timing === 'SOS' ? '70px' : '92px', flexShrink: 0 }}>
+                  <div style={{ width: rxForm.timing === 'SOS' ? '76px' : '116px', flexShrink: 0 }}>
                     <select
                       ref={rxTimingRef}
                       value={rxForm.timing}
@@ -4226,7 +4226,7 @@ export const PatientRecord = ({
                           }
                         }
                       }}
-                      style={styles.photoSelect}
+                      style={{ ...styles.photoSelect, fontSize: '12px', fontWeight: 700, padding: '0 6px' }}
                     >
                       <option value="">-- Select --</option>
                       <option value="AF">After Food</option>
@@ -4301,15 +4301,22 @@ export const PatientRecord = ({
                 </div>
 
                 {/* Prescription Table (Expands to fill available space) */}
-                <div style={styles.photoTableWrapFlex}>
+                <div
+                  style={{
+                    ...styles.photoTableWrapFlex,
+                    border: '1px solid #CBD5E1',
+                    borderRadius: '8px',
+                    overflow: 'hidden',
+                  }}
+                >
                   <table style={styles.photoTable}>
                     <thead>
-                      <tr style={styles.photoTableThTr}>
-                        <th style={styles.photoTh}>Medicine</th>
-                        <th style={{ ...styles.photoTh, width: '42px', textAlign: 'center' }}>Qty</th>
-                        <th style={{ ...styles.photoTh, width: '76px', textAlign: 'center' }}>M-N-E-Nt</th>
-                        <th style={{ ...styles.photoTh, width: '95px', textAlign: 'center' }}>Meal/Instruction</th>
-                        <th style={{ ...styles.photoTh, width: '62px', textAlign: 'center' }}>Actions</th>
+                      <tr style={{ ...styles.photoTableThTr, backgroundColor: '#EFF6FF', borderBottom: '1.5px solid #BFDBFE' }}>
+                        <th style={{ ...styles.photoTh, padding: '7px 10px', color: '#1E3A8A', fontSize: '11.5px', fontWeight: 800 }}>Medicine</th>
+                        <th style={{ ...styles.photoTh, width: '58px', textAlign: 'center', padding: '7px 6px', color: '#1E3A8A', fontSize: '11.5px', fontWeight: 800 }}>Qty</th>
+                        <th style={{ ...styles.photoTh, width: '98px', textAlign: 'center', padding: '7px 6px', color: '#1E3A8A', fontSize: '11.5px', fontWeight: 800 }}>M-N-E-Nt</th>
+                        <th style={{ ...styles.photoTh, width: '132px', textAlign: 'center', padding: '7px 6px', color: '#1E3A8A', fontSize: '11.5px', fontWeight: 800 }}>Meal/Instruction</th>
+                        <th style={{ ...styles.photoTh, width: '74px', textAlign: 'center', padding: '7px 8px', color: '#1E3A8A', fontSize: '11.5px', fontWeight: 800 }}>Actions</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -4324,31 +4331,110 @@ export const PatientRecord = ({
                           .filter((rx) => rx && rx.medicine && rx.medicine.trim())
                           .map((rx, idx) => {
                             const isEditingRow = editingRxId !== null && (rx.id || idx) === editingRxId;
+                            const hasNonZeroDose =
+                              (rx.morning && rx.morning !== '0') ||
+                              (rx.noon && rx.noon !== '0') ||
+                              (rx.evening && rx.evening !== '0') ||
+                              (rx.night && rx.night !== '0');
+                            const doseLabel = rx.timing !== 'SOS' && hasNonZeroDose
+                              ? `${rx.morning || '0'}-${rx.noon || '0'}-${rx.evening || '0'}-${rx.night || '0'}`
+                              : '-';
+                            const timingPill =
+                              rx.timing === 'SOS'
+                                ? {
+                                    text: `SOS${rx.sosInstruction ? ` (${rx.sosInstruction})` : ''}`,
+                                    bg: '#FEF2F2',
+                                    border: '#FECACA',
+                                    color: '#DC2626',
+                                  }
+                                : rx.timing === 'BF'
+                                  ? { text: 'Before Food', bg: '#FFFBEB', border: '#FDE68A', color: '#B45309' }
+                                  : rx.timing === 'AF'
+                                    ? { text: 'After Food', bg: '#ECFDF5', border: '#A7F3D0', color: '#047857' }
+                                    : null;
                             return (
-                              <tr key={rx.id || idx} style={{ ...styles.photoTableTr, backgroundColor: isEditingRow ? '#FEF3C7' : undefined }}>
-                                <td style={styles.photoTdBold}>{rx.medicine}</td>
-                                <td style={{ ...styles.photoTd, textAlign: 'center' }}>{rx.qty || '-'}</td>
-                                <td style={{ ...styles.photoTd, textAlign: 'center' }}>
-                                  {rx.morning || rx.noon || rx.evening || rx.night
-                                    ? `${rx.morning || '0'}-${rx.noon || '0'}-${rx.evening || '0'}-${rx.night || '0'}`
-                                    : '-'}
+                              <tr
+                                key={rx.id || idx}
+                                style={{
+                                  ...styles.photoTableTr,
+                                  backgroundColor: isEditingRow ? '#FEF3C7' : idx % 2 === 1 ? '#F8FAFC' : '#FFFFFF',
+                                  borderBottom: '1px solid #E2E8F0',
+                                }}
+                              >
+                                <td style={{ ...styles.photoTdBold, padding: '7px 10px', fontSize: '13px', fontWeight: 800, color: '#0F172A' }}>
+                                  {rx.medicine}
                                 </td>
-                                <td style={{ ...styles.photoTd, textAlign: 'center' }}>
-                                  {rx.timing === 'SOS'
-                                    ? `SOS${rx.sosInstruction ? ` (${rx.sosInstruction})` : ''}`
-                                    : rx.timing === 'BF'
-                                      ? 'Before Food'
-                                      : rx.timing === 'AF'
-                                        ? 'After Food'
-                                        : '-'}
+                                <td style={{ ...styles.photoTd, textAlign: 'center', padding: '6px' }}>
+                                  <span
+                                    style={{
+                                      display: 'inline-block',
+                                      backgroundColor: '#F1F5F9',
+                                      border: '1px solid #CBD5E1',
+                                      borderRadius: '5px',
+                                      padding: '2px 8px',
+                                      fontSize: '12px',
+                                      fontWeight: 800,
+                                      color: '#0F172A',
+                                    }}
+                                  >
+                                    {rx.qty || '-'}
+                                  </span>
                                 </td>
-                                <td style={{ ...styles.photoTd, textAlign: 'center' }}>
-                                  <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                                <td style={{ ...styles.photoTd, textAlign: 'center', padding: '6px' }}>
+                                  {doseLabel !== '-' ? (
+                                    <span
+                                      style={{
+                                        display: 'inline-block',
+                                        backgroundColor: '#EFF6FF',
+                                        border: '1px solid #BFDBFE',
+                                        borderRadius: '5px',
+                                        padding: '2px 8px',
+                                        fontSize: '12px',
+                                        fontWeight: 800,
+                                        color: '#1D4ED8',
+                                        letterSpacing: '0.4px',
+                                      }}
+                                    >
+                                      {doseLabel}
+                                    </span>
+                                  ) : (
+                                    <span style={{ fontWeight: 700, color: '#64748B' }}>-</span>
+                                  )}
+                                </td>
+                                <td style={{ ...styles.photoTd, textAlign: 'center', padding: '6px' }}>
+                                  {timingPill ? (
+                                    <span
+                                      style={{
+                                        display: 'inline-block',
+                                        backgroundColor: timingPill.bg,
+                                        border: `1px solid ${timingPill.border}`,
+                                        borderRadius: '5px',
+                                        padding: '2px 8px',
+                                        fontSize: '11.5px',
+                                        fontWeight: 800,
+                                        color: timingPill.color,
+                                      }}
+                                    >
+                                      {timingPill.text}
+                                    </span>
+                                  ) : (
+                                    <span style={{ fontWeight: 700, color: '#64748B' }}>-</span>
+                                  )}
+                                </td>
+                                <td style={{ ...styles.photoTd, textAlign: 'center', padding: '6px 8px' }}>
+                                  <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
                                     <button
                                       type="button"
                                       tabIndex={-1}
                                       onClick={() => handleEditPrescriptionItem(rx, idx)}
-                                      style={styles.photoRowDeleteBtn}
+                                      style={{
+                                        ...styles.photoRowDeleteBtn,
+                                        width: '25px',
+                                        height: '25px',
+                                        borderRadius: '6px',
+                                        backgroundColor: '#FFFBEB',
+                                        border: '1px solid #FDE68A',
+                                      }}
                                       title="Edit / Update prescription"
                                     >
                                       <Edit3 size={12} color="#D97706" />
@@ -4363,7 +4449,14 @@ export const PatientRecord = ({
                                         }
                                         handleRemovePrescription(rx.id, idx);
                                       }}
-                                      style={styles.photoRowDeleteBtn}
+                                      style={{
+                                        ...styles.photoRowDeleteBtn,
+                                        width: '25px',
+                                        height: '25px',
+                                        borderRadius: '6px',
+                                        backgroundColor: '#FEF2F2',
+                                        border: '1px solid #FECACA',
+                                      }}
                                       title="Delete prescription"
                                     >
                                       <Trash2 size={12} color="#DC2626" />
