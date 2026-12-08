@@ -107,10 +107,9 @@ input:focus, select:focus, textarea:focus {
     padding: 0 !important;
     background: #FFFFFF !important;
     color: #000000 !important;
-    width: 148mm !important;
-    height: 210mm !important;
-    max-width: 148mm !important;
-    max-height: 210mm !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
     overflow: visible !important;
     font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif !important;
   }
@@ -196,21 +195,21 @@ input:focus, select:focus, textarea:focus {
 
   /* =========================================================
      EXACT A5 PRESCRIPTION SHEET (#printable-rx: 148mm x 210mm)
-     Safe margins: 8mm left & right prevents printer border cutting
+     Fixed to page viewport with 7mm side padding so borders never clip
      ========================================================= */
   #printable-rx {
     display: flex !important;
     flex-direction: column !important;
-    position: absolute !important;
-    left: 8mm !important;
-    right: 8mm !important;
+    position: fixed !important;
+    left: 0 !important;
+    right: 0 !important;
     top: 0 !important;
-    width: calc(148mm - 16mm) !important;
-    max-width: calc(148mm - 16mm) !important;
+    width: 100% !important;
+    max-width: 100% !important;
     height: auto !important;
-    max-height: 200mm !important;
-    margin: 0 auto !important;
-    padding: 0 !important;
+    max-height: 204mm !important;
+    margin: 0 !important;
+    padding: 4mm 7mm 5mm 7mm !important;
     background: #FFFFFF !important;
     color: #000000 !important;
     box-shadow: none !important;
@@ -230,8 +229,7 @@ input:focus, select:focus, textarea:focus {
 
   /* Support for Pre-printed Stationery Pad Feed (Letterhead & footer pre-printed on doctor stationery) */
   #printable-rx.pad-only-mode {
-    padding-top: 38mm !important;
-    padding-bottom: 6mm !important;
+    padding: 38mm 7mm 6mm 7mm !important;
   }
   #printable-rx.pad-only-mode .letterpad-preprinted-header {
     display: none !important;
