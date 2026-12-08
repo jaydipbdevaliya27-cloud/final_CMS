@@ -305,6 +305,9 @@ export const PatientRecord = ({
   const labNameInputRef = useRef(null);
   const ipdInputRef = useRef(null);
   const chargeInputRef = useRef(null);
+  const receivedInputRef = useRef(null);
+  const saveBtnRef = useRef(null);
+  const savePrintBtnRef = useRef(null);
 
   // Refs for keyboard navigation: Clinic Medicine
   const clinicMedInputRef = useRef(null);
@@ -1243,6 +1246,12 @@ export const PatientRecord = ({
     setPatientSearch('');
     if (autoStartCase) {
       handleOpenNewCase(patient);
+      if (!patient.isNewPatient) {
+        setTimeout(() => {
+          bpInputRef.current?.focus();
+          bpInputRef.current?.select?.();
+        }, 60);
+      }
     }
   };
 
@@ -4638,6 +4647,13 @@ export const PatientRecord = ({
                           return updated;
                         });
                       }}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          receivedInputRef.current?.focus();
+                          receivedInputRef.current?.select?.();
+                        }
+                      }}
                       style={styles.photoInput}
                       disabled={!currentPatient}
                     />
@@ -4646,12 +4662,19 @@ export const PatientRecord = ({
                   <div style={styles.photoFieldGroup}>
                     <label style={styles.photoLabel}>Received Amount (₹):</label>
                     <input
+                      ref={receivedInputRef}
                       type="number"
                       min="0"
                       value={currentPatient ? visitForm.received : ''}
                       onChange={(e) => {
                         setReceivedManuallyEdited(true);
                         updateFormField('received', e.target.value);
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          saveBtnRef.current?.focus();
+                        }
                       }}
                       style={styles.photoInput}
                       disabled={!currentPatient}
@@ -4663,6 +4686,7 @@ export const PatientRecord = ({
                     <input
                       type="text"
                       readOnly
+                      tabIndex={-1}
                       value={currentPatient ? String(finalPatientDue) : ''}
                       style={{
                         ...styles.photoInput,
@@ -4679,6 +4703,7 @@ export const PatientRecord = ({
             {/* BOTTOM ACTION BUTTONS */}
             <div style={styles.photoBottomActionsRow}>
               <button
+                ref={saveBtnRef}
                 type="button"
                 onClick={() => handleSaveVisit(false)}
                 disabled={isSavingVisit}
@@ -4693,8 +4718,14 @@ export const PatientRecord = ({
               </button>
 
               <button
+                ref={savePrintBtnRef}
                 type="button"
                 onClick={() => handleSaveVisit(true)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Tab' && !e.shiftKey) {
+                    e.preventDefault();
+                  }
+                }}
                 disabled={isSavingVisit}
                 style={{
                   ...styles.photoSavePrintActionBtn,
