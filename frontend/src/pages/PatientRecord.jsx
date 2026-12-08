@@ -6821,7 +6821,7 @@ const styles = {
   },
   photoLabel: {
     fontSize: '11px',
-    fontWeight: 800,
+    fontWeight: 700,
     color: '#0F172A',
     whiteSpace: 'nowrap',
     overflow: 'hidden',
