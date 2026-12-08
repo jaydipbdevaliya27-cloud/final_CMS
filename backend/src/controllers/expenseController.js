@@ -167,11 +167,9 @@ export const createExpense = async (req, res) => {
     });
 
     // Auto-save category & company in Master Data
-    if (cleanCategory) {
-      await autoSaveMasterItem('expense_category', cleanCategory);
-    }
+    // Auto-save company with category into Master Data
     if (cleanCompany) {
-      await autoSaveMasterItem('expense_company', cleanCompany);
+      await autoSaveMasterItem('expense_company', cleanCompany, '', cleanCategory);
     }
 
     return res.status(201).json({
@@ -217,13 +215,12 @@ export const updateExpense = async (req, res) => {
     if (date !== undefined) expense.date = date;
     if (companyName !== undefined) {
       expense.companyName = companyName.trim().toUpperCase();
-      if (expense.companyName) {
-        await autoSaveMasterItem('expense_company', expense.companyName);
-      }
     }
     if (category !== undefined && category.trim()) {
       expense.category = category.trim().toUpperCase();
-      await autoSaveMasterItem('expense_category', expense.category);
+    }
+    if (expense.companyName) {
+      await autoSaveMasterItem('expense_company', expense.companyName, '', expense.category);
     }
     if (amount !== undefined) {
       const num = Math.max(0, Number(amount) || 0);

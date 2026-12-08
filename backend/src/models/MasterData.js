@@ -18,6 +18,11 @@ const masterDataSchema = new mongoose.Schema(
       trim: true,
       default: '',
     },
+    category: {
+      type: String,
+      trim: true,
+      default: '',
+    },
   },
   {
     timestamps: true,
@@ -59,6 +64,11 @@ const categorySchema = new mongoose.Schema(
       unique: true,
     },
     shortcut: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    category: {
       type: String,
       trim: true,
       default: '',

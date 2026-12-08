@@ -147,37 +147,24 @@ export const CATEGORIES = [
     title: 'All Cut Master Diagnostic Centers & Companies',
     singular: 'Cut Company',
     plural: 'Cut Companies',
-    codeHeader: 'SHORTCUT / CODE',
+    hideCodeColumn: true,
     nameHeader: 'CUT MASTER COMPANY / CENTER NAME',
-    searchPlaceholder: 'Search cut company or code...',
+    searchPlaceholder: 'Search cut company...',
     namePlaceholder: 'e.g. APOLLO DIAGNOSTICS, RADIANCE LAB',
-    codePlaceholder: 'e.g. APL, RAD',
   },
   {
     id: 'expense_company',
     label: 'Expense Companies',
     icon: Building,
-    title: 'All Expense Tracker Companies & Vendors',
+    title: 'All Expense Tracker Companies & Categories',
     singular: 'Expense Company',
     plural: 'Expense Companies',
-    codeHeader: 'SHORTCUT / CODE',
+    hasCategoryField: true,
+    codeHeader: 'CATEGORY',
     nameHeader: 'EXPENSE COMPANY / VENDOR NAME',
-    searchPlaceholder: 'Search expense company or code...',
+    searchPlaceholder: 'Search expense company or category...',
     namePlaceholder: 'e.g. SHREE RAM PHARMA, GUJARAT MEDICAL',
-    codePlaceholder: 'e.g. SRP, GMA',
-  },
-  {
-    id: 'expense_category',
-    label: 'Expense Categories',
-    icon: Layers,
-    title: 'All Expense Tracker Categories',
-    singular: 'Expense Category',
-    plural: 'Expense Categories',
-    codeHeader: 'SHORTCUT / CODE',
-    nameHeader: 'EXPENSE CATEGORY NAME',
-    searchPlaceholder: 'Search expense category or code...',
-    namePlaceholder: 'e.g. MEDICINE PURCHASE, ELECTRICITY BILL',
-    codePlaceholder: 'e.g. MED, ELEC',
+    categoryPlaceholder: 'e.g. MEDICINE PURCHASE, ELECTRICITY BILL',
   },
 ];
 
@@ -351,6 +338,7 @@ export const MasterDataManagement = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState(null);
   const [formShortcut, setFormShortcut] = useState('');
+  const [formCategory, setFormCategory] = useState('');
   const [formValue, setFormValue] = useState('');
   const [selectedTarget, setSelectedTarget] = useState('');
   const [selectedKey, setSelectedKey] = useState('');
@@ -394,6 +382,7 @@ export const MasterDataManagement = () => {
   const handleOpenAddModal = () => {
     setEditingItem(null);
     setFormShortcut('');
+    setFormCategory('');
     setFormValue('');
     setSelectedTarget('');
     setSelectedKey('');
@@ -430,6 +419,7 @@ export const MasterDataManagement = () => {
       }
     } else {
       setFormShortcut(item.shortcut || '');
+      setFormCategory(item.category || '');
       setFormValue(item.value || '');
     }
   };
@@ -476,7 +466,11 @@ export const MasterDataManagement = () => {
 
     const finalShort = activeCategory.id === 'navigation'
       ? (selectedKey === '__custom__' ? formShortcut.trim().toUpperCase() : (selectedKey || formShortcut.trim().toUpperCase()))
-      : formShortcut.trim().toUpperCase();
+      : (activeCategory.hideCodeColumn || activeCategory.hasCategoryField ? '' : formShortcut.trim().toUpperCase());
+
+    const finalCategory = activeCategory.hasCategoryField
+      ? formCategory.trim().toUpperCase()
+      : '';
 
     if (!finalVal) {
       setModalError(
@@ -499,6 +493,7 @@ export const MasterDataManagement = () => {
           type: activeCategory.id,
           value: finalVal,
           shortcut: finalShort,
+          category: finalCategory,
         });
         if (res.success) {
           showToast(`Updated "${finalVal}" successfully.`);
@@ -514,6 +509,7 @@ export const MasterDataManagement = () => {
           type: activeCategory.id,
           value: finalVal,
           shortcut: finalShort,
+          category: finalCategory,
         });
         if (res.success) {
           showToast(`Added "${finalVal}" to ${activeCategory.plural}.`);
@@ -653,7 +649,9 @@ export const MasterDataManagement = () => {
             <thead>
               <tr style={styles.tableHeadRow}>
                 <th style={{ ...styles.th, width: '60px' }}>#</th>
-                <th style={{ ...styles.th, width: '180px' }}>{activeCategory.codeHeader}</th>
+                {!activeCategory.hideCodeColumn && (
+                  <th style={{ ...styles.th, width: '180px' }}>{activeCategory.codeHeader}</th>
+                )}
                 <th style={styles.th}>{activeCategory.nameHeader}</th>
                 <th style={{ ...styles.th, width: '150px' }}>ADDED ON</th>
                 <th style={{ ...styles.th, width: '120px', textAlign: 'center' }}>ACTIONS</th>
@@ -662,14 +660,14 @@ export const MasterDataManagement = () => {
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={5} style={styles.loadingCell}>
+                  <td colSpan={activeCategory.hideCodeColumn ? 4 : 5} style={styles.loadingCell}>
                     <div style={styles.spinner}></div>
                     <span>Loading {activeCategory.plural.toLowerCase()}...</span>
                   </td>
                 </tr>
               ) : items.length === 0 ? (
                 <tr>
-                  <td colSpan={5} style={styles.emptyCell}>
+                  <td colSpan={activeCategory.hideCodeColumn ? 4 : 5} style={styles.emptyCell}>
                     <Layers size={36} color="var(--border)" />
                     <p style={styles.emptyText}>No {activeCategory.plural.toLowerCase()} found</p>
                     <span style={styles.emptySub}>
@@ -685,14 +683,22 @@ export const MasterDataManagement = () => {
                       {/* # Number */}
                       <td style={styles.tdSeq}>{seqNum}</td>
 
-                      {/* Shortcut / Code Pill */}
-                      <td style={styles.td}>
-                        {item.shortcut ? (
-                          <span style={styles.shortcutPill}>{item.shortcut}</span>
-                        ) : (
-                          <span style={styles.noShortcutText}>—</span>
-                        )}
-                      </td>
+                      {/* Shortcut / Code Pill or Category */}
+                      {!activeCategory.hideCodeColumn && (
+                        <td style={styles.td}>
+                          {activeCategory.hasCategoryField ? (
+                            item.category ? (
+                              <span style={styles.shortcutPill}>{item.category}</span>
+                            ) : (
+                              <span style={styles.noShortcutText}>—</span>
+                            )
+                          ) : item.shortcut ? (
+                            <span style={styles.shortcutPill}>{item.shortcut}</span>
+                          ) : (
+                            <span style={styles.noShortcutText}>—</span>
+                          )}
+                        </td>
+                      )}
 
                       {/* Full Name */}
                       <td style={styles.tdName}>{item.value}</td>
@@ -918,18 +924,34 @@ export const MasterDataManagement = () => {
                     />
                   </div>
 
-                  <div style={styles.inputGroup}>
-                    <label style={styles.label}>
-                      Shortcut / Code <span style={styles.optionalText}>(Optional)</span>
-                    </label>
-                    <input
-                      type="text"
-                      placeholder={activeCategory.codePlaceholder}
-                      value={formShortcut}
-                      onChange={(e) => setFormShortcut(e.target.value)}
-                      style={styles.modalInput}
-                    />
-                  </div>
+                  {activeCategory.hasCategoryField ? (
+                    <div style={styles.inputGroup}>
+                      <label style={styles.label}>
+                        Category <span style={{ color: 'var(--danger)' }}>*</span>
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        placeholder={activeCategory.categoryPlaceholder}
+                        value={formCategory}
+                        onChange={(e) => setFormCategory(e.target.value)}
+                        style={styles.modalInput}
+                      />
+                    </div>
+                  ) : !activeCategory.hideCodeColumn ? (
+                    <div style={styles.inputGroup}>
+                      <label style={styles.label}>
+                        Shortcut / Code <span style={styles.optionalText}>(Optional)</span>
+                      </label>
+                      <input
+                        type="text"
+                        placeholder={activeCategory.codePlaceholder}
+                        value={formShortcut}
+                        onChange={(e) => setFormShortcut(e.target.value)}
+                        style={styles.modalInput}
+                      />
+                    </div>
+                  ) : null}
                 </>
               )}
 

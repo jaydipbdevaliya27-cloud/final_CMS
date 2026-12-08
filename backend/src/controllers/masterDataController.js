@@ -11,7 +11,7 @@ const escapeRegex = (str) => {
 // Auto-save helper: adds new entry if it doesn't exist
 // Automatically splits comma-separated values for complaints and investigations
 // so composite strings are never stored into Master Data
-export const autoSaveMasterItem = async (type, value, shortcut = '') => {
+export const autoSaveMasterItem = async (type, value, shortcut = '', category = '') => {
   if (!value || typeof value !== 'string') return;
   // Dietary items and deprecated society category are not auto-saved to Master Data
   if (!type || type === 'dietary' || type === 'society') return;
@@ -22,7 +22,7 @@ export const autoSaveMasterItem = async (type, value, shortcut = '') => {
   if ((type === 'complaint' || type === 'investigation') && trimmed.includes(',')) {
     const tokens = trimmed.split(',').map((t) => t.trim()).filter(Boolean);
     for (const token of tokens) {
-      await autoSaveMasterItem(type, token, shortcut);
+      await autoSaveMasterItem(type, token, shortcut, category);
     }
     return;
   }
@@ -40,7 +40,11 @@ export const autoSaveMasterItem = async (type, value, shortcut = '') => {
         type,
         value: type === 'dietary' ? trimmed : toUpperTrim(trimmed),
         shortcut: toUpperTrim(shortcut),
+        category: toUpperTrim(category),
       });
+    } else if (category && !existing.category) {
+      existing.category = toUpperTrim(category);
+      await existing.save();
     }
   } catch (err) {
     if (err.code !== 11000) {
@@ -169,20 +173,10 @@ export const cleanupCompositeMasterData = async () => {
 
     const ExpenseCompanyModel = getMasterModel('expense_company');
     if ((await ExpenseCompanyModel.countDocuments({})) === 0) {
-      const expCompanies = await Expense.distinct('companyName');
-      for (const comp of expCompanies) {
-        if (comp && String(comp).trim()) {
-          await autoSaveMasterItem('expense_company', String(comp));
-        }
-      }
-    }
-
-    const ExpenseCategoryModel = getMasterModel('expense_category');
-    if ((await ExpenseCategoryModel.countDocuments({})) === 0) {
-      const expCategories = await Expense.distinct('category');
-      for (const cat of expCategories) {
-        if (cat && String(cat).trim()) {
-          await autoSaveMasterItem('expense_category', String(cat));
+      const expDocs = await Expense.find({ companyName: { $ne: '' } }).select('companyName category').lean();
+      for (const exp of expDocs) {
+        if (exp.companyName && String(exp.companyName).trim()) {
+          await autoSaveMasterItem('expense_company', String(exp.companyName), '', String(exp.category || ''));
         }
       }
     }
@@ -240,6 +234,7 @@ export const getMasterItems = async (req, res) => {
       query.$or = [
         { value: regex },
         { shortcut: regex },
+        { category: regex },
       ];
     }
 
@@ -295,7 +290,7 @@ export const getMasterItems = async (req, res) => {
 // @access  Private
 export const addMasterItem = async (req, res) => {
   try {
-    const { type, value, shortcut } = req.body;
+    const { type, value, shortcut, category } = req.body;
 
     if (!type || !value) {
       return res.status(400).json({
@@ -306,6 +301,7 @@ export const addMasterItem = async (req, res) => {
 
     const trimmedValue = type === 'dietary' ? value.trim() : toUpperTrim(value);
     const trimmedShortcut = toUpperTrim(shortcut);
+    const trimmedCategory = toUpperTrim(category);
     const Model = getMasterModel(type);
     const isDedicated = Boolean(MASTER_COLLECTION_MAP[String(type || '').trim().toLowerCase()]);
 
@@ -327,6 +323,7 @@ export const addMasterItem = async (req, res) => {
       type,
       value: trimmedValue,
       shortcut: trimmedShortcut,
+      category: trimmedCategory,
     });
 
     return res.status(201).json({
@@ -348,7 +345,7 @@ export const addMasterItem = async (req, res) => {
 // @access  Private
 export const updateMasterItem = async (req, res) => {
   try {
-    const { value, shortcut, type } = req.body;
+    const { value, shortcut, category, type } = req.body;
     let item = null;
     let resolvedType = type ? String(type).trim().toLowerCase() : '';
     if (resolvedType && MASTER_COLLECTION_MAP[resolvedType]) {
@@ -376,16 +373,20 @@ export const updateMasterItem = async (req, res) => {
     }
 
     const oldValue = item.value;
+    const oldCategory = item.category || '';
     if (value && value.trim()) {
       item.value = item.type === 'dietary' ? value.trim() : toUpperTrim(value);
     }
     if (shortcut !== undefined) {
       item.shortcut = toUpperTrim(shortcut);
     }
+    if (category !== undefined) {
+      item.category = toUpperTrim(category);
+    }
 
     await item.save();
 
-    // Cascade rename to linked Cut Master / Expense Tracker records for consistency
+    // Cascade rename/category update to linked Cut Master / Expense Tracker records for consistency
     if (oldValue && item.value && oldValue !== item.value) {
       const oldRegex = new RegExp(`^${escapeRegex(oldValue.trim())}$`, 'i');
       if (resolvedType === 'cut_company') {
@@ -395,6 +396,10 @@ export const updateMasterItem = async (req, res) => {
       } else if (resolvedType === 'expense_category') {
         await Expense.updateMany({ category: { $regex: oldRegex } }, { $set: { category: item.value } });
       }
+    }
+    if (resolvedType === 'expense_company' && item.value && item.category && oldCategory !== item.category) {
+      const companyRegex = new RegExp(`^${escapeRegex(item.value.trim())}$`, 'i');
+      await Expense.updateMany({ companyName: { $regex: companyRegex } }, { $set: { category: item.category } });
     }
 
     return res.status(200).json({

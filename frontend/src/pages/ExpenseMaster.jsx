@@ -45,8 +45,8 @@ export const ExpenseMaster = ({ onNavigateToDashboard, onLock }) => {
 
   // Autocomplete Datalists for Company and Category (synced with Master Data)
   const [companyList, setCompanyList] = useState([]);
-
   const [categoryList, setCategoryList] = useState([]);
+  const [companyCategoryMap, setCompanyCategoryMap] = useState({});
 
   // Toast notifications
   const [toast, setToast] = useState({ show: false, text: '', type: 'success' });
@@ -63,22 +63,26 @@ export const ExpenseMaster = ({ onNavigateToDashboard, onLock }) => {
     setTimeout(() => setToast({ show: false, text: '', type: 'success' }), 3500);
   };
 
-  // Load Companies & Categories from Master Data
+  // Load Companies & Categories from combined Expense Companies Master Data
   const loadMasterData = async () => {
     try {
-      const [compRes, catRes] = await Promise.allSettled([
-        masterDataAPI.getItems('expense_company', '', 1, 200),
-        masterDataAPI.getItems('expense_category', '', 1, 200),
-      ]);
-
-      if (compRes.status === 'fulfilled' && compRes.value?.success && Array.isArray(compRes.value.data)) {
-        const comps = compRes.value.data.map((c) => c.value?.toUpperCase()).filter(Boolean);
+      const compRes = await masterDataAPI.getItems('expense_company', '', 1, 200);
+      if (compRes?.success && Array.isArray(compRes.data)) {
+        const comps = [];
+        const cats = [];
+        const map = {};
+        compRes.data.forEach((c) => {
+          const val = c.value?.toUpperCase().trim();
+          const cat = c.category?.toUpperCase().trim();
+          if (val) {
+            comps.push(val);
+            if (cat) map[val] = cat;
+          }
+          if (cat) cats.push(cat);
+        });
         setCompanyList([...new Set(comps)]);
-      }
-
-      if (catRes.status === 'fulfilled' && catRes.value?.success && Array.isArray(catRes.value.data)) {
-        const cats = catRes.value.data.map((c) => c.value?.toUpperCase()).filter(Boolean);
         setCategoryList([...new Set(cats)]);
+        setCompanyCategoryMap(map);
       }
     } catch (e) {
       console.warn('Could not load master data:', e);
@@ -416,7 +420,14 @@ export const ExpenseMaster = ({ onNavigateToDashboard, onLock }) => {
               required
               placeholder="ENTER COMPANY NAME..."
               value={companyName}
-              onChange={(e) => setCompanyName(e.target.value)}
+              onChange={(e) => {
+                const nextVal = e.target.value;
+                setCompanyName(nextVal);
+                const matchedCat = companyCategoryMap[nextVal.trim().toUpperCase()];
+                if (matchedCat && !category.trim()) {
+                  setCategory(matchedCat);
+                }
+              }}
               style={{ ...styles.fieldInput, textTransform: 'uppercase' }}
             />
           </div>
