@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { cutAPI, masterDataAPI } from '../services/api';
 import { MasterDataInput, invalidateMasterCache } from '../components/common/MasterDataInput';
+import { useDebounce } from '../hooks/useDebounce';
 import {
   Scissors,
   X,
@@ -29,6 +30,7 @@ export const CutMaster = ({ onNavigateToDashboard, onLock }) => {
 
   // Filter State: Search Company, From, To
   const [filterCompany, setFilterCompany] = useState('');
+  const debouncedFilterCompany = useDebounce(filterCompany, 150);
   const [filterFrom, setFilterFrom] = useState('');
   const [filterTo, setFilterTo] = useState('');
 
@@ -93,8 +95,11 @@ export const CutMaster = ({ onNavigateToDashboard, onLock }) => {
 
   useEffect(() => {
     loadSuggestions();
-    fetchCuts();
   }, []);
+
+  useEffect(() => {
+    fetchCuts({ company: debouncedFilterCompany, from: filterFrom, to: filterTo });
+  }, [debouncedFilterCompany, filterFrom, filterTo]);
 
   // Esc key closes Cut Master cleanly
   useEffect(() => {
@@ -291,18 +296,23 @@ export const CutMaster = ({ onNavigateToDashboard, onLock }) => {
 
       {/* 3. SEARCH & DATE FILTER BAR */}
       <div style={styles.filterBar}>
-        <div style={styles.searchGroup}>
+        <div style={{ ...styles.searchGroup, position: 'relative' }}>
           <Search size={14} color="#64748B" />
           <span style={styles.filterLabel}>Search Company:</span>
-          <input
-            type="text"
+          <MasterDataInput
+            type="cut_company"
+            showAllOnFocus={true}
             value={filterCompany}
-            onChange={(e) => setFilterCompany(e.target.value.toUpperCase())}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') fetchCuts();
+            onChange={(val) => setFilterCompany((val || '').toUpperCase())}
+            onSelectCallback={(val) => {
+              const upper = (val || '').toUpperCase();
+              setFilterCompany(upper);
+              fetchCuts({ company: upper, from: filterFrom, to: filterTo });
             }}
+            onEnterNext={() => fetchCuts()}
             placeholder="ALL COMPANIES..."
-            style={{ ...styles.filterInput, flex: 1, textTransform: 'uppercase' }}
+            style={{ flex: 1, minWidth: '180px' }}
+            inputStyle={{ ...styles.filterInput, width: '100%', textTransform: 'uppercase' }}
           />
         </div>
 

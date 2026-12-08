@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { expenseAPI, masterDataAPI } from '../services/api';
 import { MasterDataInput, invalidateMasterCache } from '../components/common/MasterDataInput';
+import { useDebounce } from '../hooks/useDebounce';
 import {
   X,
   Plus,
@@ -41,6 +42,8 @@ export const ExpenseMaster = ({ onNavigateToDashboard, onLock }) => {
   // Filter State - EXACT FIELDS ONLY: Company, Category, From, To
   const [filterCompany, setFilterCompany] = useState('');
   const [filterCategory, setFilterCategory] = useState('');
+  const debouncedFilterCompany = useDebounce(filterCompany, 150);
+  const debouncedFilterCategory = useDebounce(filterCategory, 150);
   const [filterFrom, setFilterFrom] = useState('');
   const [filterTo, setFilterTo] = useState('');
 
@@ -142,8 +145,16 @@ export const ExpenseMaster = ({ onNavigateToDashboard, onLock }) => {
 
   useEffect(() => {
     loadMasterData();
-    fetchExpenses();
   }, []);
+
+  useEffect(() => {
+    fetchExpenses({
+      company: debouncedFilterCompany,
+      category: debouncedFilterCategory,
+      from: filterFrom,
+      to: filterTo,
+    });
+  }, [debouncedFilterCompany, debouncedFilterCategory, filterFrom, filterTo]);
 
   // Keyboard shortcut listener: F6 or Esc closes Expense Master
   useEffect(() => {
@@ -510,18 +521,29 @@ export const ExpenseMaster = ({ onNavigateToDashboard, onLock }) => {
       {/* ============================================================== */}
       <div style={styles.filterSection}>
         <div style={styles.filterBar}>
-          {/* Filter 1: Company */}
-          <div style={styles.filterItem}>
+          {/* Filter 1: Company (Master Data Dictionary + Live Filter) */}
+          <div style={{ ...styles.filterItem, position: 'relative' }}>
             <Building2 size={15} color="#64748B" style={{ flexShrink: 0 }} />
             <span style={styles.filterLabel}>Company:</span>
-            <input
-              type="text"
-              list="expense-company-list"
-              placeholder="SHREE RAM PHARMA"
+            <MasterDataInput
+              type="expense_company"
+              showAllOnFocus={true}
+              placeholder="ALL COMPANIES..."
               value={filterCompany}
-              onChange={(e) => setFilterCompany(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && handleApplyFilter()}
-              style={{ ...styles.filterInput, textTransform: 'uppercase' }}
+              onChange={(val) => setFilterCompany((val || '').toUpperCase())}
+              onSelectCallback={(val) => {
+                const upper = (val || '').toUpperCase();
+                setFilterCompany(upper);
+                fetchExpenses({
+                  company: upper,
+                  category: filterCategory,
+                  from: filterFrom,
+                  to: filterTo,
+                });
+              }}
+              onEnterNext={() => handleApplyFilter()}
+              style={{ flex: 1, minWidth: '150px' }}
+              inputStyle={{ ...styles.filterInput, width: '100%', textTransform: 'uppercase' }}
             />
           </div>
 
