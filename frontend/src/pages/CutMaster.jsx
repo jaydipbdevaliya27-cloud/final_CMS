@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { cutAPI, masterDataAPI } from '../services/api';
+import { MasterDataInput, invalidateMasterCache } from '../components/common/MasterDataInput';
 import {
   Scissors,
   X,
@@ -132,6 +133,7 @@ export const CutMaster = ({ onNavigateToDashboard, onLock }) => {
         status: 'Paid',
       });
       if (res?.success) {
+        invalidateMasterCache('cut_company');
         setCompanyName('');
         setAmount('');
         showToast(`Saved ₹${numAmount} for ${cleanCompany}`);
@@ -239,22 +241,19 @@ export const CutMaster = ({ onNavigateToDashboard, onLock }) => {
             />
           </div>
 
-          <div style={{ flex: 1, minWidth: '220px' }}>
+          <div style={{ flex: 1, minWidth: '220px', position: 'relative' }}>
             <label style={styles.fieldLabel}>Company Name:</label>
-            <input
+            <MasterDataInput
               ref={companyInputRef}
-              type="text"
-              list="cutCompanyList"
+              inputRef={companyInputRef}
+              type="cut_company"
+              showAllOnFocus={true}
               value={companyName}
-              onChange={(e) => setCompanyName(e.target.value.toUpperCase())}
+              onChange={(val) => setCompanyName(val.toUpperCase())}
+              onEnterNext={() => amountInputRef.current?.focus()}
               placeholder="ENTER COMPANY NAME..."
-              style={{ ...styles.input, textTransform: 'uppercase' }}
+              inputStyle={{ ...styles.input, textTransform: 'uppercase' }}
             />
-            <datalist id="cutCompanyList">
-              {companySuggestions.map((c, idx) => (
-                <option key={idx} value={c} />
-              ))}
-            </datalist>
           </div>
 
           <div style={{ width: '260px', flexShrink: 0 }}>

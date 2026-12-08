@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { expenseAPI, masterDataAPI } from '../services/api';
+import { MasterDataInput, invalidateMasterCache } from '../components/common/MasterDataInput';
 import {
   X,
   Plus,
@@ -195,6 +196,7 @@ export const ExpenseMaster = ({ onNavigateToDashboard, onLock }) => {
 
       const res = await expenseAPI.create(payload);
       if (res?.success) {
+        invalidateMasterCache('expense_company');
         showToast(`Expense of ₹${numAmount.toLocaleString('en-IN')} saved successfully!`);
 
         // Auto-update suggestions lists locally
@@ -410,25 +412,32 @@ export const ExpenseMaster = ({ onNavigateToDashboard, onLock }) => {
             />
           </div>
 
-          {/* Field 2: Company Name (Datalist) */}
-          <div style={styles.entryColCompany}>
+          {/* Field 2: Company Name (Master Data Dictionary) */}
+          <div style={{ ...styles.entryColCompany, position: 'relative' }}>
             <label style={styles.fieldLabel}>Company Name:</label>
-            <input
+            <MasterDataInput
               ref={companyInputRef}
-              type="text"
-              list="expense-company-list"
+              inputRef={companyInputRef}
+              type="expense_company"
+              showAllOnFocus={true}
               required
               placeholder="ENTER COMPANY NAME..."
               value={companyName}
-              onChange={(e) => {
-                const nextVal = e.target.value;
-                setCompanyName(nextVal);
-                const matchedCat = companyCategoryMap[nextVal.trim().toUpperCase()];
+              onChange={(nextVal) => {
+                const upper = (nextVal || '').toUpperCase();
+                setCompanyName(upper);
+                const matchedCat = companyCategoryMap[upper.trim()];
                 if (matchedCat && !category.trim()) {
                   setCategory(matchedCat);
                 }
               }}
-              style={{ ...styles.fieldInput, textTransform: 'uppercase' }}
+              onSelectCallback={(val, item) => {
+                if (item?.category) {
+                  setCategory(item.category.toUpperCase());
+                }
+              }}
+              onEnterNext={() => amountInputRef.current?.focus()}
+              inputStyle={{ ...styles.fieldInput, textTransform: 'uppercase' }}
             />
           </div>
 

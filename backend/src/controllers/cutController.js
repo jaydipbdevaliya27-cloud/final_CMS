@@ -170,8 +170,7 @@ export const createCut = async (req, res) => {
       notes: notes.trim(),
     });
 
-    // Auto-save category & cut company name in Master Data
-    await autoSaveMasterItem('cut_category', cleanCategory);
+    // Auto-save cut company name in Master Data
     await autoSaveMasterItem('cut_company', cleanCenter);
 
     return res.status(201).json({
@@ -223,7 +222,6 @@ export const updateCut = async (req, res) => {
     if (patientName !== undefined) cut.patientName = patientName.trim();
     if (category !== undefined && category.trim()) {
       cut.category = category.trim().toUpperCase();
-      await autoSaveMasterItem('cut_category', cut.category);
     }
     if (amount !== undefined) {
       const num = Math.max(0, Number(amount) || 0);

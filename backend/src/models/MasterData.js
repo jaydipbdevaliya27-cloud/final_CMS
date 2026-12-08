@@ -46,7 +46,6 @@ export const MASTER_COLLECTION_MAP = {
   lab_name: 'master_lab_names',
   cut_company: 'master_cut_companies',
   expense_company: 'master_expense_companies',
-  expense_category: 'master_expense_categories',
   navigation: 'master_navigations',
 };
 

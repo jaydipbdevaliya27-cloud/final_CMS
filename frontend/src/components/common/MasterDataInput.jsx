@@ -109,6 +109,7 @@ export const MasterDataInput = React.forwardRef(({
   onEnterNext, // Optional callback when Enter is pressed to navigate to next input
   onTabEmptyNext, // Optional callback when Tab is pressed on empty input to navigate to next section
   allowMultiple = false, // When true, supports comma-separated list and space-to-comma
+  showAllOnFocus = false, // When true, opens full dictionary dropdown even when input is empty
   inputRef: propInputRef,
 }, ref) => {
   const [suggestions, setSuggestions] = useState([]);
@@ -181,17 +182,22 @@ export const MasterDataInput = React.forwardRef(({
 
   // 1. Instant 0ms synchronous filtering from RAM cache (eliminates typing latency)
   useEffect(() => {
+    const cached = masterDataCache[type] || [];
     if (!currentToken || !currentToken.trim()) {
-      setSuggestions([]);
+      if (showAllOnFocus && cached.length > 0) {
+        setSuggestions(cached.slice(0, 30));
+        setHighlightedIndex(0);
+      } else {
+        setSuggestions([]);
+      }
       return;
     }
-    const cached = masterDataCache[type] || [];
     if (cached.length > 0) {
       const immediateMatches = filterMasterItems(currentToken, cached);
       setSuggestions(immediateMatches);
       setHighlightedIndex(0);
     }
-  }, [currentToken, type]);
+  }, [currentToken, type, showAllOnFocus]);
 
   // 2. Fetch suggestions asynchronously as fallback or when memory cache is empty
   useEffect(() => {
@@ -310,7 +316,7 @@ export const MasterDataInput = React.forwardRef(({
       setIsOpen(false);
     }
 
-    if (onSelectCallback) onSelectCallback(selectedVal);
+    if (onSelectCallback) onSelectCallback(selectedVal, item);
   };
 
   const handleKeyDown = (e) => {
@@ -531,7 +537,12 @@ export const MasterDataInput = React.forwardRef(({
         value={value}
         onChange={handleInputChange}
         onFocus={() => {
+          const cached = masterDataCache[type] || [];
           if (currentToken && currentToken.trim().length > 0) {
+            setIsOpen(true);
+            setHighlightedIndex(0);
+          } else if (showAllOnFocus && cached.length > 0) {
+            setSuggestions(cached.slice(0, 30));
             setIsOpen(true);
             setHighlightedIndex(0);
           } else {
@@ -560,8 +571,8 @@ export const MasterDataInput = React.forwardRef(({
         }}
       />
 
-      {/* Suggestion Dropdown - only shown when there is an active search token and matching suggestions */}
-      {isOpen && currentToken && currentToken.trim().length > 0 && suggestions.length > 0 && (
+      {/* Suggestion Dropdown */}
+      {isOpen && (showAllOnFocus || (currentToken && currentToken.trim().length > 0)) && suggestions.length > 0 && (
         <ul ref={listRef} style={styles.dropdown}>
           {suggestions.map((item, idx) => {
             const isHighlighted = idx === highlightedIndex;
@@ -589,8 +600,8 @@ export const MasterDataInput = React.forwardRef(({
                     // )
                   }
                 </div>
-                {item.shortcut && (
-                  <span style={styles.shortcutBadge}>{item.shortcut}</span>
+                {(item.shortcut || item.category) && (
+                  <span style={styles.shortcutBadge}>{item.shortcut || item.category}</span>
                 )}
               </li>
             );
