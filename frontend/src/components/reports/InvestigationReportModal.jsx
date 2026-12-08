@@ -317,7 +317,6 @@ export const InvestigationReportModal = ({
                                 }}
                                 placeholder=""
                               />
-                              {renderStatusTag(status)}
                             </div>
                           </td>
                           <td style={styles.colTdNormal}>{test.normal}</td>
