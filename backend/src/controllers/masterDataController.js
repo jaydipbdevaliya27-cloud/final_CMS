@@ -123,31 +123,6 @@ export const cleanupCompositeMasterData = async () => {
       console.log('[Master Data] Seeded default navigation shortcuts.');
     }
 
-    // Seed default SOS instruction entries if none exist
-    const SosModel = getMasterModel('sos');
-    const sosCount = await SosModel.countDocuments({});
-    if (sosCount === 0) {
-      const defaultSos = [
-        { value: 'Only if severe pain', shortcut: 'PAIN' },
-        { value: 'Only if fever > 100°F', shortcut: 'FEV' },
-        { value: 'When headache occurs', shortcut: 'HEAD' },
-        { value: 'If vomiting occurs', shortcut: 'VOM' },
-        { value: 'At bedtime if needed', shortcut: 'BED' },
-        { value: 'Only during cough attack', shortcut: 'COF' },
-        { value: 'If gas or acidity occurs', shortcut: 'GAS' },
-        { value: 'તાવ આવે ત્યારે', shortcut: 'TAV' },
-        { value: 'દુખાવો થાય ત્યારે', shortcut: 'DUKH' },
-      ];
-      for (const s of defaultSos) {
-        await SosModel.create({
-          type: 'sos',
-          value: s.value,
-          shortcut: s.shortcut,
-        });
-      }
-      console.log('[Master Data] Seeded default SOS instruction entries.');
-    }
-
     // Migrate legacy 'center' and 'company' MasterData entries to dedicated collections
     const legacyCenters = await MasterData.find({ type: 'center' });
     for (const c of legacyCenters) {

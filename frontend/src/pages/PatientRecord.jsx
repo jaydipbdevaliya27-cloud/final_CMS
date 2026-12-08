@@ -6462,7 +6462,7 @@ export const PatientRecord = ({
                           // Multilingual instruction text
                           let instructionText = '';
                           if (isSos) {
-                            instructionText = rx.sosInstruction?.trim() || t.feverSos || t.asNeeded || 'SOS';
+                            instructionText = rx.sosInstruction?.trim() || '-';
                           } else if (rx.timing === 'BF') {
                             instructionText = t.beforeFood || 'Before Food';
                           } else {
