@@ -2695,7 +2695,7 @@ export const PatientRecord = ({
 
               {/* Row 1: Entry Date & Patient Full Name */}
               <div style={styles.photoRow2Col}>
-                <div style={{ ...styles.photoFieldGroup, width: '110px', flex: '0 0 110px' }}>
+                <div style={{ ...styles.photoFieldGroup, width: '138px', flex: '0 0 138px' }}>
                   <label style={styles.photoLabel}>Entry Date:</label>
                   <input
                     type="date"
@@ -2717,8 +2717,9 @@ export const PatientRecord = ({
                     style={{
                       ...styles.photoInput,
                       height: '30px',
-                      padding: '2px 4px',
-                      fontSize: '11px',
+                      padding: '2px 6px',
+                      fontSize: '14px',
+                      fontWeight: 700,
                     }}
                   />
                 </div>
