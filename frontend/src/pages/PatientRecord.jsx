@@ -3869,6 +3869,7 @@ export const PatientRecord = ({
                 <div style={styles.photoIpdPillsContainer}>
                   {(visitForm.ipdDetails || []).map((ipd, idx) => (
                     <span key={idx} style={styles.photoPillAmber}>
+                      <Syringe size={11} color="#EA580C" />
                       <Syringe size={13} color="#EA580C" />
                       <span>{typeof ipd === 'string' ? ipd : ipd?.item}</span>
                       <button
@@ -3877,6 +3878,7 @@ export const PatientRecord = ({
                         onClick={() => handleRemoveIpdDetail(idx)}
                         style={styles.photoPillCloseBtn}
                       >
+                        <X size={11} />
                         <X size={13} />
                       </button>
                     </span>
@@ -7975,10 +7977,15 @@ const styles = {
   photoPillAmber: {
     display: 'inline-flex',
     alignItems: 'center',
+    gap: '4px',
     gap: '5px',
     backgroundColor: '#FFEDD5',
     border: '1px solid #FDBA74',
     color: '#9A3412',
+    borderRadius: '3px',
+    padding: '1px 6px',
+    fontSize: '11px',
+    fontWeight: 700,
     borderRadius: '4px',
     padding: '2px 8px',
     fontSize: '13.5px',

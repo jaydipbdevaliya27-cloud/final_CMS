@@ -43,7 +43,7 @@ export const LAB_COLUMNS = [
     { key: 't4', label: 'T4', normal: '5.48-14.28', min: 5.48, max: 14.28, legacySection: 'thyroid', legacyKey: 't4' },
     { key: 'tsh', label: 'TSH', normal: '0.38-5.33', min: 0.38, max: 5.33, legacySection: 'thyroid', legacyKey: 'tsh' },
     { key: 'vitb12', label: 'Vit B12', normal: '222-1440', min: 222, max: 1440, legacySection: 'bloodGlucoseRenal', legacyKey: 'vitb12' },
-    { key: 'vitD3', label: 'Vit D3', normal: '0-20', min: 0, max: 20 },
+    { key: 'vitD3', label: 'Vit D3', normal: '20-100', min: 20, max: 100 },
     { key: 'calcium', label: 'Calcium', normal: '8.8-10.6', min: 8.8, max: 10.6 },
     { key: 'uricAcid', label: 'Uric Acid', normal: '3.5-7.2', min: 3.5, max: 7.2 },
     { key: 'raFactor', label: 'RA Factor', normal: '0-14', min: 0, max: 14 },
