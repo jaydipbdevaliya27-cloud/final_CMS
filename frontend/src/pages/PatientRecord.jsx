@@ -3481,19 +3481,68 @@ export const PatientRecord = ({
                       const val = chosen !== undefined ? chosen : patientSociety;
                       if (chosen) setPatientSociety(chosen);
                       if (String(val || '').trim()) {
-                        bpInputRef.current?.focus();
-                        bpInputRef.current?.select?.();
+                        allergyInputRef.current?.focus();
+                        allergyInputRef.current?.select?.();
                       }
                     }}
                     onTabEmptyNext={() => {
-                      bpInputRef.current?.focus();
+                      allergyInputRef.current?.focus();
                     }}
                     inputStyle={styles.photoInput}
                   />
                 </div>
               </div>
 
-              {/* Row 5: B.P., Blood Sugar, Others / Spo2 */}
+              {/* Row 5: Allergy (Static Patient Data inside Patient Details) */}
+              <div style={{ ...styles.photoFieldGroup, position: 'relative' }}>
+                <label style={{ ...styles.photoLabel, display: 'inline-flex', alignItems: 'center', gap: 4, color: '#991B1B' }}>
+                  <ShieldAlert size={12} color="#DC2626" />
+                  <span>Allergy:</span>
+                </label>
+                <MasterDataInput
+                  ref={allergyInputRef}
+                  inputRef={allergyInputRef}
+                  type="allergy"
+                  value={tempAllergy}
+                  onChange={(val) => setTempAllergy(val)}
+                  onTabEmptyNext={() => {
+                    bpInputRef.current?.focus();
+                  }}
+                  onEnterNext={(chosen) => handleAddAllergy(chosen)}
+                  onSelectCallback={(chosen) => setTempAllergy(chosen)}
+                  inputStyle={styles.photoInput}
+                />
+                {(visitForm.allergyList || []).length > 0 && (
+                  <div style={styles.photoPillsContainer}>
+                    {(visitForm.allergyList || []).map((alg, idx) => (
+                      <span key={idx} style={styles.photoPillRed}>
+                        <ShieldAlert size={12} color="#FFFFFF" />
+                        <span>{alg}</span>
+                        <button
+                          type="button"
+                          tabIndex={-1}
+                          onClick={() => handleRemoveAllergy(alg)}
+                          style={styles.photoPillCloseBtn}
+                        >
+                          <X size={11} />
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* CARD 2: Vitals - B.P., Blood Sugar, Others (Dynamic Case Data) */}
+          <div className="pr-section-card" style={{ ...styles.photoCard, borderColor: '#FCA5A5', position: 'relative', zIndex: 40, overflow: 'visible' }}>
+            <div style={styles.photoHeaderRed}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                <Activity size={14} color="#DC2626" />
+                <span style={{ ...styles.photoHeaderTitle, color: '#991B1B' }}>Vitals (B.P. / Blood Sugar / Others)</span>
+              </div>
+            </div>
+            <div style={{ ...styles.photoCardBody, overflow: 'visible' }}>
               <div style={styles.photoRow3Col}>
                 <div style={styles.photoFieldGroup}>
                   <label style={styles.photoLabel}>B.P.:</label>
@@ -3529,65 +3578,15 @@ export const PatientRecord = ({
                     onKeyDown={(e) => {
                       if (e.key === 'Tab' && !e.shiftKey) {
                         e.preventDefault();
-                        allergyInputRef.current?.focus();
+                        complaintInputRef.current?.focus();
                       } else {
-                        handlePatientDetailEnter(e, visitForm.other, allergyInputRef);
+                        handlePatientDetailEnter(e, visitForm.other, complaintInputRef);
                       }
                     }}
                     style={styles.photoInput}
                   />
                 </div>
               </div>
-            </div>
-          </div>
-
-          {/* CARD 2: Allergy (Red Theme) */}
-          <div className="pr-section-card" style={{ ...styles.photoCard, borderColor: '#FCA5A5', position: 'relative', zIndex: 40, overflow: 'visible' }}>
-            <div style={styles.photoHeaderRed}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                <ShieldAlert size={14} color="#DC2626" />
-                <span style={{ ...styles.photoHeaderTitle, color: '#991B1B' }}>Allergy</span>
-              </div>
-            </div>
-            <div style={{ ...styles.photoCardBody, overflow: 'visible' }}>
-              <div style={{ ...styles.photoInputAddRow, position: 'relative' }}>
-                <div style={{ flex: 1 }}>
-                  <MasterDataInput
-                    ref={allergyInputRef}
-                    inputRef={allergyInputRef}
-                    type="allergy"
-                    value={tempAllergy}
-                    onChange={(val) => setTempAllergy(val)}
-                    onTabEmptyNext={() => {
-                      complaintInputRef.current?.focus();
-                    }}
-                    onEnterNext={(chosen) => handleAddAllergy(chosen)}
-                    onSelectCallback={(chosen) => setTempAllergy(chosen)}
-                    placeholder="Allergy..."
-                    inputStyle={styles.photoInput}
-                  />
-                </div>
-              </div>
-
-              {/* Pills row */}
-              {(visitForm.allergyList || []).length > 0 && (
-                <div style={styles.photoPillsContainer}>
-                  {(visitForm.allergyList || []).map((alg, idx) => (
-                    <span key={idx} style={styles.photoPillRed}>
-                      <ShieldAlert size={12} color="#FFFFFF" />
-                      <span>{alg}</span>
-                      <button
-                        type="button"
-                        tabIndex={-1}
-                        onClick={() => handleRemoveAllergy(alg)}
-                        style={styles.photoPillCloseBtn}
-                      >
-                        <X size={11} />
-                      </button>
-                    </span>
-                  ))}
-                </div>
-              )}
             </div>
           </div>
 
