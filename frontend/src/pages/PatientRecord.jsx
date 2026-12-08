@@ -4389,16 +4389,20 @@ export const PatientRecord = ({
                       value={dietaryCodeInput}
                       onChange={(e) => handleDietaryCodeChange(e.target.value)}
                       onFocus={() => {
-                        const list = masterDataCache['dietary'] || dietaryMasterList || [];
-                        if (list.length > 0) {
-                          if (dietaryCodeInput.trim()) {
-                            const token = dietaryCodeInput.trim().toUpperCase();
-                            setDietarySuggestions(list.filter((i) => (i.shortcut || '').toUpperCase().includes(token) || (i.value || '').toUpperCase().includes(token)));
-                          } else {
-                            setDietarySuggestions(list.slice(0, 10));
-                          }
-                          setShowDietaryDropdown(true);
+                        const token = dietaryCodeInput.trim().toUpperCase();
+                        if (!token) {
+                          setDietarySuggestions([]);
+                          setShowDietaryDropdown(false);
+                          return;
                         }
+                        const list = masterDataCache['dietary'] || dietaryMasterList || [];
+                        const matches = list.filter(
+                          (i) =>
+                            (i.shortcut || '').toUpperCase().includes(token) ||
+                            (i.value || '').toUpperCase().includes(token)
+                        );
+                        setDietarySuggestions(matches);
+                        setShowDietaryDropdown(matches.length > 0);
                       }}
                       onKeyDown={(e) => {
                         if (e.key === 'ArrowDown') {
