@@ -32,8 +32,11 @@ import {
   Languages,
 } from 'lucide-react';
 
-// In-memory cache for ultra-fast instant tab switching
+// In-memory cache & persistent filter state across tab switches
 let recentVisitsCache = null;
+let persistedSearchQuery = '';
+let persistedPeriod = 'all';
+let persistedDate = '';
 export const clearRecentVisitsCache = () => {
   recentVisitsCache = null;
 };
@@ -60,15 +63,31 @@ export const RecentHistory = ({
   const [hasMore, setHasMore] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [loading, setLoading] = useState(() => !recentVisitsCache);
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQueryState] = useState(() => persistedSearchQuery);
+  const setSearchQuery = (val) => {
+    const next = typeof val === 'function' ? val(persistedSearchQuery) : val;
+    persistedSearchQuery = next;
+    setSearchQueryState(next);
+  };
   const debouncedSearch = useDebounce(searchQuery, 200);
   const fetchSeqRef = useRef(0);
-  const [selectedPeriod, setSelectedPeriod] = useState('all'); // 'today' | 'yesterday' | 'all' | 'custom'
-  const [selectedDate, setSelectedDate] = useState(() => {
+  const [selectedPeriod, setSelectedPeriodState] = useState(() => persistedPeriod); // 'today' | 'yesterday' | 'all' | 'custom'
+  const setSelectedPeriod = (val) => {
+    const next = typeof val === 'function' ? val(persistedPeriod) : val;
+    persistedPeriod = next;
+    setSelectedPeriodState(next);
+  };
+  const [selectedDate, setSelectedDateState] = useState(() => {
+    if (persistedDate) return persistedDate;
     const now = new Date();
     const pad = (n) => String(n).padStart(2, '0');
     return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
   });
+  const setSelectedDate = (val) => {
+    const next = typeof val === 'function' ? val(persistedDate) : val;
+    persistedDate = next;
+    setSelectedDateState(next);
+  };
 
   // Toast feedback state
   const [toast, setToast] = useState({ show: false, text: '', type: 'success' });
@@ -783,10 +802,23 @@ export const RecentHistory = ({
             <button
               type="button"
               onClick={() => setSearchQuery('')}
-              style={styles.clearSearchBtn}
+              style={{
+                ...styles.clearSearchBtn,
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '4px',
+                backgroundColor: '#FEE2E2',
+                color: '#DC2626',
+                border: '1px solid #FCA5A5',
+                borderRadius: '5px',
+                padding: '3px 9px',
+                fontSize: '11.5px',
+                fontWeight: 800,
+              }}
               title="Clear search"
             >
-              <X size={14} color="#64748B" />
+              <X size={13} color="#DC2626" />
+              <span>Clear</span>
             </button>
           )}
         </div>
