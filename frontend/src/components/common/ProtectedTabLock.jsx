@@ -77,7 +77,7 @@ export const ProtectedTabLock = ({ tabName = 'Confidential Section', onUnlock, o
   return (
     <div style={styles.container}>
       {/* 1. TOP HEADER BAR (Exact match to Cut Master / Expense Master dark bar) */}
-      <div style={styles.headerBar}>
+      {/* <div style={styles.headerBar}>
         <div style={styles.headerTitleWrap}>
           <div style={styles.headerAmberBadge}>
             <Lock size={15} color="#F59E0B" />
@@ -96,7 +96,7 @@ export const ProtectedTabLock = ({ tabName = 'Confidential Section', onUnlock, o
             <X size={18} color="#FFFFFF" />
           </button>
         )}
-      </div>
+      </div> */}
 
       {/* 2. CENTERED LOCK CARD */}
       <div style={styles.contentArea}>
