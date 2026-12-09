@@ -12,11 +12,11 @@ const prescriptionItemSchema = new mongoose.Schema(
   {
     medicine: { type: String, trim: true, default: '' },
     qty: { type: String, trim: true, default: '' },
-    morning: { type: String, trim: true, default: '1' },
-    noon: { type: String, trim: true, default: '0' },
-    evening: { type: String, trim: true, default: '1' },
-    night: { type: String, trim: true, default: '0' },
-    timing: { type: String, default: 'AF' },
+    morning: { type: String, trim: true, default: '' },
+    noon: { type: String, trim: true, default: '' },
+    evening: { type: String, trim: true, default: '' },
+    night: { type: String, trim: true, default: '' },
+    timing: { type: String, default: '' },
     sosInstruction: { type: String, trim: true, default: '' },
   },
   { _id: false }

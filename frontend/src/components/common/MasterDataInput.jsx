@@ -445,12 +445,14 @@ export const MasterDataInput = React.forwardRef(({
 
       // Prioritize the highlighted suggestion if dropdown is open and has suggestions!
       let itemToUse = null;
-      if (isOpen && suggestions.length > 0 && highlightedIndex >= 0 && highlightedIndex < suggestions.length) {
-        itemToUse = suggestions[highlightedIndex];
-      } else if (shortcutMatch) {
-        itemToUse = shortcutMatch;
-      } else if (suggestions.length > 0) {
-        itemToUse = suggestions[0];
+      if (token) {
+        if (isOpen && suggestions.length > 0 && highlightedIndex >= 0 && highlightedIndex < suggestions.length) {
+          itemToUse = suggestions[highlightedIndex];
+        } else if (shortcutMatch) {
+          itemToUse = shortcutMatch;
+        } else if (suggestions.length > 0) {
+          itemToUse = suggestions[0];
+        }
       }
 
       if (itemToUse) {

@@ -359,11 +359,11 @@ export const recordVisit = async (req, res) => {
           .map((p) => ({
             medicine: toUpperTrim(p.medicine),
             qty: p.qty !== undefined && p.qty !== null ? toUpperTrim(p.qty) : '',
-            morning: p.morning !== undefined ? toUpperTrim(p.morning) : '1',
-            noon: p.noon !== undefined ? toUpperTrim(p.noon) : '0',
-            evening: p.evening !== undefined ? toUpperTrim(p.evening) : '1',
-            night: p.night !== undefined ? toUpperTrim(p.night) : '0',
-            timing: toUpperTrim(p.timing || 'AF'),
+            morning: p.morning !== undefined ? toUpperTrim(p.morning) : '',
+            noon: p.noon !== undefined ? toUpperTrim(p.noon) : '',
+            evening: p.evening !== undefined ? toUpperTrim(p.evening) : '',
+            night: p.night !== undefined ? toUpperTrim(p.night) : '',
+            timing: p.timing ? toUpperTrim(p.timing) : '',
             sosInstruction: p.sosInstruction ? toUpperTrim(p.sosInstruction) : '',
           }))
       : [];
@@ -409,7 +409,7 @@ export const recordVisit = async (req, res) => {
       familyId: finalFamilyId.trim(),
       patientName: toUpperTrim(patientName) || 'PATIENT',
       visitDate: visitDate || new Date().toISOString().split('T')[0],
-      bp: bp ? toUpperTrim(bp) : '120/80',
+      bp: bp ? toUpperTrim(bp) : '',
       sugar: toUpperTrim(sugar),
       other: toUpperTrim(other),
       reference: toUpperTrim(reference),
@@ -580,11 +580,11 @@ export const updateVisit = async (req, res) => {
           .map((p) => ({
             medicine: toUpperTrim(p.medicine),
             qty: p.qty !== undefined && p.qty !== null ? toUpperTrim(p.qty) : '',
-            morning: p.morning !== undefined ? toUpperTrim(p.morning) : '1',
-            noon: p.noon !== undefined ? toUpperTrim(p.noon) : '0',
-            evening: p.evening !== undefined ? toUpperTrim(p.evening) : '1',
-            night: p.night !== undefined ? toUpperTrim(p.night) : '0',
-            timing: toUpperTrim(p.timing || 'AF'),
+            morning: p.morning !== undefined ? toUpperTrim(p.morning) : '',
+            noon: p.noon !== undefined ? toUpperTrim(p.noon) : '',
+            evening: p.evening !== undefined ? toUpperTrim(p.evening) : '',
+            night: p.night !== undefined ? toUpperTrim(p.night) : '',
+            timing: p.timing ? toUpperTrim(p.timing) : '',
             sosInstruction: p.sosInstruction ? toUpperTrim(p.sosInstruction) : '',
           }))
       : [];
