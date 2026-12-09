@@ -3709,7 +3709,7 @@ export const PatientRecord = ({
                     onEnterNext={(chosen) => handleAddComplaint(chosen)}
                     onSelectCallback={(chosen) => setTempComplaint(chosen)}
                     placeholder="Complaint..."
-                    inputStyle={styles.photoInput}
+                    inputStyle={{ ...styles.photoInput, fontSize: '16px', height: '34px' }}
                   />
                 </div>
               </div>
@@ -3726,7 +3726,7 @@ export const PatientRecord = ({
                         onClick={() => handleRemoveComplaint(cmp)}
                         style={styles.photoPillCloseBtn}
                       >
-                        <X size={11} />
+                        <X size={15} />
                       </button>
                     </span>
                   ))}
@@ -8113,13 +8113,13 @@ const styles = {
   photoPillGreen: {
     display: 'inline-flex',
     alignItems: 'center',
-    gap: '4px',
+    gap: '6px',
     backgroundColor: '#DCEFEA',
     border: '1px solid #5FA899',
     color: '#0A3D34',
     borderRadius: '4px',
-    padding: '2px 8px',
-    fontSize: '13.5px',
+    padding: '4px 10px',
+    fontSize: '16px',
     fontWeight: 800,
   },
   photoPillAmber: {
