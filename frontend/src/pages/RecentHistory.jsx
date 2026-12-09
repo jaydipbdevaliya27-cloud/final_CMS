@@ -1781,12 +1781,12 @@ export const RecentHistory = ({
                           visitToPrint.prescriptions.map((p, idx) => {
                             const isSos = p.timing === 'SOS';
                             const hasDose = (p.morning && p.morning !== '0') || (p.noon && p.noon !== '0') || (p.evening && p.evening !== '0') || (p.night && p.night !== '0');
-                            let instr = '';
+                            let instr = '-';
                             if (isSos) {
                               instr = p.sosInstruction?.trim() || '-';
                             } else if (p.timing === 'BF') {
                               instr = t.beforeFood;
-                            } else {
+                            } else if (p.timing === 'AF') {
                               instr = t.afterFood;
                             }
 

@@ -6770,12 +6770,12 @@ export const PatientRecord = ({
                           (rx.night && rx.night !== '0');
 
                         // Multilingual instruction text
-                        let instructionText = '';
+                        let instructionText = '-';
                         if (isSos) {
                           instructionText = rx.sosInstruction?.trim() || '-';
                         } else if (rx.timing === 'BF') {
                           instructionText = t.beforeFood || 'Before Food';
-                        } else {
+                        } else if (rx.timing === 'AF') {
                           instructionText = t.afterFood || 'After Food';
                         }
 
