@@ -1,11 +1,185 @@
 import MasterData, { getMasterModel, getAllMasterModels, MASTER_COLLECTION_MAP } from '../models/MasterData.js';
 import Cut from '../models/Cut.js';
 import Expense from '../models/Expense.js';
+import Patient from '../models/Patient.js';
+import Family from '../models/Family.js';
+import Visit from '../models/Visit.js';
 import { toUpperTrim } from '../utils/textUtils.js';
 
 // Escape regex special characters
 const escapeRegex = (str) => {
   return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+};
+
+// Update or remove an exact token inside comma-separated text fields (e.g. complaint, investigation, dietary)
+const syncDelimitedField = async (Model, fieldName, exactRegex, partialRegex, newValue, isDelete) => {
+  const docs = await Model.find({ [fieldName]: { $regex: partialRegex } }).select(`_id ${fieldName}`).lean();
+  if (docs.length === 0) return 0;
+  const ops = [];
+  for (const doc of docs) {
+    const raw = String(doc[fieldName] || '');
+    const tokens = raw.split(',').map((t) => t.trim()).filter(Boolean);
+    const nextTokens = isDelete
+      ? tokens.filter((t) => !exactRegex.test(t))
+      : tokens.map((t) => (exactRegex.test(t) ? newValue : t));
+    const nextVal = nextTokens.join(', ');
+    if (nextVal !== raw) {
+      ops.push({
+        updateOne: {
+          filter: { _id: doc._id },
+          update: { $set: { [fieldName]: nextVal } },
+        },
+      });
+    }
+  }
+  if (ops.length > 0) {
+    await Model.bulkWrite(ops);
+  }
+  return ops.length;
+};
+
+// Cascade Master Data update or delete across all linked records in the database
+const cascadeMasterChange = async ({ resolvedType, oldValue, newValue = '', isDelete = false }) => {
+  if (!oldValue || !oldValue.trim()) return 0;
+  const escaped = escapeRegex(oldValue.trim());
+  const exactRegex = new RegExp(`^${escaped}$`, 'i');
+  const partialRegex = new RegExp(escaped, 'i');
+  let affected = 0;
+
+  if (resolvedType === 'cut_company') {
+    const res = isDelete
+      ? await Cut.deleteMany({ centerName: { $regex: exactRegex } })
+      : await Cut.updateMany({ centerName: { $regex: exactRegex } }, { $set: { centerName: newValue } });
+    affected += res.deletedCount || res.modifiedCount || 0;
+  } else if (resolvedType === 'expense_company') {
+    const res = isDelete
+      ? await Expense.deleteMany({ companyName: { $regex: exactRegex } })
+      : await Expense.updateMany({ companyName: { $regex: exactRegex } }, { $set: { companyName: newValue } });
+    affected += res.deletedCount || res.modifiedCount || 0;
+  } else if (resolvedType === 'expense_category') {
+    const res = isDelete
+      ? await Expense.deleteMany({ category: { $regex: exactRegex } })
+      : await Expense.updateMany({ category: { $regex: exactRegex } }, { $set: { category: newValue } });
+    affected += res.deletedCount || res.modifiedCount || 0;
+  } else if (resolvedType === 'medicine') {
+    if (isDelete) {
+      const [trRes, rxRes] = await Promise.all([
+        Visit.updateMany({ 'treatments.item': { $regex: exactRegex } }, { $pull: { treatments: { item: { $regex: exactRegex } } } }),
+        Visit.updateMany({ 'prescriptions.medicine': { $regex: exactRegex } }, { $pull: { prescriptions: { medicine: { $regex: exactRegex } } } }),
+      ]);
+      affected += (trRes.modifiedCount || 0) + (rxRes.modifiedCount || 0);
+    } else {
+      const [trRes, rxRes] = await Promise.all([
+        Visit.updateMany(
+          { 'treatments.item': { $regex: exactRegex } },
+          { $set: { 'treatments.$[t].item': newValue } },
+          { arrayFilters: [{ 't.item': { $regex: exactRegex } }] }
+        ),
+        Visit.updateMany(
+          { 'prescriptions.medicine': { $regex: exactRegex } },
+          { $set: { 'prescriptions.$[p].medicine': newValue } },
+          { arrayFilters: [{ 'p.medicine': { $regex: exactRegex } }] }
+        ),
+      ]);
+      affected += (trRes.modifiedCount || 0) + (rxRes.modifiedCount || 0);
+    }
+  } else if (resolvedType === 'complaint') {
+    if (isDelete) {
+      const [listRes, strCount] = await Promise.all([
+        Visit.updateMany({ complaintList: { $regex: exactRegex } }, { $pull: { complaintList: { $regex: exactRegex } } }),
+        syncDelimitedField(Visit, 'complaint', exactRegex, partialRegex, '', true),
+      ]);
+      affected += (listRes.modifiedCount || 0) + strCount;
+    } else {
+      const [listRes, strCount] = await Promise.all([
+        Visit.updateMany(
+          { complaintList: { $regex: exactRegex } },
+          { $set: { 'complaintList.$[c]': newValue } },
+          { arrayFilters: [{ c: { $regex: exactRegex } }] }
+        ),
+        syncDelimitedField(Visit, 'complaint', exactRegex, partialRegex, newValue, false),
+      ]);
+      affected += (listRes.modifiedCount || 0) + strCount;
+    }
+  } else if (resolvedType === 'area') {
+    const nextVal = isDelete ? '' : newValue;
+    const [pAreaRes, pSocRes, fAreaRes, fSocRes] = await Promise.all([
+      Patient.updateMany({ area: { $regex: exactRegex } }, { $set: { area: nextVal } }),
+      Patient.updateMany({ society: { $regex: exactRegex } }, { $set: { society: nextVal } }),
+      Family.updateMany({ area: { $regex: exactRegex } }, { $set: { area: nextVal } }),
+      Family.updateMany({ society: { $regex: exactRegex } }, { $set: { society: nextVal } }),
+    ]);
+    affected += (pAreaRes.modifiedCount || 0) + (pSocRes.modifiedCount || 0) + (fAreaRes.modifiedCount || 0) + (fSocRes.modifiedCount || 0);
+  } else if (resolvedType === 'ipd') {
+    const res = isDelete
+      ? await Visit.updateMany({ ipdDetails: { $regex: exactRegex } }, { $pull: { ipdDetails: { $regex: exactRegex } } })
+      : await Visit.updateMany(
+          { ipdDetails: { $regex: exactRegex } },
+          { $set: { 'ipdDetails.$[i]': newValue } },
+          { arrayFilters: [{ i: { $regex: exactRegex } }] }
+        );
+    affected += res.modifiedCount || 0;
+  } else if (resolvedType === 'investigation') {
+    if (isDelete) {
+      const [listRes, strCount] = await Promise.all([
+        Visit.updateMany({ 'investigationList.reportType': { $regex: exactRegex } }, { $pull: { investigationList: { reportType: { $regex: exactRegex } } } }),
+        syncDelimitedField(Visit, 'investigation', exactRegex, partialRegex, '', true),
+      ]);
+      affected += (listRes.modifiedCount || 0) + strCount;
+    } else {
+      const [listRes, strCount] = await Promise.all([
+        Visit.updateMany(
+          { 'investigationList.reportType': { $regex: exactRegex } },
+          { $set: { 'investigationList.$[inv].reportType': newValue } },
+          { arrayFilters: [{ 'inv.reportType': { $regex: exactRegex } }] }
+        ),
+        syncDelimitedField(Visit, 'investigation', exactRegex, partialRegex, newValue, false),
+      ]);
+      affected += (listRes.modifiedCount || 0) + strCount;
+    }
+  } else if (resolvedType === 'lab_name') {
+    const nextVal = isDelete ? '' : newValue;
+    const res = await Visit.updateMany(
+      { 'investigationList.labName': { $regex: exactRegex } },
+      { $set: { 'investigationList.$[inv].labName': nextVal } },
+      { arrayFilters: [{ 'inv.labName': { $regex: exactRegex } }] }
+    );
+    affected += res.modifiedCount || 0;
+  } else if (resolvedType === 'allergy') {
+    if (isDelete) {
+      const [pRes, vRes] = await Promise.all([
+        Patient.updateMany({ allergies: { $regex: exactRegex } }, { $pull: { allergies: { $regex: exactRegex } } }),
+        Visit.updateMany({ allergies: { $regex: exactRegex } }, { $pull: { allergies: { $regex: exactRegex } } }),
+      ]);
+      affected += (pRes.modifiedCount || 0) + (vRes.modifiedCount || 0);
+    } else {
+      const [pRes, vRes] = await Promise.all([
+        Patient.updateMany(
+          { allergies: { $regex: exactRegex } },
+          { $set: { 'allergies.$[a]': newValue } },
+          { arrayFilters: [{ a: { $regex: exactRegex } }] }
+        ),
+        Visit.updateMany(
+          { allergies: { $regex: exactRegex } },
+          { $set: { 'allergies.$[a]': newValue } },
+          { arrayFilters: [{ a: { $regex: exactRegex } }] }
+        ),
+      ]);
+      affected += (pRes.modifiedCount || 0) + (vRes.modifiedCount || 0);
+    }
+  } else if (resolvedType === 'sos') {
+    const nextVal = isDelete ? '' : newValue;
+    const res = await Visit.updateMany(
+      { 'prescriptions.sosInstruction': { $regex: exactRegex } },
+      { $set: { 'prescriptions.$[p].sosInstruction': nextVal } },
+      { arrayFilters: [{ 'p.sosInstruction': { $regex: exactRegex } }] }
+    );
+    affected += res.modifiedCount || 0;
+  } else if (resolvedType === 'dietary') {
+    affected += await syncDelimitedField(Visit, 'dietary', exactRegex, partialRegex, newValue, isDelete);
+  }
+
+  return affected;
 };
 
 // Auto-save helper: adds new entry if it doesn't exist
@@ -391,16 +565,14 @@ export const updateMasterItem = async (req, res) => {
 
     await item.save();
 
-    // Cascade rename/category update to linked Cut Master / Expense Tracker records for consistency
+    // Cascade rename/category update to all linked records across collections for consistency
     if (oldValue && item.value && oldValue !== item.value) {
-      const oldRegex = new RegExp(`^${escapeRegex(oldValue.trim())}$`, 'i');
-      if (resolvedType === 'cut_company') {
-        await Cut.updateMany({ centerName: { $regex: oldRegex } }, { $set: { centerName: item.value } });
-      } else if (resolvedType === 'expense_company') {
-        await Expense.updateMany({ companyName: { $regex: oldRegex } }, { $set: { companyName: item.value } });
-      } else if (resolvedType === 'expense_category') {
-        await Expense.updateMany({ category: { $regex: oldRegex } }, { $set: { category: item.value } });
-      }
+      await cascadeMasterChange({
+        resolvedType,
+        oldValue,
+        newValue: item.value,
+        isDelete: false,
+      });
     }
     if (resolvedType === 'expense_company' && item.value && item.category && oldCategory !== item.category) {
       const companyRegex = new RegExp(`^${escapeRegex(item.value.trim())}$`, 'i');
@@ -453,21 +625,12 @@ export const deleteMasterItem = async (req, res) => {
       });
     }
 
-    // Cascade delete any Cut Master / Expense Tracker records using this deleted Master Data item
-    let deletedLinkedCount = 0;
-    if (item.value && item.value.trim()) {
-      const valRegex = new RegExp(`^${escapeRegex(item.value.trim())}$`, 'i');
-      if (resolvedType === 'cut_company') {
-        const delRes = await Cut.deleteMany({ centerName: { $regex: valRegex } });
-        deletedLinkedCount = delRes.deletedCount || 0;
-      } else if (resolvedType === 'expense_company') {
-        const delRes = await Expense.deleteMany({ companyName: { $regex: valRegex } });
-        deletedLinkedCount = delRes.deletedCount || 0;
-      } else if (resolvedType === 'expense_category') {
-        const delRes = await Expense.deleteMany({ category: { $regex: valRegex } });
-        deletedLinkedCount = delRes.deletedCount || 0;
-      }
-    }
+    // Cascade delete across all linked records using this deleted Master Data item
+    const deletedLinkedCount = await cascadeMasterChange({
+      resolvedType,
+      oldValue: item.value,
+      isDelete: true,
+    });
 
     return res.status(200).json({
       success: true,
