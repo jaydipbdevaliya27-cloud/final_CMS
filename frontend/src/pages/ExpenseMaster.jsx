@@ -521,7 +521,7 @@ export const ExpenseMaster = ({ onNavigateToDashboard, onLock }) => {
       <div style={styles.filterSection}>
         <div style={styles.filterBar}>
           {/* Filter 1: Company (Master Data Dictionary + Live Filter) */}
-          <div style={{ ...styles.filterItem, position: 'relative' }}>
+          <div style={{ ...styles.filterItem, flex: '1.5 1 210px', minWidth: '185px', position: 'relative', zIndex: 40 }}>
             <Building2 size={15} color="#64748B" style={{ flexShrink: 0 }} />
             <span style={styles.filterLabel}>Company:</span>
             <MasterDataInput
@@ -556,7 +556,7 @@ export const ExpenseMaster = ({ onNavigateToDashboard, onLock }) => {
           </div>
 
           {/* Filter 2: Category */}
-          <div style={styles.filterItem}>
+          <div style={{ ...styles.filterItem, flex: '1.2 1 180px', minWidth: '160px' }}>
             <Tag size={15} color="#64748B" style={{ flexShrink: 0 }} />
             <span style={styles.filterLabel}>Category:</span>
             <input
@@ -566,7 +566,7 @@ export const ExpenseMaster = ({ onNavigateToDashboard, onLock }) => {
               value={filterCategory}
               onChange={(e) => setFilterCategory((e.target.value || '').toUpperCase())}
               onKeyDown={(e) => e.key === 'Enter' && handleApplyFilter()}
-              style={{ ...styles.filterInput, textTransform: 'uppercase' }}
+              style={{ ...styles.filterInput, flex: 1, width: '100%', minWidth: '100px', textTransform: 'uppercase' }}
             />
           </div>
 
@@ -923,46 +923,47 @@ const styles = {
   },
   entryFormRow: {
     display: 'flex',
+    flexWrap: 'wrap',
     alignItems: 'flex-end',
-    gap: '12px',
+    gap: '10px',
   },
   entryColDate: {
-    width: '140px',
+    width: '132px',
     display: 'flex',
     flexDirection: 'column',
     gap: '4px',
     flexShrink: 0,
   },
   entryColCompany: {
-    flex: 2,
-    minWidth: '220px',
+    flex: '2 1 180px',
+    minWidth: '150px',
     display: 'flex',
     flexDirection: 'column',
     gap: '4px',
   },
   entryColCategory: {
-    flex: 1.5,
-    minWidth: '180px',
+    flex: '1.5 1 150px',
+    minWidth: '130px',
     display: 'flex',
     flexDirection: 'column',
     gap: '4px',
   },
   entryColAmount: {
-    flex: 1.2,
-    minWidth: '140px',
+    flex: '1 1 120px',
+    minWidth: '110px',
     display: 'flex',
     flexDirection: 'column',
     gap: '4px',
   },
   entryColStatus: {
-    width: '100px',
+    width: '92px',
     display: 'flex',
     flexDirection: 'column',
     gap: '4px',
     flexShrink: 0,
   },
   entryColSave: {
-    width: '95px',
+    width: '88px',
     display: 'flex',
     flexDirection: 'column',
     gap: '4px',
@@ -1026,16 +1027,20 @@ const styles = {
     padding: '8px 14px',
     backgroundColor: '#FFFFFF',
     flexShrink: 0,
+    position: 'relative',
+    zIndex: 30,
+    overflow: 'visible',
   },
   filterBar: {
     display: 'flex',
+    flexWrap: 'wrap',
     alignItems: 'center',
-    gap: '12px',
-    padding: '6px 12px',
+    gap: '8px 10px',
+    padding: '7px 12px',
     backgroundColor: '#F8FAFC',
     border: '1px solid #CBD5E1',
     borderRadius: '4px',
-    overflowX: 'auto',
+    overflow: 'visible',
   },
   filterItem: {
     display: 'flex',
@@ -1108,7 +1113,7 @@ const styles = {
   kpiContainer: {
     padding: '0 14px 10px',
     display: 'grid',
-    gridTemplateColumns: 'repeat(4, 1fr)',
+    gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))',
     gap: '12px',
     flexShrink: 0,
   },
