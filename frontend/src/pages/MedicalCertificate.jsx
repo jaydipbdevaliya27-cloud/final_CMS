@@ -74,6 +74,7 @@ export const MedicalCertificate = () => {
   const [joiningDate, setJoiningDate] = useState(todayStr);
   const [restDays, setRestDays] = useState(1);
   const [issuePlace, setIssuePlace] = useState('Ahmedabad');
+  const [showDatesSummaryBox, setShowDatesSummaryBox] = useState(true);
   const [bodyText, setBodyText] = useState('');
 
   // Doctor Digital Signature
@@ -310,6 +311,39 @@ export const MedicalCertificate = () => {
     return text;
   }, [bodyText, patientFullName, age, medicalDiagnosis, fromDate, toDate, joiningDate, restDays, nextCertId, doctor]);
 
+  // Render certificate paragraph with patient inputted data in bold
+  const renderBoldFormattedBody = (text, certData = {}) => {
+    const raw = String(text || '');
+    if (!raw) return null;
+    const candidates = [
+      certData.patientName ? String(certData.patientName).trim().toUpperCase() : '',
+      certData.patientName ? String(certData.patientName).trim() : '',
+      certData.age ? `${certData.age} Yrs` : '',
+      certData.medicalDiagnosis ? String(certData.medicalDiagnosis).trim() : '',
+      certData.fromDate ? formatDDMMYYYY(certData.fromDate) : '',
+      certData.toDate ? formatDDMMYYYY(certData.toDate) : '',
+      certData.joiningDate ? formatDDMMYYYY(certData.joiningDate) : '',
+      certData.restDays ? `${certData.restDays} days` : '',
+      certData.restDays ? `${certData.restDays} Day(s)` : '',
+    ]
+      .filter((v, idx, arr) => v && v.length >= 2 && arr.indexOf(v) === idx)
+      .sort((a, b) => b.length - a.length);
+
+    if (candidates.length === 0) return raw;
+    const escaped = candidates.map((c) => c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+    const regex = new RegExp(`(${escaped.join('|')})`, 'g');
+    const parts = raw.split(regex);
+    return parts.map((part, idx) =>
+      candidates.includes(part) ? (
+        <strong key={idx} style={{ fontWeight: 800, color: '#000000' }}>
+          {part}
+        </strong>
+      ) : (
+        <React.Fragment key={idx}>{part}</React.Fragment>
+      )
+    );
+  };
+
   // Handle Form Submission & Print
   const handleIssueAndPrint = async (e) => {
     if (e) e.preventDefault();
@@ -349,6 +383,7 @@ export const MedicalCertificate = () => {
         joiningDate,
         restDays,
         issuePlace: issuePlace.trim() || 'Ahmedabad',
+        showDatesSummaryBox,
         bodyText: currentFormattedBody,
         digitalSignature,
       };
@@ -523,6 +558,7 @@ export const MedicalCertificate = () => {
     joiningDate,
     restDays,
     issuePlace: issuePlace || 'Ahmedabad',
+    showDatesSummaryBox,
     bodyText: currentFormattedBody,
     clinicName: doctor?.clinicName || 'Dhyey Clinic & Nursing Home',
     doctorName: doctor?.name || 'Dr. Chirag Paghdal',
@@ -958,6 +994,30 @@ export const MedicalCertificate = () => {
                   </div>
                 </div>
 
+                {/* Toggle: Show/Hide Dates Summary Box */}
+                <div style={{ marginTop: '-4px', marginBottom: '6px' }}>
+                  <label
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '8px',
+                      cursor: 'pointer',
+                      fontSize: '12px',
+                      fontWeight: 700,
+                      color: '#334155',
+                      userSelect: 'none',
+                    }}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={showDatesSummaryBox}
+                      onChange={(e) => setShowDatesSummaryBox(e.target.checked)}
+                      style={{ width: '15px', height: '15px', accentColor: '#146B5C', cursor: 'pointer' }}
+                    />
+                    <span>Show Dates Summary Row (From Date, To Date, Rest Period, Joining Date) on Certificate</span>
+                  </label>
+                </div>
+
                 {/* Row 5: Certificate Content */}
                 <div style={styles.formGroup}>
                   <div style={styles.fieldHeader}>
@@ -1096,13 +1156,22 @@ export const MedicalCertificate = () => {
                   </div>
 
                   {/* Certificate Body Paragraph */}
-                  <div style={styles.a4BodyBox}>
-                    <p style={styles.a4BodyText}>
-                      {currentFormattedBody}
+                  <div style={{ ...styles.a4BodyBox, margin: '18px 0', padding: '4px 6px' }}>
+                    <p style={{ ...styles.a4BodyText, textAlign: 'justify', textJustify: 'inter-word', lineHeight: 1.75 }}>
+                      {renderBoldFormattedBody(currentFormattedBody, {
+                        patientName: patientFullName,
+                        age,
+                        medicalDiagnosis,
+                        fromDate,
+                        toDate,
+                        joiningDate,
+                        restDays,
+                      })}
                     </p>
                   </div>
 
-                  {/* Period & Joining Dates Details Box */}
+                  {/* Period & Joining Dates Details Box (Optional via Checkbox) */}
+                  {showDatesSummaryBox && (
                   <div style={{
                     margin: '12px 0 16px',
                     padding: '8px 12px',
@@ -1135,24 +1204,10 @@ export const MedicalCertificate = () => {
                       <strong style={{ color: '#15803D', fontSize: '11px', fontWeight: 800 }}>{formatDDMMYYYY(joiningDate || todayStr)}</strong>
                     </div>
                   </div>
+                  )}
 
                   {/* Bottom Meta & Doctor Sign Off */}
-                  <div style={styles.a4Footer}>
-                    <div style={styles.a4FooterLeft}>
-                      {/* Circular Official Medical Seal Stamp */}
-                      <div style={styles.a4SealStamp}>
-                        <div style={styles.a4SealInner}>
-                          <span style={styles.a4SealTextTop}>★ OFFICIAL CLINIC SEAL ★</span>
-                          <span style={styles.a4SealEmblem}>✚</span>
-                          <span style={styles.a4SealTextBottom}>VERIFIED & REGISTERED</span>
-                        </div>
-                      </div>
-                      <div style={styles.a4IssueMeta}>
-                        <p style={styles.a4FootItem}><strong>Date:</strong> {formatDDMMYYYY(todayStr)}</p>
-                        <p style={styles.a4FootItem}><strong>Place:</strong> {issuePlace || 'Ahmedabad'}</p>
-                        <p style={styles.a4FootSecurity}>Secure Document &bull; Reg: G-14285</p>
-                      </div>
-                    </div>
+                  <div style={{ ...styles.a4Footer, justifyContent: 'flex-end' }}>
 
                     <div style={styles.a4FooterRight}>
                       {/* Doctor Signature Rendering */}
@@ -1335,15 +1390,18 @@ export const MedicalCertificate = () => {
           <div style={{
             fontFamily: 'Georgia, "Times New Roman", serif',
             fontSize: '12px',
-            lineHeight: 1.65,
+            lineHeight: 1.75,
             color: '#000000',
             textAlign: 'justify',
-            marginBottom: '14px',
+            textJustify: 'inter-word',
+            margin: '18px 0',
+            padding: '4px 4px',
           }}>
-            {activePrintCert.bodyText}
+            {renderBoldFormattedBody(activePrintCert.bodyText, activePrintCert)}
           </div>
 
-          {/* Period & Joining Dates Details Box */}
+          {/* Period & Joining Dates Details Box (Optional via Checkbox) */}
+          {(activePrintCert.showDatesSummaryBox ?? showDatesSummaryBox) && (
           <div style={{
             margin: '10px 0 14px',
             padding: '6px 10px',
@@ -1376,22 +1434,16 @@ export const MedicalCertificate = () => {
               <strong style={{ color: '#000000', fontSize: '10.5px', fontWeight: 800 }}>{formatDDMMYYYY(activePrintCert.joiningDate || todayStr)}</strong>
             </div>
           </div>
+          )}
 
           {/* Signatures & Footer */}
           <div style={{
             display: 'flex',
             alignItems: 'flex-end',
-            justifyContent: 'space-between',
-            marginTop: '18px',
+            justifyContent: 'flex-end',
+            marginTop: '22px',
             paddingTop: '8px',
           }}>
-            <div style={{ fontSize: '10.5px', lineHeight: 1.5, color: '#000000' }}>
-              <p style={{ margin: 0 }}><strong>Date of Issue:</strong> {formatDDMMYYYY(activePrintCert.issueDate || todayStr)}</p>
-              <p style={{ margin: 0 }}><strong>Place of Issue:</strong> {activePrintCert.issuePlace || 'Surat'}</p>
-              {activePrintCert.joiningDate && (
-                <p style={{ margin: 0 }}><strong>Joining Date:</strong> {formatDDMMYYYY(activePrintCert.joiningDate)}</p>
-              )}
-            </div>
 
             <div style={{ textAlign: 'center', minWidth: '140px' }}>
               <div style={{ minHeight: '32px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
