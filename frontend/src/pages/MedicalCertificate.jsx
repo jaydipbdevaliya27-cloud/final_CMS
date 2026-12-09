@@ -930,7 +930,7 @@ export const MedicalCertificate = () => {
                   </div>
                 </div>
 
-                {/* Row 4: From Date, To Date, Days, Joining Date, Issue Place */}
+                {/* Row 4: From Date, To Date, Days, Joining Date */}
                 <div style={styles.formRow}>
                   <div style={{ flex: 1 }}>
                     <label style={styles.label}>From Date *</label>
@@ -979,17 +979,6 @@ export const MedicalCertificate = () => {
                       onChange={(e) => setJoiningDate(e.target.value)}
                       style={styles.input}
                       title="Date of joining / resuming duty"
-                    />
-                  </div>
-
-                  <div style={{ flex: 1 }}>
-                    <label style={styles.label}>Issue Place</label>
-                    <input
-                      type="text"
-                      placeholder="e.g. Surat, Ahmedabad"
-                      value={issuePlace}
-                      onChange={(e) => setIssuePlace(e.target.value)}
-                      style={styles.input}
                     />
                   </div>
                 </div>
