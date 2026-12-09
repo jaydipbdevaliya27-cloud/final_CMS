@@ -574,23 +574,7 @@ export const RecentHistory = ({
       });
     }
 
-    // 4. LAB (Investigations & Radiology from Patient Record, showing Lab Name : Report Type)
-    const getLabBadgeMeta = (upper) => {
-      if (upper.includes('*')) return { type: 'lab', variant: 'red' };
-      if (
-        upper.includes('XRAY') ||
-        upper.includes('X-RAY') ||
-        upper.includes('USG') ||
-        upper.includes('CT') ||
-        upper.includes('MRI') ||
-        upper.includes('SONO') ||
-        upper.includes('ECG')
-      ) {
-        return { type: 'radiology', variant: 'blue' };
-      }
-      return { type: 'lab', variant: 'purple' };
-    };
-
+    // 4. LAB INVESTIGATION DETAILS (Consistent 'blue' color for all lab investigations)
     const hasStructuredInvestigations =
       Array.isArray(visit.investigationList) &&
       visit.investigationList.some((inv) => {
@@ -607,25 +591,22 @@ export const RecentHistory = ({
         const upperName = name.toUpperCase();
         const labName = typeof inv === 'object' && inv.labName ? String(inv.labName).trim().toUpperCase() : '';
         const res = typeof inv === 'object' && inv.result ? String(inv.result).trim() : '';
-        const isAbnormal = (typeof inv === 'object' && inv.isAbnormal) || res.includes('*') || upperName.includes('*');
 
-        const baseMeta = getLabBadgeMeta(upperName);
         const labelWithLab = labName ? `${labName} : ${upperName}` : upperName;
         alerts.push({
-          type: baseMeta.type,
+          type: 'lab',
           text: res ? `${labelWithLab} (${res})` : labelWithLab,
-          variant: isAbnormal ? 'red' : baseMeta.variant,
+          variant: 'blue',
         });
       });
     } else if (visit.investigation && visit.investigation.trim()) {
       const items = visit.investigation.split(',').map((i) => i.trim()).filter(Boolean);
       items.forEach((item) => {
         const upper = item.toUpperCase();
-        const meta = getLabBadgeMeta(upper);
         alerts.push({
-          type: meta.type,
+          type: 'lab',
           text: upper,
-          variant: meta.variant,
+          variant: 'blue',
         });
       });
     }
@@ -652,35 +633,23 @@ export const RecentHistory = ({
       for (const test of ALL_LAB_TESTS) {
         const valStr = (flatVals[test.key] || '').trim();
         if (!valStr) continue;
-        const status = evaluateLabValue(test, valStr);
         alerts.push({
           type: 'lab',
           text: `${test.label}: ${valStr}`,
-          variant: isLabStatusAbnormal(status) ? 'red' : 'purple',
+          variant: 'purple',
         });
       }
 
-      // End Section Findings (Urine Analysis, USG, X-RAY, CT / MRI, OTHERS)
+      // 6. END BOXES (Urine Analysis, USG, X-RAY, CT / MRI, OTHERS — Consistent 'orange' color)
       const flatFindings = extractFlatLabFindings(rep);
       for (const box of LAB_FINDING_BOXES) {
         const nStr = String(flatFindings[box.key] || '').trim();
         if (!nStr) continue;
-        const lower = nStr.toLowerCase();
-        const isAbnormal =
-          nStr.includes('*') ||
-          lower.includes('pos') ||
-          lower.includes('abnorm') ||
-          lower.includes('stone') ||
-          lower.includes('infect') ||
-          lower.includes('high') ||
-          lower.includes('low') ||
-          lower.includes('present') ||
-          lower.includes('+');
         const cleanLabel = box.label.replace(/:$/, '').trim().toUpperCase();
         alerts.push({
           type: 'lab',
           text: `${cleanLabel} : ${nStr}`,
-          variant: isAbnormal ? 'red' : 'blue',
+          variant: 'orange',
         });
       }
 
@@ -697,7 +666,7 @@ export const RecentHistory = ({
           seenExtraSf.add(dedupId);
           const nStr = String(sf.notes).trim();
           const title = (sf.title || sf.key || 'Finding').replace(/:$/, '').trim().toUpperCase();
-          alerts.push({ type: 'lab', text: `${title} : ${nStr}`, variant: 'blue' });
+          alerts.push({ type: 'lab', text: `${title} : ${nStr}`, variant: 'orange' });
         });
       }
     }
