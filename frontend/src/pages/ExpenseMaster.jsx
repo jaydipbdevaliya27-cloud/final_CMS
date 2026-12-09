@@ -560,9 +560,9 @@ export const ExpenseMaster = ({ onNavigateToDashboard, onLock }) => {
       {/* ============================================================== */}
       <div style={styles.kpiContainer}>
         {/* KPI Card 1: TOTAL ENTRIES */}
-        <div style={{ ...styles.kpiCard, borderLeft: '4px solid #3B82F6' }}>
+        <div style={{ ...styles.kpiCard, borderLeft: '4px solid #0D5C4E' }}>
           <div style={styles.kpiHeader}>
-            <FileText size={15} color="#3B82F6" style={{ marginRight: '6px' }} />
+            <FileText size={15} color="#0D5C4E" style={{ marginRight: '6px' }} />
             <span style={styles.kpiTitle}>TOTAL ENTRIES</span>
           </div>
           <div style={styles.kpiValueDark}>
@@ -571,9 +571,9 @@ export const ExpenseMaster = ({ onNavigateToDashboard, onLock }) => {
         </div>
 
         {/* KPI Card 2: PAID AMOUNT */}
-        <div style={{ ...styles.kpiCard, borderLeft: '4px solid #16A34A' }}>
+        <div style={{ ...styles.kpiCard, borderLeft: '4px solid #146B5C' }}>
           <div style={styles.kpiHeader}>
-            <CheckCircle2 size={15} color="#16A34A" style={{ marginRight: '6px' }} />
+            <CheckCircle2 size={15} color="#146B5C" style={{ marginRight: '6px' }} />
             <span style={styles.kpiTitle}>PAID AMOUNT</span>
           </div>
           <div style={styles.kpiValueGreen}>
@@ -593,9 +593,9 @@ export const ExpenseMaster = ({ onNavigateToDashboard, onLock }) => {
         </div>
 
         {/* KPI Card 4: TOTAL EXPENSE */}
-        <div style={{ ...styles.kpiCard, borderLeft: '4px solid #64748B' }}>
+        <div style={{ ...styles.kpiCard, borderLeft: '4px solid #5FA899' }}>
           <div style={styles.kpiHeader}>
-            <DollarSign size={15} color="#64748B" style={{ marginRight: '6px' }} />
+            <DollarSign size={15} color="#0A3D34" style={{ marginRight: '6px' }} />
             <span style={styles.kpiTitle}>TOTAL EXPENSE</span>
           </div>
           <div style={styles.kpiValueDark}>
@@ -641,7 +641,7 @@ export const ExpenseMaster = ({ onNavigateToDashboard, onLock }) => {
                     key={exp._id || idx}
                     style={{
                       ...styles.tr,
-                      backgroundColor: isEven ? '#FFFFFF' : '#F8FAFC',
+                      backgroundColor: isEven ? '#FFFFFF' : '#F4F9F8',
                     }}
                   >
                     {/* 1. Date */}
@@ -689,7 +689,7 @@ export const ExpenseMaster = ({ onNavigateToDashboard, onLock }) => {
                         style={styles.deleteBtn}
                         title="Delete expense"
                       >
-                        <Trash2 size={14} color="#475569" />
+                        <Trash2 size={14} color="#DC2626" />
                       </button>
                     </td>
                   </tr>
@@ -765,7 +765,7 @@ const styles = {
     height: '100%',
     display: 'flex',
     flexDirection: 'column',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#F4F8F7',
     userSelect: 'none',
     overflow: 'hidden',
     fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
@@ -852,7 +852,7 @@ const styles = {
   entrySection: {
     backgroundColor: '#FFFFFF',
     padding: '10px 14px 12px',
-    borderBottom: '1px solid #E2E8F0',
+    borderBottom: '1px solid #5FA899',
     flexShrink: 0,
   },
   entrySectionTitle: {
@@ -951,12 +951,12 @@ const styles = {
   },
   saveBtn: {
     height: '32px',
-    backgroundColor: '#0F172A',
+    backgroundColor: '#0D5C4E',
     color: '#FFFFFF',
     fontWeight: 700,
     fontSize: '12px',
     border: 'none',
-    borderRadius: '3px',
+    borderRadius: '4px',
     cursor: 'pointer',
     width: '100%',
     display: 'flex',
@@ -967,7 +967,7 @@ const styles = {
   // 3. Filter Section
   filterSection: {
     padding: '8px 14px',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#F4F8F7',
     flexShrink: 0,
     position: 'relative',
     zIndex: 30,
@@ -979,8 +979,8 @@ const styles = {
     alignItems: 'center',
     gap: '8px 10px',
     padding: '7px 12px',
-    backgroundColor: '#F8FAFC',
-    border: '1px solid #CBD5E1',
+    backgroundColor: '#FFFFFF',
+    border: '1px solid #5FA899',
     borderRadius: '4px',
     overflow: 'visible',
   },
@@ -1023,12 +1023,12 @@ const styles = {
   filterBtn: {
     height: '28px',
     padding: '0 14px',
-    backgroundColor: '#0F172A',
+    backgroundColor: '#0D5C4E',
     color: '#FFFFFF',
     fontWeight: 700,
     fontSize: '11.5px',
     border: 'none',
-    borderRadius: '3px',
+    borderRadius: '4px',
     cursor: 'pointer',
     display: 'inline-flex',
     alignItems: 'center',
@@ -1038,12 +1038,12 @@ const styles = {
   clearBtn: {
     height: '28px',
     padding: '0 14px',
-    backgroundColor: '#0F172A',
-    color: '#FFFFFF',
+    backgroundColor: '#DCEFEA',
+    color: '#0A3D34',
     fontWeight: 700,
     fontSize: '11.5px',
-    border: 'none',
-    borderRadius: '3px',
+    border: '1px solid #5FA899',
+    borderRadius: '4px',
     cursor: 'pointer',
     display: 'inline-flex',
     alignItems: 'center',
@@ -1061,7 +1061,7 @@ const styles = {
   },
   kpiCard: {
     backgroundColor: '#FFFFFF',
-    border: '1px solid #CBD5E1',
+    border: '1px solid #5FA899',
     borderRadius: '4px',
     padding: '10px 14px',
     display: 'flex',
@@ -1087,7 +1087,7 @@ const styles = {
   kpiValueGreen: {
     fontSize: '22px',
     fontWeight: 800,
-    color: '#15803D',
+    color: '#0D5C4E',
     letterSpacing: '-0.02em',
   },
   kpiValueRed: {
@@ -1102,7 +1102,7 @@ const styles = {
     flex: 1,
     overflowY: 'auto',
     overflowX: 'auto',
-    borderTop: '1px solid #CBD5E1',
+    borderTop: '1px solid #5FA899',
     backgroundColor: '#FFFFFF',
   },
   table: {
@@ -1111,8 +1111,8 @@ const styles = {
     fontSize: '12px',
   },
   theadRow: {
-    backgroundColor: '#E2E8F0', // Soft silvery-gray matching photo
-    borderBottom: '1px solid #94A3B8',
+    backgroundColor: '#CEEBE5',
+    borderBottom: '1px solid #5FA899',
     position: 'sticky',
     top: 0,
     zIndex: 2,
@@ -1122,8 +1122,8 @@ const styles = {
     textAlign: 'left',
     fontSize: '12px',
     fontWeight: 800,
-    color: '#0F172A',
-    borderRight: '1px solid #CBD5E1',
+    color: '#0A3D34',
+    borderRight: '1px solid #99D5C9',
     whiteSpace: 'nowrap',
   },
   tr: {
@@ -1149,7 +1149,7 @@ const styles = {
     padding: '7px 12px',
     fontSize: '12px',
     fontWeight: 700,
-    color: '#0284C7', // Cyan/blue matching photo
+    color: '#0D5C4E',
     borderRight: '1px solid #F1F5F9',
   },
   tdAmount: {
@@ -1189,8 +1189,8 @@ const styles = {
     justifyContent: 'center',
     width: '28px',
     height: '28px',
-    backgroundColor: '#F1F5F9',
-    border: '1px solid #CBD5E1',
+    backgroundColor: '#FEF2F2',
+    border: '1px solid #FECACA',
     borderRadius: '4px',
     cursor: 'pointer',
     padding: 0,

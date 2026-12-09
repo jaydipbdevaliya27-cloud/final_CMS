@@ -317,7 +317,7 @@ export const CutMaster = ({ onNavigateToDashboard, onLock }) => {
       <div style={styles.kpiRow}>
         <div style={styles.kpiCard}>
           <div style={styles.kpiLabel}>
-            <FileText size={13} color="#64748B" />
+            <FileText size={13} color="#0D5C4E" />
             <span>TOTAL CUT ENTRIES</span>
           </div>
           <div style={styles.kpiValueDark}>{summary.totalEntries}</div>
@@ -325,7 +325,7 @@ export const CutMaster = ({ onNavigateToDashboard, onLock }) => {
 
         <div style={styles.kpiCard}>
           <div style={styles.kpiLabel}>
-            <Banknote size={13} color="#16A34A" />
+            <Banknote size={13} color="#0D5C4E" />
             <span>TOTAL CUT AMOUNT</span>
           </div>
           <div style={styles.kpiValueCrimson}>₹{summary.totalAmount}</div>
@@ -363,7 +363,7 @@ export const CutMaster = ({ onNavigateToDashboard, onLock }) => {
                     key={item._id || idx}
                     style={{
                       ...styles.tr,
-                      backgroundColor: idx % 2 === 0 ? '#FFFFFF' : '#F8FAFC',
+                      backgroundColor: idx % 2 === 0 ? '#FFFFFF' : '#F4F9F8',
                     }}
                   >
                     <td style={styles.tdDate}>{formatDateDisplay(item.date)}</td>
@@ -376,7 +376,7 @@ export const CutMaster = ({ onNavigateToDashboard, onLock }) => {
                         style={styles.deleteBtn}
                         title="Delete entry"
                       >
-                        <Trash2 size={14} color="#475569" />
+                        <Trash2 size={14} color="#DC2626" />
                       </button>
                     </td>
                   </tr>
@@ -396,7 +396,7 @@ const styles = {
     flexDirection: 'column',
     height: '100%',
     width: '100%',
-    backgroundColor: '#F1F5F9',
+    backgroundColor: '#F4F8F7',
     overflow: 'hidden',
     boxSizing: 'border-box',
     gap: '8px',
@@ -461,7 +461,7 @@ const styles = {
   },
   entryCard: {
     backgroundColor: '#FFFFFF',
-    border: '1px solid #FBCFE8',
+    border: '1px solid #5FA899',
     borderRadius: '6px',
     padding: '10px 12px',
     display: 'flex',
@@ -475,7 +475,7 @@ const styles = {
     gap: '6px',
     fontSize: '12px',
     fontWeight: 800,
-    color: '#9F1239',
+    color: '#0A3D34',
   },
   entryRow: {
     display: 'flex',
@@ -507,7 +507,7 @@ const styles = {
     padding: '0 14px',
     borderRadius: '5px',
     border: 'none',
-    backgroundColor: '#B91C50',
+    backgroundColor: '#0D5C4E',
     color: '#FFFFFF',
     fontSize: '12.5px',
     fontWeight: 700,
@@ -519,7 +519,7 @@ const styles = {
   },
   filterBar: {
     backgroundColor: '#FFFFFF',
-    border: '1px solid #CBD5E1',
+    border: '1px solid #5FA899',
     borderRadius: '6px',
     padding: '8px 12px',
     display: 'flex',
@@ -563,7 +563,7 @@ const styles = {
     padding: '0 12px',
     borderRadius: '5px',
     border: 'none',
-    backgroundColor: '#B91C50',
+    backgroundColor: '#0D5C4E',
     color: '#FFFFFF',
     fontSize: '12px',
     fontWeight: 700,
@@ -576,9 +576,9 @@ const styles = {
     height: '30px',
     padding: '0 12px',
     borderRadius: '5px',
-    border: '1px solid #475569',
-    backgroundColor: '#64748B',
-    color: '#FFFFFF',
+    border: '1px solid #5FA899',
+    backgroundColor: '#DCEFEA',
+    color: '#0A3D34',
     fontSize: '12px',
     fontWeight: 700,
     cursor: 'pointer',
@@ -591,7 +591,8 @@ const styles = {
   },
   kpiCard: {
     backgroundColor: '#FFFFFF',
-    border: '1px solid #CBD5E1',
+    border: '1px solid #5FA899',
+    borderLeft: '4px solid #0D5C4E',
     borderRadius: '6px',
     padding: '10px 14px',
     display: 'flex',
@@ -615,12 +616,12 @@ const styles = {
   kpiValueCrimson: {
     fontSize: '20px',
     fontWeight: 800,
-    color: '#B91C50',
+    color: '#0D5C4E',
   },
   tableCard: {
     flex: 1,
     backgroundColor: '#FFFFFF',
-    border: '1px solid #CBD5E1',
+    border: '1px solid #5FA899',
     borderRadius: '6px',
     overflow: 'hidden',
     display: 'flex',
@@ -638,8 +639,8 @@ const styles = {
     borderCollapse: 'collapse',
   },
   theadRow: {
-    backgroundColor: '#F1F5F9',
-    borderBottom: '1px solid #CBD5E1',
+    backgroundColor: '#CEEBE5',
+    borderBottom: '1px solid #5FA899',
     position: 'sticky',
     top: 0,
     zIndex: 1,
@@ -647,8 +648,8 @@ const styles = {
   th: {
     padding: '8px 12px',
     fontSize: '11.5px',
-    fontWeight: 700,
-    color: '#334155',
+    fontWeight: 800,
+    color: '#0A3D34',
     textAlign: 'left',
   },
   tr: {
@@ -664,7 +665,7 @@ const styles = {
     padding: '7px 12px',
     fontSize: '12.5px',
     fontWeight: 800,
-    color: '#9F1239',
+    color: '#0A3D34',
     textTransform: 'uppercase',
     wordBreak: 'break-word',
   },
@@ -683,8 +684,8 @@ const styles = {
     width: '28px',
     height: '28px',
     borderRadius: '4px',
-    border: '1px solid #CBD5E1',
-    backgroundColor: '#F8FAFC',
+    border: '1px solid #FECACA',
+    backgroundColor: '#FEF2F2',
     display: 'inline-flex',
     alignItems: 'center',
     justifyContent: 'center',
