@@ -1616,6 +1616,7 @@ export const PatientRecord = ({
       return updated;
     });
     setTempInvestigation('');
+    setTempLabName('');
   };
 
   const handleRemoveInvestigation = (idToRemove) => {
@@ -2228,6 +2229,7 @@ export const PatientRecord = ({
       setTempAllergy('');
       setTempComplaint('');
       setTempInvestigation('');
+      setTempLabName('');
       setTempIpd('');
       setDietaryTextInput('');
       setDietaryCodeInput('');
