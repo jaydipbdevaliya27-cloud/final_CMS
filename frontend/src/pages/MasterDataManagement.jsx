@@ -186,34 +186,34 @@ export const NAVIGATION_TARGETS = [
     group: 'Sidebar Navigation Tabs',
     items: [
       {
-        value: 'Family Head Reg. (Register Family Head)',
+        value: 'Dashboard (Clinical Overview & OPD Stats)',
         shortcut: 'F1',
-        description: 'Open Family Head Registration form (F1)',
+        description: 'Open Main Dashboard with KPI analytics (F1)',
+      },
+      {
+        value: 'Family Head Reg. (Register Family Head)',
+        shortcut: 'F2',
+        description: 'Open Family Head Registration form (F2)',
       },
       {
         value: 'Add Member (Add Patient to Existing Family)',
-        shortcut: 'F2',
-        description: 'Open Add Family Member form (F2)',
+        shortcut: 'F3',
+        description: 'Open Add Family Member form (F3)',
       },
       {
         value: 'Patient Record (OPD Consultation & Clinical History)',
-        shortcut: 'F3',
-        description: 'Open Patient Consultation & Visit Records (F3)',
-      },
-      {
-        value: 'Dashboard (Clinical Overview & OPD Stats)',
         shortcut: 'F4',
-        description: 'Open Main Dashboard with KPI analytics (F4)',
+        description: 'Open Patient Consultation & Visit Records (F4)',
       },
       {
-        value: 'Reports (Financial, Billing & Patient Logs)',
+        value: 'Recent History (View Past Patient Visits & Billing)',
         shortcut: 'F5',
-        description: 'Open Financial, Due & Practice Reports (F5)',
+        description: 'Open Recent Patient Visits & History (F5)',
       },
       {
-        value: 'Medical Certificate (Generate & Print Certificates)',
+        value: 'Reports & Due (Financial, Billing & Patient Logs)',
         shortcut: 'F6',
-        description: 'Open Medical & Fitness Certificate Generator (F6)',
+        description: 'Open Financial, Due & Practice Reports (F6)',
       },
       {
         value: 'Master Data (Medicines, Diagnoses & Configuration)',
@@ -221,9 +221,24 @@ export const NAVIGATION_TARGETS = [
         description: 'Open Master Data Management (F7)',
       },
       {
-        value: 'Doctor Profile (Manage Credentials & Clinic Settings)',
+        value: 'Cut Master (Diagnostic Center Commission Tracker)',
         shortcut: 'F8',
-        description: 'Open Doctor Profile & Password Security (F8)',
+        description: 'Open Cut Master Commission Tracker (F8)',
+      },
+      {
+        value: 'Expense Master (Clinic Expenses & Cash Ledger)',
+        shortcut: 'F9',
+        description: 'Open Expense Master Ledger (F9)',
+      },
+      {
+        value: 'Medical Certificate (Generate & Print Certificates)',
+        shortcut: 'F10',
+        description: 'Open Medical & Fitness Certificate Generator (F10)',
+      },
+      {
+        value: 'Doctor Profile (Manage Credentials & Clinic Settings)',
+        shortcut: 'F11',
+        description: 'Open Doctor Profile & Password Security (F11)',
       },
     ],
   },

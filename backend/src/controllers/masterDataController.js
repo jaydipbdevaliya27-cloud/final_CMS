@@ -269,19 +269,29 @@ export const cleanupCompositeMasterData = async () => {
       console.log('[Master Data] Seeded default clinical dietary advice items.');
     }
 
-    // Seed default navigation shortcuts if none exist
+    // Ensure all 11 Sidebar Navigation shortcuts (F1–F11) + workflow shortcuts exist without collisions
     const NavModel = getMasterModel('navigation');
-    const navCount = await NavModel.countDocuments({});
-    if (navCount === 0) {
+    const sidebarNavDefaults = [
+      { value: 'Dashboard (Clinical Overview & OPD Stats)', shortcut: 'F1', match: /dashboard/i },
+      { value: 'Family Head Reg. (Register Family Head)', shortcut: 'F2', match: /family\s*head/i },
+      { value: 'Add Member (Add Patient to Existing Family)', shortcut: 'F3', match: /add\s*member|family\s*member/i },
+      { value: 'Patient Record (OPD Consultation & Clinical History)', shortcut: 'F4', match: /patient\s*record|opd\s*consultation/i },
+      { value: 'Recent History (View Past Patient Visits & Billing)', shortcut: 'F5', match: /recent\s*history/i },
+      { value: 'Reports & Due (Financial, Billing & Patient Logs)', shortcut: 'F6', match: /^reports/i },
+      { value: 'Master Data (Medicines, Diagnoses & Configuration)', shortcut: 'F7', match: /master\s*data/i },
+      { value: 'Cut Master (Diagnostic Center Commission Tracker)', shortcut: 'F8', match: /cut\s*master|commission/i },
+      { value: 'Expense Master (Clinic Expenses & Cash Ledger)', shortcut: 'F9', match: /expense\s*master/i },
+      { value: 'Medical Certificate (Generate & Print Certificates)', shortcut: 'F10', match: /medical\s*certificate/i },
+      { value: 'Doctor Profile (Manage Credentials & Clinic Settings)', shortcut: 'F11', match: /doctor\s*profile/i },
+    ];
+    const existingNavs = await NavModel.find({}).lean();
+    const fKeys = existingNavs.map((n) => String(n.shortcut || '').trim().toUpperCase()).filter((k) => /^F\d+$/.test(k));
+    const hasCollision = new Set(fKeys).size !== fKeys.length;
+    const missingSidebar = sidebarNavDefaults.some((def) => !existingNavs.some((n) => def.match.test(n.value || '')));
+
+    if (existingNavs.length === 0) {
       const defaultNav = [
-        { value: 'Family Head Reg. (Register Family Head)', shortcut: 'F1' },
-        { value: 'Add Member (Add Patient to Existing Family)', shortcut: 'F2' },
-        { value: 'Patient Record (OPD Consultation & Clinical History)', shortcut: 'F3' },
-        { value: 'Dashboard (Clinical Overview & OPD Stats)', shortcut: 'F4' },
-        { value: 'Reports (Financial, Billing & Patient Logs)', shortcut: 'F5' },
-        { value: 'Medical Certificate (Generate & Print Certificates)', shortcut: 'F6' },
-        { value: 'Master Data (Medicines, Diagnoses & Configuration)', shortcut: 'F7' },
-        { value: 'Doctor Profile (Manage Credentials & Clinic Settings)', shortcut: 'F8' },
+        ...sidebarNavDefaults.map(({ value, shortcut }) => ({ value, shortcut })),
         { value: 'Universal Search Bar (Search Patient, FAM ID, Mobile, Area)', shortcut: '/' },
         { value: 'New Case Entry (Open New Visit in Patient Record)', shortcut: 'Alt+N' },
         { value: 'Save Case Entry (Save Clinical Visit without Printing)', shortcut: 'Ctrl+S' },
@@ -294,7 +304,23 @@ export const cleanupCompositeMasterData = async () => {
           shortcut: n.shortcut,
         });
       }
-      console.log('[Master Data] Seeded default navigation shortcuts.');
+      console.log('[Master Data] Seeded default navigation shortcuts (F1-F11).');
+    } else if (hasCollision || missingSidebar) {
+      for (const def of sidebarNavDefaults) {
+        const existing = existingNavs.find((n) => def.match.test(n.value || ''));
+        if (existing) {
+          if (hasCollision && String(existing.shortcut || '').trim().toUpperCase() !== def.shortcut) {
+            await NavModel.findByIdAndUpdate(existing._id, { shortcut: def.shortcut });
+          }
+        } else {
+          await NavModel.create({
+            type: 'navigation',
+            value: def.value,
+            shortcut: def.shortcut,
+          });
+        }
+      }
+      console.log('[Master Data] Synchronized sidebar navigation shortcuts (F1-F11) without collisions.');
     }
 
     // Migrate legacy 'center' and 'company' MasterData entries to dedicated collections
