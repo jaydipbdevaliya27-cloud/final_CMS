@@ -3912,7 +3912,7 @@ export const PatientRecord = ({
                     onEnterNext={(chosen) => handleAddIpdDetail(chosen)}
                     onSelectCallback={(chosen) => setTempIpd(chosen)}
                     placeholder="IPD Detail / Injection..."
-                    inputStyle={styles.photoInput}
+                    inputStyle={{ ...styles.photoInput, fontSize: '16px', height: '34px' }}
                   />
                 </div>
               </div>
@@ -3922,7 +3922,7 @@ export const PatientRecord = ({
                 <div style={styles.photoIpdPillsContainer}>
                   {(visitForm.ipdDetails || []).map((ipd, idx) => (
                     <span key={idx} style={styles.photoPillAmber}>
-                      <Syringe size={13} color="#146B5C" />
+                      <Syringe size={15} color="#146B5C" />
                       <span>{typeof ipd === 'string' ? ipd : ipd?.item}</span>
                       <button
                         type="button"
@@ -3930,7 +3930,7 @@ export const PatientRecord = ({
                         onClick={() => handleRemoveIpdDetail(idx)}
                         style={styles.photoPillCloseBtn}
                       >
-                        <X size={13} />
+                        <X size={15} />
                       </button>
                     </span>
                   ))}
@@ -8125,13 +8125,13 @@ const styles = {
   photoPillAmber: {
     display: 'inline-flex',
     alignItems: 'center',
-    gap: '5px',
+    gap: '6px',
     backgroundColor: '#DCEFEA',
     border: '1px solid #5FA899',
     color: '#0A3D34',
     borderRadius: '4px',
-    padding: '2px 8px',
-    fontSize: '13.5px',
+    padding: '4px 10px',
+    fontSize: '16px',
     fontWeight: 800,
   },
   photoPillCloseBtn: {
