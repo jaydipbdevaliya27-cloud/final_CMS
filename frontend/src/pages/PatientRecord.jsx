@@ -3873,8 +3873,7 @@ export const PatientRecord = ({
                 <div style={styles.photoIpdPillsContainer}>
                   {(visitForm.ipdDetails || []).map((ipd, idx) => (
                     <span key={idx} style={styles.photoPillAmber}>
-                      <Syringe size={11} color="#EA580C" />
-                      <Syringe size={13} color="#EA580C" />
+                      <Syringe size={13} color="#146B5C" />
                       <span>{typeof ipd === 'string' ? ipd : ipd?.item}</span>
                       <button
                         type="button"
@@ -3882,7 +3881,6 @@ export const PatientRecord = ({
                         onClick={() => handleRemoveIpdDetail(idx)}
                         style={styles.photoPillCloseBtn}
                       >
-                        <X size={11} />
                         <X size={13} />
                       </button>
                     </span>
