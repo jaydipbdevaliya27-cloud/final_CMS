@@ -170,7 +170,41 @@ export const Reports = ({ onNavigateToPatient, onLock }) => {
   // Report Data States
   const [reportData, setReportData] = useState([]);
   const [summary, setSummary] = useState({});
-  const [expandedArea, setExpandedArea] = useState(null);
+  const [expandedFamily, setExpandedFamily] = useState(null);
+
+  const familyDueGroups = useMemo(() => {
+    if (activeTab !== 'dues' || !Array.isArray(reportData)) return [];
+    const map = {};
+    reportData.forEach((p) => {
+      const fKey = p.familyId ? `FAM-${p.familyId}` : `PAT-${p.patientId}`;
+      if (!map[fKey]) {
+        map[fKey] = {
+          familyKey: fKey,
+          familyId: p.familyId || '-',
+          familyHeadName: p.familyHeadName || p.name,
+          phone: p.phone || '-',
+          area: p.area || '-',
+          lastVisitDate: p.lastVisitDate || '-',
+          totalFamilyDue: 0,
+          members: [],
+        };
+      }
+      map[fKey].members.push(p);
+      map[fKey].totalFamilyDue += Number(p.totalDue) || 0;
+      if (p.phone && map[fKey].phone === '-') map[fKey].phone = p.phone;
+      if (p.area && map[fKey].area === '-') map[fKey].area = p.area;
+      if (p.lastVisitDate && p.lastVisitDate !== 'No visit recorded') {
+        if (
+          map[fKey].lastVisitDate === '-' ||
+          map[fKey].lastVisitDate === 'No visit recorded' ||
+          p.lastVisitDate > map[fKey].lastVisitDate
+        ) {
+          map[fKey].lastVisitDate = p.lastVisitDate;
+        }
+      }
+    });
+    return Object.values(map).sort((a, b) => b.totalFamilyDue - a.totalFamilyDue);
+  }, [activeTab, reportData]);
 
   // Quick range helper
   const handleQuickRange = (type) => {
@@ -283,8 +317,16 @@ export const Reports = ({ onNavigateToPatient, onLock }) => {
       headers = ['Month', 'Year', 'Visits', 'Total Billed (INR)', 'Received (INR)', 'Due (INR)'];
       rows = reportData.map((r) => [r.monthName, r.year, r.visitsCount, r.totalCharge, r.totalReceived, r.totalDue]);
     } else if (activeTab === 'dues') {
-      headers = ['Patient ID', 'Patient Name', 'Family ID', 'Head Name', 'Phone', 'Area', 'Patient Due (INR)', 'Family Due (INR)', 'Last Visit'];
-      rows = reportData.map((r) => [r.patientId, r.name, r.familyId, r.familyHeadName, r.phone, r.area, r.totalDue, r.familyDue, r.lastVisitDate]);
+      headers = ['Family ID', 'Family Head Name', 'Members with Due', 'Phone', 'Area', 'Last Visit', 'Family Due (INR)'];
+      rows = familyDueGroups.map((f) => [
+        `FAM ${f.familyId}`,
+        f.familyHeadName,
+        f.members.map((m) => `${m.name} (₹${m.totalDue || 0})`).join('; '),
+        f.phone,
+        f.area,
+        f.lastVisitDate,
+        f.totalFamilyDue,
+      ]);
     }
 
     const csvContent =
@@ -873,92 +915,173 @@ export const Reports = ({ onNavigateToPatient, onLock }) => {
               </table>
             )}
 
-            {/* DUE REPORT TABLE */}
+            {/* DUE REPORT TABLE (FAMILY-WISE) */}
             {activeTab === 'dues' && (
               <table style={styles.table}>
                 <thead>
                   <tr style={styles.theadRow}>
                     <th style={styles.th}>#</th>
-                    <th style={styles.th}>Patient ID</th>
-                    <th style={styles.th}>Patient Name</th>
                     <th style={styles.th}>Family ID</th>
                     <th style={styles.th}>Family Head Name</th>
+                    <th style={styles.th}>Members with Due</th>
                     <th style={styles.th}>Contact Phone</th>
                     <th style={styles.th}>Area / Location</th>
                     <th style={styles.th}>Last Visit Date</th>
-                    <th style={{ ...styles.th, textAlign: 'right' }}>Patient Due (₹)</th>
-                    <th style={{ ...styles.th, textAlign: 'right' }}>Family Total Due (₹)</th>
+                    <th style={{ ...styles.th, textAlign: 'right' }}>Family Due (₹)</th>
                     <th style={{ ...styles.th, textAlign: 'center' }}>Action</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {reportData.map((row, idx) => (
-                    <tr key={row._id || idx} style={idx % 2 === 0 ? styles.trEven : styles.trOdd}>
-                      <td style={styles.tdNum}>{idx + 1}</td>
-                      <td style={{ ...styles.td, fontFamily: 'monospace', fontWeight: '600' }}>
-                        <span style={styles.idBadge}>{row.patientId}</span>
-                      </td>
-                      <td style={{ ...styles.td, fontWeight: '600' }}>{row.name}</td>
-                      <td style={{ ...styles.td, fontFamily: 'monospace' }}>FAM {row.familyId}</td>
-                      <td style={{ ...styles.td, color: 'var(--text-muted)' }}>{row.familyHeadName}</td>
-                      <td style={{ ...styles.td, color: 'var(--text-muted)' }}>{row.phone || '-'}</td>
-                      <td style={{ ...styles.td, color: 'var(--text-muted)' }}>{row.area || '-'}</td>
-                      <td style={{ ...styles.td, whiteSpace: 'nowrap' }}>{row.lastVisitDate}</td>
-                      <td style={{ ...styles.td, textAlign: 'right', fontWeight: '700' }}>
-                        {(row.deposit || 0) > 0 ? (
-                          <span style={{ color: '#16A34A', fontWeight: '800', backgroundColor: '#DCFCE7', padding: '2px 8px', borderRadius: '6px' }}>
-                            🟢 Deposit: ₹{(row.deposit || 0).toLocaleString('en-IN')}
-                          </span>
-                        ) : (row.totalDue || 0) > 0 ? (
-                          <span style={{ ...styles.dueValBadge, backgroundColor: '#FEE2E2', color: '#DC2626' }}>
-                            ₹{(row.totalDue || 0).toLocaleString('en-IN')}
-                          </span>
-                        ) : (
-                          <span style={{ color: '#94A3B8', fontWeight: '500' }}>₹0</span>
-                        )}
-                      </td>
-                      <td style={{ ...styles.td, textAlign: 'right', fontWeight: '600' }}>
-                        {(row.familyDeposit || 0) > 0 ? (
-                          <span style={{ color: '#16A34A', fontWeight: '800', backgroundColor: '#DCFCE7', padding: '2px 8px', borderRadius: '6px' }}>
-                            🟢 Deposit: ₹{(row.familyDeposit || 0).toLocaleString('en-IN')}
-                          </span>
-                        ) : (row.familyDue || 0) > 0 ? (
-                          <span style={{ ...styles.dueValBadge, backgroundColor: '#FEE2E2', color: '#991B1B' }}>
-                            ₹{(row.familyDue || 0).toLocaleString('en-IN')}
-                          </span>
-                        ) : (
-                          <span style={{ color: '#94A3B8', fontWeight: '500' }}>₹0</span>
-                        )}
-                      </td>
-                      <td style={{ ...styles.td, textAlign: 'center' }}>
-                        <button
-                          onClick={() => handleOpenCollect(row)}
+                  {familyDueGroups.map((fam, idx) => {
+                    const isExpanded = expandedFamily === fam.familyKey;
+                    const singleMember = fam.members.length === 1 ? fam.members[0] : null;
+                    return (
+                      <React.Fragment key={fam.familyKey}>
+                        <tr
                           style={{
-                            ...styles.openCaseBtn,
-                            backgroundColor: '#0D5C4E',
-                            borderColor: '#0A4B3F',
-                            color: '#FFFFFF',
-                            padding: '4px 10px',
-                            fontWeight: '600',
+                            ...(idx % 2 === 0 ? styles.trEven : styles.trOdd),
+                            cursor: fam.members.length > 1 ? 'pointer' : 'default',
                           }}
-                          title={`Collect outstanding due of ₹${row.totalDue || 0} from ${row.name}`}
+                          onClick={() => {
+                            if (fam.members.length > 1) {
+                              setExpandedFamily(isExpanded ? null : fam.familyKey);
+                            }
+                          }}
                         >
-                          <IndianRupee size={12} />
-                          <span>Collect</span>
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
+                          <td style={styles.tdNum}>{idx + 1}</td>
+                          <td style={{ ...styles.td, fontFamily: 'monospace', fontWeight: '700' }}>
+                            <span style={styles.idBadge}>FAM {fam.familyId}</span>
+                          </td>
+                          <td style={{ ...styles.td, fontWeight: '700', color: 'var(--primary-dark)' }}>
+                            {fam.familyHeadName}
+                          </td>
+                          <td style={styles.td}>
+                            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px' }}>
+                              {fam.members.map((m) => (
+                                <span
+                                  key={m.patientId}
+                                  style={{
+                                    backgroundColor: '#F1F5F9',
+                                    border: '1px solid #CBD5E1',
+                                    borderRadius: '4px',
+                                    padding: '1px 6px',
+                                    fontSize: '11.5px',
+                                    fontWeight: 700,
+                                    color: '#0F172A',
+                                  }}
+                                >
+                                  {m.name} (₹{(m.totalDue || 0).toLocaleString('en-IN')})
+                                </span>
+                              ))}
+                            </div>
+                          </td>
+                          <td style={{ ...styles.td, color: 'var(--text-muted)' }}>{fam.phone || '-'}</td>
+                          <td style={{ ...styles.td, color: 'var(--text-muted)' }}>{fam.area || '-'}</td>
+                          <td style={{ ...styles.td, whiteSpace: 'nowrap' }}>{fam.lastVisitDate}</td>
+                          <td style={{ ...styles.td, textAlign: 'right', fontWeight: '800' }}>
+                            <span style={{ ...styles.dueValBadge, backgroundColor: '#FEE2E2', color: '#DC2626' }}>
+                              ₹{(fam.totalFamilyDue || 0).toLocaleString('en-IN')}
+                            </span>
+                          </td>
+                          <td
+                            style={{ ...styles.td, textAlign: 'center' }}
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            {singleMember ? (
+                              <button
+                                onClick={() => handleOpenCollect(singleMember)}
+                                style={{
+                                  ...styles.openCaseBtn,
+                                  backgroundColor: '#0D5C4E',
+                                  borderColor: '#0A4B3F',
+                                  color: '#FFFFFF',
+                                  padding: '4px 10px',
+                                  fontWeight: '600',
+                                }}
+                                title={`Collect outstanding due of ₹${singleMember.totalDue || 0} from ${singleMember.name}`}
+                              >
+                                <IndianRupee size={12} />
+                                <span>Collect</span>
+                              </button>
+                            ) : (
+                              <button
+                                onClick={() => setExpandedFamily(isExpanded ? null : fam.familyKey)}
+                                style={styles.expandBtn}
+                                title="Expand family members to collect due"
+                              >
+                                {isExpanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+                                <span style={{ marginLeft: 4 }}>{fam.members.length} Members</span>
+                              </button>
+                            )}
+                          </td>
+                        </tr>
+
+                        {isExpanded && fam.members.length > 1 && (
+                          <tr>
+                            <td colSpan={9} style={styles.nestedTd}>
+                              <div style={styles.nestedContainer}>
+                                <div style={styles.nestedHeader}>
+                                  Member-wise due breakdown for <strong>FAM {fam.familyId} — {fam.familyHeadName}</strong>
+                                </div>
+                                <table style={styles.nestedTable}>
+                                  <thead>
+                                    <tr style={styles.nestedTheadRow}>
+                                      <th>Patient ID</th>
+                                      <th>Member Name</th>
+                                      <th>Phone</th>
+                                      <th>Last Visit</th>
+                                      <th style={{ textAlign: 'right' }}>Member Due (₹)</th>
+                                      <th style={{ textAlign: 'center' }}>Action</th>
+                                    </tr>
+                                  </thead>
+                                  <tbody>
+                                    {fam.members.map((m) => (
+                                      <tr key={m.patientId} style={styles.nestedTr}>
+                                        <td style={{ fontFamily: 'monospace', fontWeight: 700 }}>{m.patientId}</td>
+                                        <td style={{ fontWeight: 700 }}>{m.name}</td>
+                                        <td style={{ color: 'var(--text-muted)' }}>{m.phone || '-'}</td>
+                                        <td>{m.lastVisitDate}</td>
+                                        <td style={{ textAlign: 'right', fontWeight: 800, color: '#DC2626' }}>
+                                          ₹{(m.totalDue || 0).toLocaleString('en-IN')}
+                                        </td>
+                                        <td style={{ textAlign: 'center' }}>
+                                          <button
+                                            onClick={() => handleOpenCollect(m)}
+                                            style={{
+                                              ...styles.openCaseBtn,
+                                              backgroundColor: '#0D5C4E',
+                                              borderColor: '#0A4B3F',
+                                              color: '#FFFFFF',
+                                              padding: '3px 9px',
+                                              fontWeight: '600',
+                                            }}
+                                            title={`Collect due from ${m.name}`}
+                                          >
+                                            <IndianRupee size={11} />
+                                            <span>Collect</span>
+                                          </button>
+                                        </td>
+                                      </tr>
+                                    ))}
+                                  </tbody>
+                                </table>
+                              </div>
+                            </td>
+                          </tr>
+                        )}
+                      </React.Fragment>
+                    );
+                  })}
                 </tbody>
                 <tfoot>
                   <tr style={styles.tfootRow}>
-                    <td style={styles.tfCell} colSpan={8}>
-                      TOTAL OUTSTANDING PATIENT DUES ({reportData.length} Patients)
+                    <td style={styles.tfCell} colSpan={7}>
+                      TOTAL OUTSTANDING FAMILY DUES ({familyDueGroups.length} Families &bull; {reportData.length} Patients)
                     </td>
                     <td style={{ ...styles.tfCell, textAlign: 'right', color: 'var(--danger)' }}>
                       ₹{(summary.totalOutstandingDue || 0).toLocaleString('en-IN')}
                     </td>
-                    <td style={styles.tfCell} colSpan={2}></td>
+                    <td style={styles.tfCell}></td>
                   </tr>
                 </tfoot>
               </table>
@@ -1089,13 +1212,13 @@ export const Reports = ({ onNavigateToPatient, onLock }) => {
             {activeTab === 'dues' && (
               <tr>
                 <th style={styles.printTh}>#</th>
-                <th style={styles.printTh}>PID</th>
-                <th style={styles.printTh}>Patient Name</th>
-                <th style={styles.printTh}>Head Name</th>
+                <th style={styles.printTh}>Family ID</th>
+                <th style={styles.printTh}>Family Head Name</th>
+                <th style={styles.printTh}>Members with Due</th>
                 <th style={styles.printTh}>Phone</th>
                 <th style={styles.printTh}>Area</th>
                 <th style={styles.printTh}>Last Visit</th>
-                <th style={{ ...styles.printTh, textAlign: 'right' }}>Patient Due (₹)</th>
+                <th style={{ ...styles.printTh, textAlign: 'right' }}>Family Due (₹)</th>
               </tr>
             )}
           </thead>
@@ -1126,16 +1249,18 @@ export const Reports = ({ onNavigateToPatient, onLock }) => {
                 </tr>
               ))}
             {activeTab === 'dues' &&
-              reportData.map((row, idx) => (
-                <tr key={idx}>
+              familyDueGroups.map((fam, idx) => (
+                <tr key={fam.familyKey}>
                   <td style={styles.printTd}>{idx + 1}</td>
-                  <td style={styles.printTd}>{row.patientId}</td>
-                  <td style={styles.printTd}>{row.name}</td>
-                  <td style={styles.printTd}>{row.familyHeadName}</td>
-                  <td style={styles.printTd}>{row.phone || '-'}</td>
-                  <td style={styles.printTd}>{row.area || '-'}</td>
-                  <td style={styles.printTd}>{row.lastVisitDate}</td>
-                  <td style={{ ...styles.printTd, textAlign: 'right', fontWeight: 'bold' }}>₹{row.totalDue}</td>
+                  <td style={styles.printTd}>FAM {fam.familyId}</td>
+                  <td style={styles.printTd}>{fam.familyHeadName}</td>
+                  <td style={styles.printTd}>
+                    {fam.members.map((m) => `${m.name} (₹${m.totalDue || 0})`).join(', ')}
+                  </td>
+                  <td style={styles.printTd}>{fam.phone || '-'}</td>
+                  <td style={styles.printTd}>{fam.area || '-'}</td>
+                  <td style={styles.printTd}>{fam.lastVisitDate}</td>
+                  <td style={{ ...styles.printTd, textAlign: 'right', fontWeight: 'bold' }}>₹{fam.totalFamilyDue}</td>
                 </tr>
               ))}
           </tbody>
