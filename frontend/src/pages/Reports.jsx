@@ -58,8 +58,8 @@ export const Reports = ({ onNavigateToPatient, onLock }) => {
   const { doctor } = useAuth();
 
   // Active sub-tab matching media_1793643310685_5609bc87.png
-  // Tabs: 'area-wise', 'ref-doctor', 'patient-history', 'daily-collections', 'monthly-income', 'dues'
-  const [activeTab, setActiveTab] = useState('area-wise');
+  // Tabs: 'daily-collections', 'monthly-income', 'dues'
+  const [activeTab, setActiveTab] = useState('daily-collections');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [showLabModal, setShowLabModal] = useState(false);
@@ -211,28 +211,7 @@ export const Reports = ({ onNavigateToPatient, onLock }) => {
     setError('');
     try {
       let res;
-      if (activeTab === 'area-wise') {
-        res = await reportAPI.getAreaWise({
-          area: areaFilter,
-          startDate: startDate || undefined,
-          endDate: endDate || undefined,
-        });
-      } else if (activeTab === 'ref-doctor') {
-        res = await reportAPI.getRefDoctor({
-          reference: refDocFilter,
-          minCharge: minCharge || undefined,
-          startDate: startDate || undefined,
-          endDate: endDate || undefined,
-        });
-      } else if (activeTab === 'patient-history') {
-        res = await reportAPI.getPatientHistory({
-          search: historySearch,
-          complaint: historyComplaint,
-          hasDue: onlyDues || undefined,
-          startDate: startDate || undefined,
-          endDate: endDate || undefined,
-        });
-      } else if (activeTab === 'daily-collections') {
+      if (activeTab === 'daily-collections') {
         res = await reportAPI.getDailyCollections({
           startDate: startDate || undefined,
           endDate: endDate || undefined,
@@ -297,16 +276,7 @@ export const Reports = ({ onNavigateToPatient, onLock }) => {
     let headers = [];
     let rows = [];
 
-    if (activeTab === 'area-wise') {
-      headers = ['Area', 'Patients Count', 'Visits Count', 'Total Billed (INR)', 'Received (INR)', 'Outstanding Due (INR)'];
-      rows = reportData.map((r) => [r.area, r.patientsCount, r.visitCount, r.totalCharge, r.totalReceived, r.totalDue]);
-    } else if (activeTab === 'ref-doctor') {
-      headers = ['Referring Doctor', 'Patients Count', 'Visits Count', 'Total Billed (INR)', 'Received (INR)', 'Outstanding Due (INR)'];
-      rows = reportData.map((r) => [r.refDoctor, r.patientsCount, r.visitCount, r.totalCharge, r.totalReceived, r.totalDue]);
-    } else if (activeTab === 'patient-history') {
-      headers = ['Date', 'Patient ID', 'Patient Name', 'Age', 'Area', 'Ref Doctor', 'Complaint', 'Charge (INR)', 'Received (INR)', 'Due (INR)'];
-      rows = reportData.map((r) => [r.visitDate, r.patientId, r.patientName, r.patientAge, r.area, r.reference, r.complaint, r.charge, r.received, r.due]);
-    } else if (activeTab === 'daily-collections') {
+    if (activeTab === 'daily-collections') {
       headers = ['Date', 'Patient ID', 'Patient Name', 'Reference', 'Charge (INR)', 'Received (INR)', 'Due (INR)'];
       rows = reportData.map((r) => [r.visitDate, r.patientId, r.patientName, r.reference, r.charge, r.received, r.due]);
     } else if (activeTab === 'monthly-income') {
@@ -331,9 +301,6 @@ export const Reports = ({ onNavigateToPatient, onLock }) => {
   };
 
   const reportTabs = [
-    { id: 'area-wise', label: 'Area-wise', icon: MapPin },
-    { id: 'ref-doctor', label: 'Ref. Doctor', icon: UserCheck },
-    { id: 'patient-history', label: 'Patient History', icon: History },
     { id: 'daily-collections', label: 'Daily Collections', icon: IndianRupee },
     { id: 'monthly-income', label: 'Monthly Income', icon: Calendar },
     { id: 'dues', label: 'Due Report', icon: AlertCircle },
@@ -341,9 +308,6 @@ export const Reports = ({ onNavigateToPatient, onLock }) => {
 
   const getReportTitle = () => {
     switch (activeTab) {
-      case 'area-wise': return 'Area-Wise Patient & Collection Report';
-      case 'ref-doctor': return 'Referring Doctor Performance & OPD Report';
-      case 'patient-history': return 'Comprehensive Patient Clinical History Report';
       case 'daily-collections': return 'Daily OPD Collections & Billing Ledger';
       case 'monthly-income': return `Monthly Revenue & Financial Summary (${selectedYear})`;
       case 'dues': return 'Patient & Family Outstanding Dues Report';
@@ -504,78 +468,6 @@ export const Reports = ({ onNavigateToPatient, onLock }) => {
         )}
 
         {/* Tab-Specific Filters */}
-        {activeTab === 'area-wise' && (
-          <div style={styles.filterItem}>
-            <span style={styles.inputLabel}>Area:</span>
-            <input
-              type="text"
-              placeholder="Filter area (e.g. Bopal, Satellite)..."
-              value={areaFilter}
-              onChange={(e) => setAreaFilter(e.target.value)}
-              style={styles.textFilterInput}
-            />
-          </div>
-        )}
-
-        {activeTab === 'ref-doctor' && (
-          <>
-            <div style={styles.filterItem}>
-              <span style={styles.inputLabel}>Doctor:</span>
-              <input
-                type="text"
-                placeholder="Doctor name or 'Direct'..."
-                value={refDocFilter}
-                onChange={(e) => setRefDocFilter(e.target.value)}
-                style={styles.textFilterInput}
-              />
-            </div>
-            <div style={styles.filterItem}>
-              <span style={styles.inputLabel}>Min Charge:</span>
-              <input
-                type="number"
-                placeholder="₹ Min Billed"
-                value={minCharge}
-                onChange={(e) => setMinCharge(e.target.value)}
-                style={{ ...styles.textFilterInput, width: '100px' }}
-              />
-            </div>
-          </>
-        )}
-
-        {activeTab === 'patient-history' && (
-          <>
-            <div style={styles.filterItem}>
-              <span style={styles.inputLabel}>Search:</span>
-              <input
-                type="text"
-                placeholder="Patient Name, PID, or Family..."
-                value={historySearch}
-                onChange={(e) => setHistorySearch(e.target.value)}
-                style={{ ...styles.textFilterInput, width: '180px' }}
-              />
-            </div>
-            <div style={styles.filterItem}>
-              <span style={styles.inputLabel}>Complaint:</span>
-              <input
-                type="text"
-                placeholder="e.g. Fever, Cough..."
-                value={historyComplaint}
-                onChange={(e) => setHistoryComplaint(e.target.value)}
-                style={{ ...styles.textFilterInput, width: '130px' }}
-              />
-            </div>
-            <label style={styles.checkboxLabel}>
-              <input
-                type="checkbox"
-                checked={onlyDues}
-                onChange={(e) => setOnlyDues(e.target.checked)}
-                style={{ marginRight: 6 }}
-              />
-              <span>With Due Only</span>
-            </label>
-          </>
-        )}
-
         {activeTab === 'daily-collections' && (
           <div style={styles.filterItem}>
             <span style={styles.inputLabel}>Payment Status:</span>
@@ -685,136 +577,6 @@ export const Reports = ({ onNavigateToPatient, onLock }) => {
 
       {/* 3. METRIC SUMMARY CARDS BANNER */}
       <div style={styles.summaryGrid} className="no-print">
-        {activeTab === 'area-wise' && (
-          <>
-            <KpiCard
-              title="Total Areas"
-              value={summary.totalAreas || 0}
-              subtitle="Registered localities"
-              icon={MapPin}
-              colorTheme="blue"
-            />
-            <KpiCard
-              title="Patients Count"
-              value={summary.totalPatients || 0}
-              subtitle="Registered patient base"
-              icon={Users}
-              colorTheme="purple"
-            />
-            <KpiCard
-              title="OPD Visits"
-              value={summary.totalVisits || 0}
-              subtitle="Total consultations"
-              icon={TrendingUp}
-              colorTheme="teal"
-            />
-            <KpiCard
-              title="Total Billed"
-              value={`₹${(summary.totalCharge || 0).toLocaleString('en-IN')}`}
-              subtitle="Gross OPD charges"
-              icon={IndianRupee}
-              colorTheme="amber"
-            />
-            <KpiCard
-              title="Total Received"
-              value={`₹${(summary.totalReceived || 0).toLocaleString('en-IN')}`}
-              subtitle="Net amount collected"
-              icon={CheckCircle2}
-              colorTheme="emerald"
-            />
-            <KpiCard
-              title="Outstanding Dues"
-              value={`₹${(summary.totalDue || 0).toLocaleString('en-IN')}`}
-              subtitle="Pending recovery"
-              icon={AlertCircle}
-              colorTheme="rose"
-              isAlert={(summary.totalDue || 0) > 0}
-            />
-          </>
-        )}
-
-        {activeTab === 'ref-doctor' && (
-          <>
-            <KpiCard
-              title="Referring Sources"
-              value={summary.totalDoctors || 0}
-              subtitle="Doctors & referral partners"
-              icon={UserCheck}
-              colorTheme="purple"
-            />
-            <KpiCard
-              title="Referred Visits"
-              value={summary.totalVisits || 0}
-              subtitle="Total referred patient cases"
-              icon={TrendingUp}
-              colorTheme="blue"
-            />
-            <KpiCard
-              title="Total Billed"
-              value={`₹${(summary.totalCharge || 0).toLocaleString('en-IN')}`}
-              subtitle="Gross revenue from referrals"
-              icon={IndianRupee}
-              colorTheme="amber"
-            />
-            <KpiCard
-              title="Amount Collected"
-              value={`₹${(summary.totalReceived || 0).toLocaleString('en-IN')}`}
-              subtitle="Collected payments"
-              icon={CheckCircle2}
-              colorTheme="emerald"
-            />
-            <KpiCard
-              title="Pending Receivables"
-              value={`₹${(summary.totalDue || 0).toLocaleString('en-IN')}`}
-              subtitle="Outstanding dues"
-              icon={AlertCircle}
-              colorTheme="rose"
-              isAlert={(summary.totalDue || 0) > 0}
-            />
-          </>
-        )}
-
-        {activeTab === 'patient-history' && (
-          <>
-            <KpiCard
-              title="Clinical Visits"
-              value={summary.totalVisits || 0}
-              subtitle="Filtered patient visits"
-              icon={History}
-              colorTheme="blue"
-            />
-            <KpiCard
-              title="Unique Patients"
-              value={summary.uniquePatients || 0}
-              subtitle="Distinct patients seen"
-              icon={Users}
-              colorTheme="purple"
-            />
-            <KpiCard
-              title="Total Charges"
-              value={`₹${(summary.totalCharge || 0).toLocaleString('en-IN')}`}
-              subtitle="Gross billed amount"
-              icon={IndianRupee}
-              colorTheme="amber"
-            />
-            <KpiCard
-              title="Total Collections"
-              value={`₹${(summary.totalReceived || 0).toLocaleString('en-IN')}`}
-              subtitle="Total received cash/UPI"
-              icon={CheckCircle2}
-              colorTheme="emerald"
-            />
-            <KpiCard
-              title="Pending Dues"
-              value={`₹${(summary.totalDue || 0).toLocaleString('en-IN')}`}
-              subtitle="Uncollected visit balance"
-              icon={AlertCircle}
-              colorTheme="rose"
-              isAlert={(summary.totalDue || 0) > 0}
-            />
-          </>
-        )}
-
         {activeTab === 'daily-collections' && (
           <>
             <KpiCard
@@ -947,296 +709,6 @@ export const Reports = ({ onNavigateToPatient, onLock }) => {
           </div>
         ) : (
           <div style={styles.tableResponsive}>
-            {/* AREA-WISE TABLE */}
-            {activeTab === 'area-wise' && (
-              <table style={styles.table}>
-                <thead>
-                  <tr style={styles.theadRow}>
-                    <th style={styles.th}>#</th>
-                    <th style={styles.th}>Area / Location</th>
-                    <th style={{ ...styles.th, textAlign: 'center' }}>Patients Count</th>
-                    <th style={{ ...styles.th, textAlign: 'center' }}>Visits Count</th>
-                    <th style={{ ...styles.th, textAlign: 'right' }}>Total Billed (₹)</th>
-                    <th style={{ ...styles.th, textAlign: 'right' }}>Received (₹)</th>
-                    <th style={{ ...styles.th, textAlign: 'right' }}>Outstanding Due (₹)</th>
-                    <th style={{ ...styles.th, textAlign: 'center' }}>Details</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {reportData.map((row, idx) => {
-                    const isExpanded = expandedArea === row.area;
-                    return (
-                      <React.Fragment key={row.area || idx}>
-                        <tr style={idx % 2 === 0 ? styles.trEven : styles.trOdd}>
-                          <td style={styles.tdNum}>{idx + 1}</td>
-                          <td style={{ ...styles.td, fontWeight: '600', color: 'var(--primary-dark)' }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                              <MapPin size={13} color="var(--primary)" />
-                              <span>{row.area || 'Unknown Area'}</span>
-                            </div>
-                          </td>
-                          <td style={{ ...styles.td, textAlign: 'center' }}>
-                            <span style={styles.badgeCountBlue}>{row.patientsCount}</span>
-                          </td>
-                          <td style={{ ...styles.td, textAlign: 'center' }}>
-                            <span style={styles.badgeCountTeal}>{row.visitCount}</span>
-                          </td>
-                          <td style={{ ...styles.td, textAlign: 'right' }}>
-                            <span style={styles.numBilled}>₹{(row.totalCharge || 0).toLocaleString('en-IN')}</span>
-                          </td>
-                          <td style={{ ...styles.td, textAlign: 'right' }}>
-                            <span style={styles.numReceived}>₹{(row.totalReceived || 0).toLocaleString('en-IN')}</span>
-                          </td>
-                          <td style={{ ...styles.td, textAlign: 'right' }}>
-                            {row.totalDue > 0 ? (
-                              <span style={{ ...styles.dueValBadge, backgroundColor: '#FEE2E2', color: '#DC2626' }}>
-                                ₹{(row.totalDue || 0).toLocaleString('en-IN')}
-                              </span>
-                            ) : (
-                              <span style={{ color: '#94A3B8', fontWeight: '500' }}>₹0</span>
-                            )}
-                          </td>
-                          <td style={{ ...styles.td, textAlign: 'center' }}>
-                            {row.visits && row.visits.length > 0 ? (
-                              <button
-                                onClick={() => setExpandedArea(isExpanded ? null : row.area)}
-                                style={styles.expandBtn}
-                                title="Toggle area visits"
-                              >
-                                {isExpanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
-                                <span style={{ marginLeft: 4 }}>{row.visits.length} Visits</span>
-                              </button>
-                            ) : (
-                              <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>-</span>
-                            )}
-                          </td>
-                        </tr>
-
-                        {/* Expanded details row */}
-                        {isExpanded && row.visits && (
-                          <tr>
-                            <td colSpan={8} style={styles.nestedTd}>
-                              <div style={styles.nestedContainer}>
-                                <div style={styles.nestedHeader}>
-                                  Visits breakdown for area: <strong>{row.area}</strong>
-                                </div>
-                                <table style={styles.nestedTable}>
-                                  <thead>
-                                    <tr style={styles.nestedTheadRow}>
-                                      <th>Date</th>
-                                      <th>Patient ID</th>
-                                      <th>Patient Name</th>
-                                      <th>Society / Landmark</th>
-                                      <th>Complaint</th>
-                                      <th style={{ textAlign: 'right' }}>Charge</th>
-                                      <th style={{ textAlign: 'right' }}>Received</th>
-                                      <th style={{ textAlign: 'right' }}>Due</th>
-                                    </tr>
-                                  </thead>
-                                  <tbody>
-                                    {row.visits.map((v, vIdx) => (
-                                      <tr key={v._id || vIdx} style={styles.nestedTr}>
-                                        <td>{v.visitDate}</td>
-                                        <td style={{ fontFamily: 'monospace', fontWeight: 600 }}>{v.patientId}</td>
-                                        <td style={{ fontWeight: 600 }}>{v.patientName}</td>
-                                        <td style={{ color: 'var(--text-muted)' }}>{v.society || '-'}</td>
-                                        <td>{v.complaint || '-'}</td>
-                                        <td style={{ textAlign: 'right' }}>₹{v.charge || 0}</td>
-                                        <td style={{ textAlign: 'right', color: '#0d9488' }}>₹{v.received || 0}</td>
-                                        <td style={{ textAlign: 'right', color: v.due > 0 ? 'var(--danger)' : '#000' }}>
-                                          ₹{v.due || 0}
-                                        </td>
-                                      </tr>
-                                    ))}
-                                  </tbody>
-                                </table>
-                              </div>
-                            </td>
-                          </tr>
-                        )}
-                      </React.Fragment>
-                    );
-                  })}
-                </tbody>
-                <tfoot>
-                  <tr style={styles.tfootRow}>
-                    <td style={styles.tfCell} colSpan={2}>
-                      TOTALS ({reportData.length} Areas)
-                    </td>
-                    <td style={{ ...styles.tfCell, textAlign: 'center' }}>{summary.totalPatients || 0}</td>
-                    <td style={{ ...styles.tfCell, textAlign: 'center' }}>{summary.totalVisits || 0}</td>
-                    <td style={{ ...styles.tfCell, textAlign: 'right' }}>
-                      ₹{(summary.totalCharge || 0).toLocaleString('en-IN')}
-                    </td>
-                    <td style={{ ...styles.tfCell, textAlign: 'right', color: '#0d9488' }}>
-                      ₹{(summary.totalReceived || 0).toLocaleString('en-IN')}
-                    </td>
-                    <td style={{ ...styles.tfCell, textAlign: 'right', color: 'var(--danger)' }}>
-                      ₹{(summary.totalDue || 0).toLocaleString('en-IN')}
-                    </td>
-                    <td style={styles.tfCell}></td>
-                  </tr>
-                </tfoot>
-              </table>
-            )}
-
-            {/* REF. DOCTOR TABLE */}
-            {activeTab === 'ref-doctor' && (
-              <table style={styles.table}>
-                <thead>
-                  <tr style={styles.theadRow}>
-                    <th style={styles.th}>#</th>
-                    <th style={styles.th}>Referring Doctor / Source</th>
-                    <th style={{ ...styles.th, textAlign: 'center' }}>Patients Referred</th>
-                    <th style={{ ...styles.th, textAlign: 'center' }}>Visits Count</th>
-                    <th style={{ ...styles.th, textAlign: 'right' }}>Total Billed (₹)</th>
-                    <th style={{ ...styles.th, textAlign: 'right' }}>Received (₹)</th>
-                    <th style={{ ...styles.th, textAlign: 'right' }}>Outstanding Due (₹)</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {reportData.map((row, idx) => (
-                    <tr key={row.refDoctor || idx} style={idx % 2 === 0 ? styles.trEven : styles.trOdd}>
-                      <td style={styles.tdNum}>{idx + 1}</td>
-                      <td style={{ ...styles.td, fontWeight: '600', color: 'var(--primary-dark)' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                          <UserCheck size={14} color="var(--primary)" />
-                          <span>{row.refDoctor || 'Direct / Self'}</span>
-                        </div>
-                      </td>
-                      <td style={{ ...styles.td, textAlign: 'center' }}>
-                        <span style={styles.badgeCountBlue}>{row.patientsCount}</span>
-                      </td>
-                      <td style={{ ...styles.td, textAlign: 'center' }}>
-                        <span style={styles.badgeCountTeal}>{row.visitCount}</span>
-                      </td>
-                      <td style={{ ...styles.td, textAlign: 'right' }}>
-                        <span style={styles.numBilled}>₹{(row.totalCharge || 0).toLocaleString('en-IN')}</span>
-                      </td>
-                      <td style={{ ...styles.td, textAlign: 'right' }}>
-                        <span style={styles.numReceived}>₹{(row.totalReceived || 0).toLocaleString('en-IN')}</span>
-                      </td>
-                      <td style={{ ...styles.td, textAlign: 'right' }}>
-                        {row.totalDue > 0 ? (
-                          <span style={{ ...styles.dueValBadge, backgroundColor: '#FEE2E2', color: '#DC2626' }}>
-                            ₹{(row.totalDue || 0).toLocaleString('en-IN')}
-                          </span>
-                        ) : (
-                          <span style={{ color: '#94A3B8', fontWeight: '500' }}>₹0</span>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-                <tfoot>
-                  <tr style={styles.tfootRow}>
-                    <td style={styles.tfCell} colSpan={2}>
-                      TOTALS ({reportData.length} Sources)
-                    </td>
-                    <td style={{ ...styles.tfCell, textAlign: 'center' }}>-</td>
-                    <td style={{ ...styles.tfCell, textAlign: 'center' }}>{summary.totalVisits || 0}</td>
-                    <td style={{ ...styles.tfCell, textAlign: 'right' }}>
-                      ₹{(summary.totalCharge || 0).toLocaleString('en-IN')}
-                    </td>
-                    <td style={{ ...styles.tfCell, textAlign: 'right', color: '#0d9488' }}>
-                      ₹{(summary.totalReceived || 0).toLocaleString('en-IN')}
-                    </td>
-                    <td style={{ ...styles.tfCell, textAlign: 'right', color: 'var(--danger)' }}>
-                      ₹{(summary.totalDue || 0).toLocaleString('en-IN')}
-                    </td>
-                  </tr>
-                </tfoot>
-              </table>
-            )}
-
-            {/* PATIENT HISTORY TABLE */}
-            {activeTab === 'patient-history' && (
-              <table style={styles.table}>
-                <thead>
-                  <tr style={styles.theadRow}>
-                    <th style={styles.th}>#</th>
-                    <th style={styles.th}>Date & Time</th>
-                    <th style={styles.th}>Patient ID</th>
-                    <th style={styles.th}>Patient Name</th>
-                    <th style={styles.th}>Age/Gender</th>
-                    <th style={styles.th}>Area</th>
-                    <th style={styles.th}>Complaint</th>
-                    <th style={styles.th}>Reference</th>
-                    <th style={{ ...styles.th, textAlign: 'right' }}>Charge</th>
-                    <th style={{ ...styles.th, textAlign: 'right' }}>Received</th>
-                    <th style={{ ...styles.th, textAlign: 'right' }}>Due</th>
-                    <th style={{ ...styles.th, textAlign: 'center' }}>Action</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {reportData.map((row, idx) => (
-                    <tr key={row._id || idx} style={idx % 2 === 0 ? styles.trEven : styles.trOdd}>
-                      <td style={styles.tdNum}>{idx + 1}</td>
-                      <td style={{ ...styles.td, whiteSpace: 'nowrap' }}>
-                        {row.visitDate} {row.visitTime && <small style={{ color: 'var(--text-muted)' }}>{row.visitTime}</small>}
-                      </td>
-                      <td style={{ ...styles.td, fontFamily: 'monospace', fontWeight: '600' }}>
-                        <span style={styles.idBadge}>{row.patientId}</span>
-                      </td>
-                      <td style={{ ...styles.td, fontWeight: '600' }}>{row.patientName}</td>
-                      <td style={styles.td}>
-                        {row.patientAge ? `${row.patientAge}y` : '-'} {row.patientGender ? `(${row.patientGender})` : ''}
-                      </td>
-                      <td style={{ ...styles.td, color: 'var(--text-muted)' }}>{row.area || '-'}</td>
-                      <td style={{ ...styles.td, maxWidth: '140px', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                        {row.complaint || '-'}
-                      </td>
-                      <td style={{ ...styles.td, color: 'var(--text-muted)' }}>{row.reference || 'Self'}</td>
-                      <td style={{ ...styles.td, textAlign: 'right' }}>
-                        <span style={styles.numBilled}>₹{(row.charge || 0).toLocaleString('en-IN')}</span>
-                      </td>
-                      <td style={{ ...styles.td, textAlign: 'right' }}>
-                        <span style={styles.numReceived}>₹{(row.received || 0).toLocaleString('en-IN')}</span>
-                      </td>
-                      <td style={{ ...styles.td, textAlign: 'right' }}>
-                        {row.due > 0 ? (
-                          <span style={{ ...styles.dueValBadge, backgroundColor: '#FEE2E2', color: '#DC2626' }}>
-                            ₹{(row.due || 0).toLocaleString('en-IN')}
-                          </span>
-                        ) : (
-                          <span style={{ color: '#94A3B8', fontWeight: '500' }}>₹0</span>
-                        )}
-                      </td>
-                      <td style={{ ...styles.td, textAlign: 'center' }}>
-                        {onNavigateToPatient && (
-                          <button
-                            onClick={() => onNavigateToPatient(row.patientId)}
-                            style={styles.openCaseBtn}
-                            title="Open patient case record"
-                          >
-                            <ArrowUpRight size={13} />
-                            <span>Case</span>
-                          </button>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-                <tfoot>
-                  <tr style={styles.tfootRow}>
-                    <td style={styles.tfCell} colSpan={8}>
-                      TOTALS ({reportData.length} Visits)
-                    </td>
-                    <td style={{ ...styles.tfCell, textAlign: 'right' }}>
-                      ₹{(summary.totalCharge || 0).toLocaleString('en-IN')}
-                    </td>
-                    <td style={{ ...styles.tfCell, textAlign: 'right', color: '#0d9488' }}>
-                      ₹{(summary.totalReceived || 0).toLocaleString('en-IN')}
-                    </td>
-                    <td style={{ ...styles.tfCell, textAlign: 'right', color: 'var(--danger)' }}>
-                      ₹{(summary.totalDue || 0).toLocaleString('en-IN')}
-                    </td>
-                    <td style={styles.tfCell}></td>
-                  </tr>
-                </tfoot>
-              </table>
-            )}
-
             {/* DAILY COLLECTIONS TABLE */}
             {activeTab === 'daily-collections' && (
               <table style={styles.table}>
@@ -1533,66 +1005,6 @@ export const Reports = ({ onNavigateToPatient, onLock }) => {
 
         {/* Print Summary Highlights */}
         <div style={styles.printSummaryGrid}>
-          {activeTab === 'area-wise' && (
-            <>
-              <div style={styles.printSummaryBox}>
-                <span>Total Areas:</span> <strong>{summary.totalAreas || 0}</strong>
-              </div>
-              <div style={styles.printSummaryBox}>
-                <span>Total Visits:</span> <strong>{summary.totalVisits || 0}</strong>
-              </div>
-              <div style={styles.printSummaryBox}>
-                <span>Total Billed:</span> <strong>₹{(summary.totalCharge || 0).toLocaleString('en-IN')}</strong>
-              </div>
-              <div style={styles.printSummaryBox}>
-                <span>Total Received:</span> <strong>₹{(summary.totalReceived || 0).toLocaleString('en-IN')}</strong>
-              </div>
-              <div style={styles.printSummaryBox}>
-                <span>Outstanding Due:</span> <strong>₹{(summary.totalDue || 0).toLocaleString('en-IN')}</strong>
-              </div>
-            </>
-          )}
-
-          {activeTab === 'ref-doctor' && (
-            <>
-              <div style={styles.printSummaryBox}>
-                <span>Total Sources:</span> <strong>{summary.totalDoctors || 0}</strong>
-              </div>
-              <div style={styles.printSummaryBox}>
-                <span>Total Visits:</span> <strong>{summary.totalVisits || 0}</strong>
-              </div>
-              <div style={styles.printSummaryBox}>
-                <span>Total Billed:</span> <strong>₹{(summary.totalCharge || 0).toLocaleString('en-IN')}</strong>
-              </div>
-              <div style={styles.printSummaryBox}>
-                <span>Total Received:</span> <strong>₹{(summary.totalReceived || 0).toLocaleString('en-IN')}</strong>
-              </div>
-              <div style={styles.printSummaryBox}>
-                <span>Total Due:</span> <strong>₹{(summary.totalDue || 0).toLocaleString('en-IN')}</strong>
-              </div>
-            </>
-          )}
-
-          {activeTab === 'patient-history' && (
-            <>
-              <div style={styles.printSummaryBox}>
-                <span>Total Visits:</span> <strong>{summary.totalVisits || 0}</strong>
-              </div>
-              <div style={styles.printSummaryBox}>
-                <span>Unique Patients:</span> <strong>{summary.uniquePatients || 0}</strong>
-              </div>
-              <div style={styles.printSummaryBox}>
-                <span>Total Billed:</span> <strong>₹{(summary.totalCharge || 0).toLocaleString('en-IN')}</strong>
-              </div>
-              <div style={styles.printSummaryBox}>
-                <span>Total Collections:</span> <strong>₹{(summary.totalReceived || 0).toLocaleString('en-IN')}</strong>
-              </div>
-              <div style={styles.printSummaryBox}>
-                <span>Total Due:</span> <strong>₹{(summary.totalDue || 0).toLocaleString('en-IN')}</strong>
-              </div>
-            </>
-          )}
-
           {activeTab === 'daily-collections' && (
             <>
               <div style={styles.printSummaryBox}>
@@ -1651,41 +1063,6 @@ export const Reports = ({ onNavigateToPatient, onLock }) => {
         {/* Print Data Table */}
         <table style={styles.printTable}>
           <thead>
-            {activeTab === 'area-wise' && (
-              <tr>
-                <th style={styles.printTh}>#</th>
-                <th style={styles.printTh}>Area</th>
-                <th style={styles.printTh}>Patients</th>
-                <th style={styles.printTh}>Visits</th>
-                <th style={{ ...styles.printTh, textAlign: 'right' }}>Total Billed (₹)</th>
-                <th style={{ ...styles.printTh, textAlign: 'right' }}>Received (₹)</th>
-                <th style={{ ...styles.printTh, textAlign: 'right' }}>Due (₹)</th>
-              </tr>
-            )}
-            {activeTab === 'ref-doctor' && (
-              <tr>
-                <th style={styles.printTh}>#</th>
-                <th style={styles.printTh}>Ref. Doctor / Source</th>
-                <th style={styles.printTh}>Patients</th>
-                <th style={styles.printTh}>Visits</th>
-                <th style={{ ...styles.printTh, textAlign: 'right' }}>Total Billed (₹)</th>
-                <th style={{ ...styles.printTh, textAlign: 'right' }}>Received (₹)</th>
-                <th style={{ ...styles.printTh, textAlign: 'right' }}>Due (₹)</th>
-              </tr>
-            )}
-            {activeTab === 'patient-history' && (
-              <tr>
-                <th style={styles.printTh}>#</th>
-                <th style={styles.printTh}>Date</th>
-                <th style={styles.printTh}>PID</th>
-                <th style={styles.printTh}>Patient Name</th>
-                <th style={styles.printTh}>Area</th>
-                <th style={styles.printTh}>Complaint</th>
-                <th style={{ ...styles.printTh, textAlign: 'right' }}>Charge</th>
-                <th style={{ ...styles.printTh, textAlign: 'right' }}>Received</th>
-                <th style={{ ...styles.printTh, textAlign: 'right' }}>Due</th>
-              </tr>
-            )}
             {activeTab === 'daily-collections' && (
               <tr>
                 <th style={styles.printTh}>#</th>
@@ -1723,44 +1100,6 @@ export const Reports = ({ onNavigateToPatient, onLock }) => {
             )}
           </thead>
           <tbody>
-            {activeTab === 'area-wise' &&
-              reportData.map((row, idx) => (
-                <tr key={idx}>
-                  <td style={styles.printTd}>{idx + 1}</td>
-                  <td style={styles.printTd}>{row.area}</td>
-                  <td style={styles.printTd}>{row.patientsCount}</td>
-                  <td style={styles.printTd}>{row.visitCount}</td>
-                  <td style={{ ...styles.printTd, textAlign: 'right' }}>₹{row.totalCharge}</td>
-                  <td style={{ ...styles.printTd, textAlign: 'right' }}>₹{row.totalReceived}</td>
-                  <td style={{ ...styles.printTd, textAlign: 'right' }}>₹{row.totalDue}</td>
-                </tr>
-              ))}
-            {activeTab === 'ref-doctor' &&
-              reportData.map((row, idx) => (
-                <tr key={idx}>
-                  <td style={styles.printTd}>{idx + 1}</td>
-                  <td style={styles.printTd}>{row.refDoctor}</td>
-                  <td style={styles.printTd}>{row.patientsCount}</td>
-                  <td style={styles.printTd}>{row.visitCount}</td>
-                  <td style={{ ...styles.printTd, textAlign: 'right' }}>₹{row.totalCharge}</td>
-                  <td style={{ ...styles.printTd, textAlign: 'right' }}>₹{row.totalReceived}</td>
-                  <td style={{ ...styles.printTd, textAlign: 'right' }}>₹{row.totalDue}</td>
-                </tr>
-              ))}
-            {activeTab === 'patient-history' &&
-              reportData.map((row, idx) => (
-                <tr key={idx}>
-                  <td style={styles.printTd}>{idx + 1}</td>
-                  <td style={styles.printTd}>{row.visitDate}</td>
-                  <td style={styles.printTd}>{row.patientId}</td>
-                  <td style={styles.printTd}>{row.patientName}</td>
-                  <td style={styles.printTd}>{row.area || '-'}</td>
-                  <td style={styles.printTd}>{row.complaint || '-'}</td>
-                  <td style={{ ...styles.printTd, textAlign: 'right' }}>₹{row.charge}</td>
-                  <td style={{ ...styles.printTd, textAlign: 'right' }}>₹{row.received}</td>
-                  <td style={{ ...styles.printTd, textAlign: 'right' }}>₹{row.due}</td>
-                </tr>
-              ))}
             {activeTab === 'daily-collections' &&
               reportData.map((row, idx) => (
                 <tr key={idx}>
