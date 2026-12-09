@@ -2090,11 +2090,12 @@ export const PatientRecord = ({
             id: p._id || `${Date.now()}-${idx}`,
             medicine: p.medicine,
             qty: p.qty !== undefined && p.qty !== null ? String(p.qty) : '',
-            morning: p.morning || '1',
-            noon: p.noon || '0',
-            evening: p.evening || '1',
-            night: p.night || '0',
-            timing: p.timing || 'AF',
+            morning: p.morning !== undefined && p.morning !== null ? String(p.morning) : '',
+            noon: p.noon !== undefined && p.noon !== null ? String(p.noon) : '',
+            evening: p.evening !== undefined && p.evening !== null ? String(p.evening) : '',
+            night: p.night !== undefined && p.night !== null ? String(p.night) : '',
+            timing: p.timing || '',
+            sosInstruction: p.sosInstruction || '',
           }))
           : [],
       dietary: visit.dietary || '',
@@ -2167,11 +2168,11 @@ export const PatientRecord = ({
         return {
           medicine: resolvedMed,
           qty: String(p?.qty || '').trim(),
-          morning: String(p?.morning || '').trim() || '1',
-          noon: String(p?.noon || '').trim() || '0',
-          evening: String(p?.evening || '').trim() || '1',
-          night: String(p?.night || '').trim() || '0',
-          timing: p?.timing || 'AF',
+          morning: String(p?.morning ?? '').trim(),
+          noon: String(p?.noon ?? '').trim(),
+          evening: String(p?.evening ?? '').trim(),
+          night: String(p?.night ?? '').trim(),
+          timing: p?.timing || '',
           sosInstruction: (p?.sosInstruction || '').trim(),
         };
       })
@@ -4451,7 +4452,7 @@ export const PatientRecord = ({
                             (rx.noon && rx.noon !== '0') ||
                             (rx.evening && rx.evening !== '0') ||
                             (rx.night && rx.night !== '0');
-                          const doseLabel = rx.timing !== 'SOS' && hasNonZeroDose
+                          const doseLabel = hasNonZeroDose
                             ? `${rx.morning || '0'}-${rx.noon || '0'}-${rx.evening || '0'}-${rx.night || '0'}`
                             : '-';
                           const timingPill =
@@ -6762,7 +6763,7 @@ export const PatientRecord = ({
 
                             {/* 3. Dose (4-column mini-grid or dash) */}
                             <td style={styles.photoRxTdDose}>
-                              {isSos || !hasDosageNumbers ? (
+                              {!hasDosageNumbers ? (
                                 <span style={styles.photoDashText}>-</span>
                               ) : (
                                 <table className="photoDoseMiniTable" style={styles.photoDoseMiniTable}>

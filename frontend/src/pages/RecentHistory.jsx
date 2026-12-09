@@ -1828,7 +1828,7 @@ export const RecentHistory = ({
                                   {p.qty || '-'}
                                 </td>
                                 <td style={{ padding: '5px 6px', textAlign: 'center' }}>
-                                  {isSos || !hasDose ? (
+                                  {!hasDose ? (
                                     <span style={{ fontSize: '14px', fontWeight: 800 }}>-</span>
                                   ) : (
                                     <table className="rhDoseMiniTable" style={styles.rhDoseMiniTable}>
