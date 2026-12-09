@@ -120,10 +120,10 @@ export const Dashboard = () => {
 
   // Background pre-fetch all clinical master data & patients into RAM for instant 0ms search
   useEffect(() => {
-    preloadPatients().catch(() => {});
+    preloadPatients().catch(() => { });
     const categories = ['medicine', 'complaint', 'investigation', 'dietary', 'allergy', 'navigation', 'area'];
     categories.forEach((cat) => {
-      preloadMasterData(cat).catch(() => {});
+      preloadMasterData(cat).catch(() => { });
     });
   }, []);
 
@@ -238,7 +238,7 @@ export const Dashboard = () => {
       const next = !prev;
       try {
         localStorage.setItem('cms_sidebar_collapsed', String(next));
-      } catch (e) {}
+      } catch (e) { }
       return next;
     });
   };
@@ -1015,7 +1015,7 @@ export const Dashboard = () => {
               )}
               {!isMobile && (
                 <span style={styles.navToggleBtnText}>
-                  {isSidebarCollapsed ? 'Show Menu' : 'Hide Menu'}
+                  {isSidebarCollapsed ? 'Show' : 'Hide'}
                 </span>
               )}
             </button>
@@ -1078,7 +1078,7 @@ export const Dashboard = () => {
           <input
             ref={searchInputRef}
             type="text"
-            placeholder="Universal Search: Patient, FAM ID, Patient ID, Area... (/)"
+            placeholder="Universal Search: Patient, FAM ID, Patient ID"
             value={searchQuery}
             onFocus={() => {
               if (searchResults.length > 0) setShowSearchDropdown(true);
@@ -1282,68 +1282,67 @@ export const Dashboard = () => {
 
         {/* Doctor Badge, PWA Install & Sign Out (Desktop) */}
         {!isMobile && (
-        <div style={styles.navActions}>
-          {/* Offline Status Indicator */}
-          {!isOnline && (
-            <div style={styles.offlineStatusPill} title="No internet connection. App running from offline cache.">
-              <span style={styles.offlineDot} />
-              <span>Offline</span>
-            </div>
-          )}
+          <div style={styles.navActions}>
+            {/* Offline Status Indicator */}
+            {!isOnline && (
+              <div style={styles.offlineStatusPill} title="No internet connection. App running from offline cache.">
+                <span style={styles.offlineDot} />
+                <span>Offline</span>
+              </div>
+            )}
 
-          {/* PWA App Install Button */}
-          {installPrompt && (
-            <button
-              type="button"
-              onClick={handleInstallPWA}
-              style={styles.pwaInstallNavBtn}
-              title="Install Dhyey Clinic Management System as a desktop/mobile native app"
-            >
-              <Download size={13} />
-              <span>Install App</span>
-            </button>
-          )}
+            {/* PWA App Install Button */}
+            {installPrompt && (
+              <button
+                type="button"
+                onClick={handleInstallPWA}
+                style={styles.pwaInstallNavBtn}
+                title="Install Dhyey Clinic Management System as a desktop/mobile native app"
+              >
+                <Download size={13} />
+                <span>Install App</span>
+              </button>
+            )}
 
-          {/* Quick Lock / Unlock Status Toggle for Financial Data */}
-          {isFinanceUnlocked ? (
-            <button
-              type="button"
-              onClick={() => setIsFinanceUnlocked(false)}
-              style={styles.navLockActionBtn}
-              title="Lock sensitive financial tabs (Expense Master, Cut Master, Dashboard)"
-            >
-              <Lock size={12} color="#F59E0B" />
-              <span>Lock Financial Tabs</span>
-            </button>
-          ) : (
+            {/* Quick Lock / Unlock Status Toggle for Financial Data */}
+            {isFinanceUnlocked ? (
+              <button
+                type="button"
+                onClick={() => setIsFinanceUnlocked(false)}
+                style={styles.navLockActionBtn}
+                title="Lock sensitive financial tabs (Expense Master, Cut Master, Dashboard)"
+              >
+                <Lock size={12} color="#F59E0B" />
+                <span>Lock Tabs</span>
+              </button>
+            ) : (
+              <div
+                style={styles.navLockedIndicator}
+                title="Confidential financial & practice data is currently locked with doctor password"
+              >
+                <Lock size={12} color="#92400E" />
+                <span>Financial Locked</span>
+              </div>
+            )}
+
             <div
-              style={styles.navLockedIndicator}
-              title="Confidential financial & practice data is currently locked with doctor password"
+              style={{ ...styles.doctorBadge, cursor: 'pointer' }}
+              onClick={() => setActiveTab('doctor-profile')}
+              title="View & Edit Doctor Profile and Login Credentials (F8)"
             >
-              <Lock size={12} color="#92400E" />
-              <span>Financial Locked</span>
+              <div style={styles.avatarCircle}>
+                {doctor?.name?.charAt(0) || 'D'}
+              </div>
+              <div style={styles.doctorInfo}>
+                <span style={styles.doctorName}>{doctor?.name || 'Dr. Dhyey'}</span>
+                <span style={styles.doctorSpecialty}>{doctor?.specialization || 'Physician'}</span>
+              </div>
             </div>
-          )}
 
-          <div
-            style={{ ...styles.doctorBadge, cursor: 'pointer' }}
-            onClick={() => setActiveTab('doctor-profile')}
-            title="View & Edit Doctor Profile and Login Credentials (F8)"
-          >
-            <div style={styles.avatarCircle}>
-              {doctor?.name?.charAt(0) || 'D'}
-            </div>
-            <div style={styles.doctorInfo}>
-              <span style={styles.doctorName}>{doctor?.name || 'Dr. Dhyey'}</span>
-              <span style={styles.doctorSpecialty}>{doctor?.specialization || 'Physician'}</span>
-            </div>
+            <button onClick={handleLogout} style={styles.logoutBtn} title="Sign Out">
+              <LogOut size={16} />
+            </button>
           </div>
-
-          <button onClick={handleLogout} style={styles.logoutBtn} title="Sign Out">
-            <LogOut size={16} />
-            <span>Sign Out</span>
-          </button>
-        </div>
         )}
       </header>
 
@@ -1460,7 +1459,7 @@ export const Dashboard = () => {
         ) : (
           /* Sleek Collapsed Strip: 1-click restore button */
           <div style={styles.collapsedSidebarStrip}>
-            <button
+            {/* <button
               type="button"
               onClick={toggleSidebar}
               style={styles.floatingShowSidebarBtn}
@@ -1468,7 +1467,7 @@ export const Dashboard = () => {
             >
               <PanelLeftOpen size={15} color="var(--primary)" />
               <span style={styles.verticalNavLabel}>MENU</span>
-            </button>
+            </button> */}
           </div>
         ))}
 
