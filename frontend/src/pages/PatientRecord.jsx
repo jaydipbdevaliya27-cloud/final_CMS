@@ -3567,7 +3567,7 @@ export const PatientRecord = ({
                 {isAllergyInputOpen || tempAllergy.trim() ? (
                   <>
                     <label style={{ ...styles.photoLabel, display: 'inline-flex', alignItems: 'center', gap: 3, color: '#991B1B', flexShrink: 0, margin: 0 }}>
-                      <ShieldAlert size={12} color="#DC2626" />
+
                       <span>Allergy:</span>
                     </label>
                     <div style={{ flex: (visitForm.allergyList || []).length > 0 ? '0 1 135px' : '1 1 160px', minWidth: '110px' }}>
@@ -3603,20 +3603,18 @@ export const PatientRecord = ({
                       color: '#991B1B',
                       borderRadius: '4px',
                       padding: '2px 8px',
-                      fontSize: '11.5px',
+                      fontSize: '13px',
                       fontWeight: 800,
                       cursor: 'pointer',
                       flexShrink: 0,
                     }}
                     title="Click or Tab here to add allergy"
                   >
-                    <ShieldAlert size={12} color="#DC2626" />
-                    <span>+ Allergy</span>
+                    <span>Allergy :</span>
                   </button>
                 )}
                 {(visitForm.allergyList || []).map((alg, idx) => (
                   <span key={idx} style={styles.photoPillRed}>
-                    <ShieldAlert size={11} color="#FFFFFF" />
                     <span>{alg}</span>
                     <button
                       type="button"
@@ -8107,7 +8105,7 @@ const styles = {
     color: '#FFFFFF',
     borderRadius: '4px',
     padding: '2px 7px',
-    fontSize: '11px',
+    fontSize: '14px',
     fontWeight: 800,
     letterSpacing: '0.15px',
     boxShadow: '0 1px 3px rgba(220, 38, 38, 0.22)',
