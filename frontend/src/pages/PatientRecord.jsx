@@ -1818,12 +1818,12 @@ export const PatientRecord = ({
     setVisitForm((prev) => {
       const current = prev || visitFormRef.current || visitForm;
       const currentList = (current.dietary || '')
-        .split(',')
+        .split(/\r?\n/)
         .map((s) => s.trim())
         .filter(Boolean);
       if (!currentList.includes(clean)) {
         const updatedList = [...currentList, clean];
-        const updatedStr = updatedList.join(', ');
+        const updatedStr = updatedList.join('\n');
         const updated = { ...current, dietary: updatedStr };
         visitFormRef.current = updated;
         return updated;
@@ -1839,11 +1839,11 @@ export const PatientRecord = ({
     setVisitForm((prev) => {
       const current = prev || visitFormRef.current || visitForm;
       const currentList = (current.dietary || '')
-        .split(',')
+        .split(/\r?\n/)
         .map((s) => s.trim())
         .filter(Boolean);
       const updatedList = currentList.filter((i) => i !== itemToRemove);
-      const updatedStr = updatedList.join(', ');
+      const updatedStr = updatedList.join('\n');
       const updated = { ...current, dietary: updatedStr };
       visitFormRef.current = updated;
       return updated;
@@ -4745,27 +4745,56 @@ export const PatientRecord = ({
                 </button> */}
               </div>
 
-              {/* Applied Dietary Advice Pills Row */}
-              <div style={styles.photoPillsContainer}>
-                {(visitForm.dietary || '').split(',').map((s) => s.trim()).filter(Boolean).length === 0 ? (
+              {/* Applied Dietary Advice Rows (1 full advice per single-line row, never split on commas) */}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', width: '100%' }}>
+                {(visitForm.dietary || '').split(/\r?\n/).map((s) => s.trim()).filter(Boolean).length === 0 ? (
                   <span style={styles.photoNoItemsText}>
                     No dietary advice
                   </span>
                 ) : (
-                  (visitForm.dietary || '').split(',').map((s) => s.trim()).filter(Boolean).map((item, idx) => (
-                    <span key={idx} style={styles.photoPillGreen}>
-                      <UtensilsCrossed size={11} color="#166534" />
-                      <span>{item}</span>
+                  (visitForm.dietary || '').split(/\r?\n/).map((s) => s.trim()).filter(Boolean).map((item, idx) => (
+                    <div
+                      key={idx}
+                      title={item}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: '8px',
+                        width: '100%',
+                        boxSizing: 'border-box',
+                        backgroundColor: '#DCEFEA',
+                        border: '1px solid #5FA899',
+                        color: '#0A3D34',
+                        borderRadius: '5px',
+                        padding: '4px 9px',
+                        fontSize: '12.5px',
+                        fontWeight: 800,
+                      }}
+                    >
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', minWidth: 0, flex: 1 }}>
+                        <UtensilsCrossed size={12} color="#146B5C" style={{ flexShrink: 0 }} />
+                        <span
+                          style={{
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
+                            whiteSpace: 'nowrap',
+                            display: 'block',
+                          }}
+                        >
+                          {item}
+                        </span>
+                      </div>
                       <button
                         type="button"
                         tabIndex={-1}
                         onClick={() => handleRemoveDietaryItem(item)}
-                        style={styles.photoPillCloseBtn}
+                        style={{ ...styles.photoPillCloseBtn, flexShrink: 0 }}
                         title="Remove this advice"
                       >
-                        <X size={11} />
+                        <X size={12} />
                       </button>
-                    </span>
+                    </div>
                   ))
                 )}
               </div>
@@ -6326,7 +6355,7 @@ export const PatientRecord = ({
           : [];
         const hasTreatments = validTreatments.length > 0;
         const dietaryItems = (printDietary || '')
-          .split(',')
+          .split(/\r?\n/)
           .map((item) => item.trim())
           .filter(Boolean);
 
