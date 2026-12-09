@@ -1044,12 +1044,12 @@ export const RecentHistory = ({
                   <th style={{ ...styles.th, width: '14%' }}>Patient Name</th>
                   <th style={{ ...styles.th, width: '11%' }}>Complaints</th>
                   <th style={{ ...styles.th, width: '9%' }}>IPD Detail</th>
-                  <th style={{ ...styles.th, width: '12%' }}>Clinic Med</th>
-                  <th style={{ ...styles.th, width: '15%' }}>Prescription</th>
+                  <th style={{ ...styles.th, width: '11%' }}>Clinic Med</th>
+                  <th style={{ ...styles.th, width: '14%' }}>Prescription</th>
                   <th style={{ ...styles.th, width: '11%' }}>Lab Alerts</th>
-                  <th style={{ ...styles.th, width: '6%', textAlign: 'right' }}>Charged</th>
-                  <th style={{ ...styles.th, width: '6%', textAlign: 'right' }}>Due</th>
-                  <th style={{ ...styles.th, width: '8%', textAlign: 'center' }}>Act</th>
+                  <th style={{ ...styles.th, width: '5%', textAlign: 'right' }}>Charged</th>
+                  <th style={{ ...styles.th, width: '8%', textAlign: 'right' }}>Due</th>
+                  <th style={{ ...styles.th, width: '9%', textAlign: 'center' }}>Act</th>
                 </tr>
               </thead>
               <tbody>
@@ -1170,33 +1170,6 @@ export const RecentHistory = ({
                         {/* 2. Patient Name & Highlighted Allergies Only */}
                         <td style={styles.tdPatient}>
                           <div style={styles.patientName}>{visit.patientName || 'PATIENT'}</div>
-                          {isDueCollection && (
-                            <div style={{ marginTop: '3px' }}>
-                              <span
-                                style={{
-                                  display: 'inline-flex',
-                                  alignItems: 'center',
-                                  gap: '4px',
-                                  backgroundColor: '#ECFDF5',
-                                  color: '#065F46',
-                                  border: '1px solid #6EE7B7',
-                                  padding: '1px 6px',
-                                  borderRadius: '4px',
-                                  fontSize: '10px',
-                                  fontWeight: 800,
-                                  lineHeight: 1.25,
-                                  whiteSpace: 'normal',
-                                  wordBreak: 'break-word',
-                                  maxWidth: '100%',
-                                  boxSizing: 'border-box',
-                                }}
-                                title={`Due payment of ₹${visit.received || 0} collected`}
-                              >
-                                <CheckCircle2 size={11} color="#059669" style={{ flexShrink: 0 }} />
-                                <span>DUE COLLECTED: ₹{(visit.received || 0).toLocaleString('en-IN')}</span>
-                              </span>
-                            </div>
-                          )}
                           {allergiesList.length > 0 && (
                             <div
                               style={{
@@ -1333,16 +1306,16 @@ export const RecentHistory = ({
                         </td>
 
                         {/* 9. Due (₹) - Strictly for this particular case record */}
-                        <td style={styles.tdDue}>
+                        <td style={{ ...styles.tdDue, paddingRight: '8px' }}>
                           {isDueCollection ? (
                             <span
                               style={{
                                 backgroundColor: '#DCFCE7',
                                 color: '#166534',
                                 border: '1px solid #86EFAC',
-                                padding: '2px 8px',
+                                padding: '2px 6px',
                                 borderRadius: '4px',
-                                fontSize: '11px',
+                                fontSize: '10.5px',
                                 fontWeight: 800,
                                 display: 'inline-block',
                                 whiteSpace: 'nowrap',
@@ -1369,7 +1342,7 @@ export const RecentHistory = ({
                         </td>
 
                         {/* 10. Act (4 Action Buttons side by side) */}
-                        <td style={styles.tdAct}>
+                        <td style={{ ...styles.tdAct, paddingLeft: '6px' }}>
                           <div style={styles.actButtonGroup}>
                             {/* Button 1: New Case Entry (Blue) */}
                             <button
