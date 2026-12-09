@@ -1014,7 +1014,7 @@ export const Reports = ({ onNavigateToPatient, onLock }) => {
                                   <span>{fam.members.length} Members Due</span>
                                 </span>
                                 <span style={{ fontSize: '11.5px', color: '#475569', fontWeight: 600 }}>
-                                  ({fam.members.map((m) => m.name.split(' ')[0]).join(', ')})
+                                  ({fam.members.map((m) => String(m.name || m.patientName || m.patientId || 'Member').trim().split(' ')[0]).join(', ')})
                                 </span>
                               </div>
                             )}
