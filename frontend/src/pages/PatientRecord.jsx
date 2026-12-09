@@ -4783,7 +4783,7 @@ export const PatientRecord = ({
                     style={styles.photoCancelEditBtn}
                     title="Cancel editing and switch to fresh new case entry"
                   >
-                    ✕ Cancel Edit (New Case)
+                    Cancel Edit
                   </button>
                 )}
 
