@@ -599,6 +599,7 @@ export const PatientRecord = ({
     preloadMasterData('medicine');
     preloadMasterData('complaint');
     preloadMasterData('investigation');
+    preloadMasterData('lab_name');
     preloadMasterData('allergy');
     preloadMasterData('ipd');
     preloadMasterData('sos');
@@ -1588,10 +1589,11 @@ export const PatientRecord = ({
     });
   };
 
-  const handleAddInvestigation = (valToAdd = null) => {
+  const handleAddInvestigation = (valToAdd = null, labToAdd = null) => {
     const repType = (typeof valToAdd === 'string' && valToAdd.trim() ? valToAdd : tempInvestigation).trim().toUpperCase();
     if (!repType) return;
-    const labName = tempLabName.trim().toUpperCase();
+    const rawLab = (typeof labToAdd === 'string' && labToAdd.trim() ? labToAdd : tempLabName).trim();
+    const labName = (rawLab ? resolveMasterShortcut('lab_name', rawLab) : '').trim().toUpperCase();
     setVisitForm((prev) => {
       const current = prev || visitFormRef.current || visitForm;
       const list = current.investigationList || [];
@@ -3719,24 +3721,26 @@ export const PatientRecord = ({
                     inputStyle={styles.photoInput}
                   />
                 </div>
-                <div style={{ width: '120px', flexShrink: 0 }}>
-                  <input
+                <div style={{ width: '130px', flexShrink: 0 }}>
+                  <MasterDataInput
                     ref={labNameInputRef}
-                    type="text"
+                    inputRef={labNameInputRef}
+                    type="lab_name"
                     value={tempLabName}
-                    onChange={(e) => setTempLabName(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') {
-                        e.preventDefault();
-                        handleAddInvestigation();
-                        investigationInputRef.current?.focus();
-                      } else if (e.key === 'Tab' && !e.shiftKey && !tempInvestigation.trim()) {
-                        e.preventDefault();
+                    onChange={(val) => setTempLabName(val)}
+                    onSelectCallback={(chosen) => setTempLabName(chosen)}
+                    onEnterNext={(chosen) => {
+                      const labVal = typeof chosen === 'string' && chosen.trim() ? chosen.trim() : tempLabName;
+                      handleAddInvestigation(null, labVal);
+                      investigationInputRef.current?.focus();
+                    }}
+                    onTabEmptyNext={() => {
+                      if (!tempInvestigation.trim()) {
                         ipdInputRef.current?.focus();
                       }
                     }}
                     placeholder="Lab Name..."
-                    style={styles.photoInput}
+                    inputStyle={styles.photoInput}
                   />
                 </div>
                 <button

@@ -74,6 +74,16 @@ const dispatchAutoSaveMasterData = async (complaint, investigation, cleanPrescri
     if (investigation && typeof investigation === 'string') {
       investigation.split(',').forEach((i) => { if (i.trim()) tasks.push(autoSaveMasterItem('investigation', i.trim())); });
     }
+    if (Array.isArray(reqBody?.investigationList)) {
+      reqBody.investigationList.forEach((inv) => {
+        if (inv?.reportType && String(inv.reportType).trim()) {
+          tasks.push(autoSaveMasterItem('investigation', String(inv.reportType).trim()));
+        }
+        if (inv?.labName && String(inv.labName).trim()) {
+          tasks.push(autoSaveMasterItem('lab_name', String(inv.labName).trim()));
+        }
+      });
+    }
     if (Array.isArray(cleanPrescriptions)) {
       cleanPrescriptions.forEach((rx) => {
         if (rx.medicine) tasks.push(autoSaveMasterItem('medicine', rx.medicine));
