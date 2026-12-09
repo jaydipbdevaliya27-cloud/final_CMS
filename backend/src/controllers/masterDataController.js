@@ -335,16 +335,8 @@ export const cleanupCompositeMasterData = async () => {
       await MasterData.findByIdAndDelete(comp._id);
     }
 
-    // Remove deprecated individual expense_category / cut_category master records
-    await MasterData.deleteMany({ type: { $in: ['expense_category', 'cut_category'] } });
-    try {
-      const cols = await MasterData.db.db.listCollections({ name: 'master_expense_categories' }).toArray();
-      if (cols.length > 0) {
-        await MasterData.db.db.dropCollection('master_expense_categories');
-      }
-    } catch (dropErr) {
-      // Ignore if collection does not exist
-    }
+    // Remove deprecated cut_category master records from legacy collection if present
+    await MasterData.deleteMany({ type: 'cut_category' });
 
     // Sync existing Cut & Expense records into Master Data if their collections are empty
     const CutCompanyModel = getMasterModel('cut_company');
