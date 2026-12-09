@@ -3540,47 +3540,41 @@ export const PatientRecord = ({
                 </div>
               </div>
 
-              {/* Row 5: Allergy (Static Patient Data inside Patient Details) */}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', width: '100%', position: 'relative' }}>
-                <label style={{ ...styles.photoLabel, display: 'inline-flex', alignItems: 'center', gap: 4, color: '#991B1B' }}>
+              {/* Row 5: Allergy (Static Patient Data inside Patient Details - compact single-row responsive layout) */}
+              <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '4px 6px', width: '100%', position: 'relative' }}>
+                <label style={{ ...styles.photoLabel, display: 'inline-flex', alignItems: 'center', gap: 3, color: '#991B1B', flexShrink: 0, margin: 0 }}>
                   <ShieldAlert size={12} color="#DC2626" />
                   <span>Allergy:</span>
                 </label>
-                <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '6px', width: '100%' }}>
-                  <div style={{ flex: (visitForm.allergyList || []).length > 0 ? '0 1 175px' : '1 1 100%', minWidth: '135px' }}>
-                    <MasterDataInput
-                      ref={allergyInputRef}
-                      inputRef={allergyInputRef}
-                      type="allergy"
-                      value={tempAllergy}
-                      onChange={(val) => setTempAllergy(val)}
-                      onTabEmptyNext={() => {
-                        bpInputRef.current?.focus();
-                      }}
-                      onEnterNext={(chosen) => handleAddAllergy(chosen)}
-                      onSelectCallback={(chosen) => setTempAllergy(chosen)}
-                      inputStyle={styles.photoInput}
-                    />
-                  </div>
-                  {(visitForm.allergyList || []).length > 0 && (
-                    <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '5px', flex: '1 1 160px' }}>
-                      {(visitForm.allergyList || []).map((alg, idx) => (
-                        <span key={idx} style={styles.photoPillRed}>
-                          <ShieldAlert size={12} color="#FFFFFF" />
-                          <span>{alg}</span>
-                          <button
-                            type="button"
-                            tabIndex={-1}
-                            onClick={() => handleRemoveAllergy(alg)}
-                            style={styles.photoPillCloseBtn}
-                          >
-                            <X size={11} />
-                          </button>
-                        </span>
-                      ))}
-                    </div>
-                  )}
+                <div style={{ flex: (visitForm.allergyList || []).length > 0 ? '0 1 130px' : '1 1 160px', minWidth: '105px' }}>
+                  <MasterDataInput
+                    ref={allergyInputRef}
+                    inputRef={allergyInputRef}
+                    type="allergy"
+                    value={tempAllergy}
+                    onChange={(val) => setTempAllergy(val)}
+                    onTabEmptyNext={() => {
+                      bpInputRef.current?.focus();
+                    }}
+                    onEnterNext={(chosen) => handleAddAllergy(chosen)}
+                    onSelectCallback={(chosen) => setTempAllergy(chosen)}
+                    inputStyle={{ ...styles.photoInput, height: '26px' }}
+                  />
                 </div>
+                {(visitForm.allergyList || []).map((alg, idx) => (
+                  <span key={idx} style={styles.photoPillRed}>
+                    <ShieldAlert size={11} color="#FFFFFF" />
+                    <span>{alg}</span>
+                    <button
+                      type="button"
+                      tabIndex={-1}
+                      onClick={() => handleRemoveAllergy(alg)}
+                      style={styles.photoPillCloseBtn}
+                    >
+                      <X size={10} />
+                    </button>
+                  </span>
+                ))}
               </div>
             </div>
           </div>
@@ -8054,16 +8048,16 @@ const styles = {
   photoPillRed: {
     display: 'inline-flex',
     alignItems: 'center',
-    gap: '5px',
+    gap: '4px',
     backgroundColor: '#DC2626',
-    border: '1.5px solid #991B1B',
+    border: '1px solid #991B1B',
     color: '#FFFFFF',
-    borderRadius: '5px',
-    padding: '3px 9px',
-    fontSize: '12px',
-    fontWeight: 900,
-    letterSpacing: '0.2px',
-    boxShadow: '0 2px 5px rgba(220, 38, 38, 0.28)',
+    borderRadius: '4px',
+    padding: '2px 7px',
+    fontSize: '11px',
+    fontWeight: 800,
+    letterSpacing: '0.15px',
+    boxShadow: '0 1px 3px rgba(220, 38, 38, 0.22)',
   },
   photoPillGreen: {
     display: 'inline-flex',
