@@ -2726,10 +2726,7 @@ export const PatientRecord = ({
                 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                     <span style={{ backgroundColor: '#D97706', color: '#FFFFFF', padding: '2px 8px', borderRadius: '4px', fontSize: '10px', fontWeight: 800, letterSpacing: '0.5px' }}>
-                      EDITING RECORDED CASE
-                    </span>
-                    <span style={{ fontSize: '11.5px', fontWeight: 700, color: '#92400E' }}>
-                      Updating consultation of {visitForm.visitDate || 'past visit'}
+                      EDITING RECORDED CASE OF {visitForm.visitDate || 'past visit'}
                     </span>
                   </div>
                   <button
