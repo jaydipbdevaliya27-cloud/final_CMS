@@ -39,11 +39,9 @@ export const ExpenseMaster = ({ onNavigateToDashboard, onLock }) => {
   const [status, setStatus] = useState('Unpaid'); // 'Unpaid' or 'Paid'
   const [isSaving, setIsSaving] = useState(false);
 
-  // Filter State - EXACT FIELDS ONLY: Company, Category, From, To
+  // Filter State - Company, From, To
   const [filterCompany, setFilterCompany] = useState('');
-  const [filterCategory, setFilterCategory] = useState('');
   const debouncedFilterCompany = useDebounce(filterCompany, 150);
-  const debouncedFilterCategory = useDebounce(filterCategory, 150);
   const [filterFrom, setFilterFrom] = useState('');
   const [filterTo, setFilterTo] = useState('');
 
@@ -101,7 +99,6 @@ export const ExpenseMaster = ({ onNavigateToDashboard, onLock }) => {
     try {
       setLoading(true);
       const activeComp = overrideFilters ? overrideFilters.company : filterCompany;
-      const activeCat = overrideFilters ? overrideFilters.category : filterCategory;
       const activeFrom = overrideFilters ? overrideFilters.from : filterFrom;
       const activeTo = overrideFilters ? overrideFilters.to : filterTo;
 
@@ -111,10 +108,6 @@ export const ExpenseMaster = ({ onNavigateToDashboard, onLock }) => {
 
       if (activeComp && activeComp.trim() && !activeComp.toUpperCase().includes('ALL')) {
         params.companyName = activeComp.trim();
-      }
-
-      if (activeCat && activeCat.trim() && !activeCat.toUpperCase().includes('ALL')) {
-        params.category = activeCat.trim();
       }
 
       if (activeFrom) params.from = activeFrom;
@@ -154,11 +147,10 @@ export const ExpenseMaster = ({ onNavigateToDashboard, onLock }) => {
   useEffect(() => {
     fetchExpenses({
       company: debouncedFilterCompany,
-      category: debouncedFilterCategory,
       from: filterFrom,
       to: filterTo,
     });
-  }, [debouncedFilterCompany, debouncedFilterCategory, filterFrom, filterTo]);
+  }, [debouncedFilterCompany, filterFrom, filterTo]);
 
   // Keyboard shortcut listener: F6 or Esc closes Expense Master
   useEffect(() => {
@@ -320,10 +312,9 @@ export const ExpenseMaster = ({ onNavigateToDashboard, onLock }) => {
 
   const handleClearFilter = () => {
     setFilterCompany('');
-    setFilterCategory('');
     setFilterFrom('');
     setFilterTo('');
-    fetchExpenses({ company: '', category: '', from: '', to: '' });
+    fetchExpenses({ company: '', from: '', to: '' });
   };
 
   // Format Date for Table Display: YYYY-MM-DD -> DD-MM-YYYY
@@ -535,7 +526,6 @@ export const ExpenseMaster = ({ onNavigateToDashboard, onLock }) => {
                 setFilterCompany(upper);
                 fetchExpenses({
                   company: upper,
-                  category: filterCategory,
                   from: filterFrom,
                   to: filterTo,
                 });
@@ -545,7 +535,6 @@ export const ExpenseMaster = ({ onNavigateToDashboard, onLock }) => {
                 setFilterCompany(upper);
                 fetchExpenses({
                   company: upper,
-                  category: filterCategory,
                   from: filterFrom,
                   to: filterTo,
                 });
@@ -555,22 +544,7 @@ export const ExpenseMaster = ({ onNavigateToDashboard, onLock }) => {
             />
           </div>
 
-          {/* Filter 2: Category */}
-          <div style={{ ...styles.filterItem, flex: '1.2 1 180px', minWidth: '160px' }}>
-            <Tag size={15} color="#64748B" style={{ flexShrink: 0 }} />
-            <span style={styles.filterLabel}>Category:</span>
-            <input
-              type="text"
-              list="expense-category-list"
-              placeholder="ALL CATEGORIES..."
-              value={filterCategory}
-              onChange={(e) => setFilterCategory((e.target.value || '').toUpperCase())}
-              onKeyDown={(e) => e.key === 'Enter' && handleApplyFilter()}
-              style={{ ...styles.filterInput, flex: 1, width: '100%', minWidth: '100px', textTransform: 'uppercase' }}
-            />
-          </div>
-
-          {/* Filter 3: From Date */}
+          {/* Filter 2: From Date */}
           <div style={styles.filterItem}>
             <span style={styles.filterLabel}>From:</span>
             <input
