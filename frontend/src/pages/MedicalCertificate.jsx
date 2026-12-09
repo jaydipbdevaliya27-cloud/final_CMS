@@ -481,6 +481,32 @@ export const MedicalCertificate = () => {
     }
   };
 
+  // Delete Selected Template
+  const handleDeleteTemplate = async () => {
+    const activeTmpl = templates.find((t) => t.templateKey === selectedTemplateKey);
+    if (!activeTmpl) return;
+    if (templates.length <= 1) {
+      alert('At least one certificate template must remain.');
+      return;
+    }
+    if (!window.confirm(`Delete template "${activeTmpl.name}"?`)) return;
+    try {
+      const res = await certificateAPI.deleteTemplate(activeTmpl.templateKey || activeTmpl._id);
+      if (res?.success) {
+        const remaining = templates.filter((t) => t.templateKey !== activeTmpl.templateKey);
+        setTemplates(remaining);
+        if (remaining.length > 0) {
+          setSelectedTemplateKey(remaining[0].templateKey);
+          setBodyText(remaining[0].defaultBodyText || '');
+        }
+        setSuccessMsg(`Template "${activeTmpl.name}" deleted.`);
+        setTimeout(() => setSuccessMsg(''), 3000);
+      }
+    } catch (err) {
+      alert(err?.response?.data?.message || 'Failed to delete template');
+    }
+  };
+
   // Verify Certificate Modal Submit
   const handleVerifyCert = async (e) => {
     if (e) e.preventDefault();
@@ -712,14 +738,30 @@ export const MedicalCertificate = () => {
                 <div style={styles.formGroup}>
                   <div style={styles.fieldHeader}>
                     <label style={styles.label}>Template *</label>
-                    <button
-                      type="button"
-                      onClick={() => setShowAddTemplateModal(true)}
-                      style={styles.inlineActionLink}
-                    >
-                      <Plus size={11} />
-                      <span>New Template</span>
-                    </button>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                      <button
+                        type="button"
+                        onClick={() => setShowAddTemplateModal(true)}
+                        style={styles.inlineActionLink}
+                      >
+                        <Plus size={11} />
+                        <span>New Template</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleDeleteTemplate}
+                        disabled={templates.length <= 1}
+                        style={{
+                          ...styles.inlineActionLink,
+                          color: templates.length <= 1 ? '#94A3B8' : '#DC2626',
+                          cursor: templates.length <= 1 ? 'not-allowed' : 'pointer',
+                        }}
+                        title={templates.length <= 1 ? 'Cannot delete the only remaining template' : 'Delete currently selected template'}
+                      >
+                        <Trash2 size={11} />
+                        <span>Delete Template</span>
+                      </button>
+                    </div>
                   </div>
                   <select
                     value={selectedTemplateKey}
@@ -1810,15 +1852,15 @@ const styles = {
   studioContainer: {
     display: 'flex',
     flexDirection: 'column',
-    gap: '8px',
+    gap: '10px',
     flex: 1,
     minHeight: 0,
     height: '100%',
   },
   mainSplit: {
     display: 'grid',
-    gridTemplateColumns: '1.08fr 0.92fr',
-    gap: '12px',
+    gridTemplateColumns: '1.05fr 0.95fr',
+    gap: '14px',
     flex: 1,
     height: '100%',
     minHeight: 0,
@@ -1827,13 +1869,14 @@ const styles = {
     backgroundColor: '#FFFFFF',
     border: '1px solid var(--border)',
     borderRadius: '10px',
-    padding: '14px 16px',
+    padding: '16px 18px',
     display: 'flex',
     flexDirection: 'column',
-    gap: '10px',
+    gap: '12px',
     height: '100%',
     minHeight: 0,
     overflowY: 'auto',
+    boxSizing: 'border-box',
     boxShadow: '0 1px 3px rgba(0, 0, 0, 0.02)',
   },
   paneHeader: {
@@ -1885,17 +1928,18 @@ const styles = {
   form: {
     display: 'flex',
     flexDirection: 'column',
-    gap: '9px',
+    gap: '12px',
   },
   formGroup: {
     display: 'flex',
     flexDirection: 'column',
-    gap: '3px',
+    gap: '5px',
   },
   formRow: {
     display: 'flex',
     alignItems: 'flex-start',
-    gap: '10px',
+    gap: '12px',
+    flexWrap: 'wrap',
   },
   fieldHeader: {
     display: 'flex',
@@ -1964,8 +2008,9 @@ const styles = {
     padding: '7px 10px',
     borderRadius: '6px',
     border: '1px solid #CBD5E1',
-    fontSize: '12px',
-    color: 'var(--text)',
+    fontSize: '12.5px',
+    fontWeight: 600,
+    color: '#0F172A',
     backgroundColor: '#F8FAFC',
     outline: 'none',
     cursor: 'pointer',
@@ -1973,9 +2018,9 @@ const styles = {
   tokensRow: {
     display: 'flex',
     alignItems: 'center',
-    gap: '5px',
+    gap: '6px',
     flexWrap: 'wrap',
-    marginBottom: '4px',
+    marginBottom: '6px',
   },
   tokenPill: {
     padding: '2px 8px',
@@ -1990,6 +2035,7 @@ const styles = {
   },
   textarea: {
     width: '100%',
+    minHeight: '88px',
     padding: '8px 10px',
     borderRadius: '6px',
     border: '1px solid #CBD5E1',
@@ -1999,12 +2045,16 @@ const styles = {
     lineHeight: '1.5',
     resize: 'vertical',
     backgroundColor: '#F8FAFC',
+    boxSizing: 'border-box',
   },
   formActions: {
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginTop: '6px',
+    marginTop: '4px',
+    paddingTop: '8px',
+    borderTop: '1px solid #F1F5F9',
+    flexShrink: 0,
   },
   clearBtn: {
     padding: '7px 14px',
@@ -2040,13 +2090,14 @@ const styles = {
     backgroundColor: '#FFFFFF',
     border: '1px solid var(--border)',
     borderRadius: '10px',
-    padding: '12px 14px',
+    padding: '14px 16px',
     display: 'flex',
     flexDirection: 'column',
-    gap: '8px',
+    gap: '10px',
     height: '100%',
     minHeight: 0,
     overflowY: 'auto',
+    boxSizing: 'border-box',
     boxShadow: '0 1px 3px rgba(0, 0, 0, 0.02)',
   },
   miniLink: {
@@ -2079,16 +2130,18 @@ const styles = {
     display: 'flex',
     flexDirection: 'column',
     boxShadow: '0 4px 16px rgba(0, 0, 0, 0.05)',
-    flex: 1,
-    minHeight: '340px',
+    flex: '1 0 auto',
+    minHeight: '420px',
+    boxSizing: 'border-box',
   },
   a4InnerBorder: {
     border: '1px solid #0F766E',
     borderRadius: '5px',
-    padding: '16px 18px',
+    padding: '18px 20px',
     display: 'flex',
     flexDirection: 'column',
-    height: '100%',
+    flex: 1,
+    boxSizing: 'border-box',
     backgroundColor: '#FFFFFF',
   },
   a4ClinicHeader: {

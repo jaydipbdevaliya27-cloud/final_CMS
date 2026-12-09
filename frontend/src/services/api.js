@@ -237,6 +237,10 @@ export const certificateAPI = {
     const response = await api.post('/certificates/templates', data);
     return response.data;
   },
+  deleteTemplate: async (idOrKey) => {
+    const response = await api.delete(`/certificates/templates/${encodeURIComponent(idOrKey)}`);
+    return response.data;
+  },
   getAll: async (search = '', page = 1, limit = 10) => {
     const response = await api.get('/certificates', {
       params: { search: (search || '').trim(), page, limit },

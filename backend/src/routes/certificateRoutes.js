@@ -3,6 +3,7 @@ import {
   getNextCertificateIdPreview,
   getCertificateTemplates,
   createCertificateTemplate,
+  deleteCertificateTemplate,
   issueCertificate,
   getCertificates,
   verifyCertificate,
@@ -21,6 +22,7 @@ router.use(protectDoctor);
 router.get('/next-id', getNextCertificateIdPreview);
 router.get('/templates', getCertificateTemplates);
 router.post('/templates', createCertificateTemplate);
+router.delete('/templates/:id', deleteCertificateTemplate);
 router.get('/', getCertificates);
 router.post('/', issueCertificate);
 router.delete('/:id', deleteCertificate);

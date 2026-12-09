@@ -36,14 +36,17 @@ const DEFAULT_TEMPLATES = [
   },
 ];
 
-// Helper: Seed or update default templates so From Date, To Date and Joining Date are always present
+// Helper: Seed default templates only when collection is empty so deleted templates stay deleted
 const ensureDefaultTemplates = async () => {
-  for (const tmpl of DEFAULT_TEMPLATES) {
-    await CertificateTemplate.findOneAndUpdate(
-      { templateKey: tmpl.templateKey },
-      { $set: { defaultBodyText: tmpl.defaultBodyText, name: tmpl.name, category: tmpl.category } },
-      { upsert: true }
-    );
+  const count = await CertificateTemplate.countDocuments();
+  if (count === 0) {
+    for (const tmpl of DEFAULT_TEMPLATES) {
+      await CertificateTemplate.findOneAndUpdate(
+        { templateKey: tmpl.templateKey },
+        { $set: { defaultBodyText: tmpl.defaultBodyText, name: tmpl.name, category: tmpl.category } },
+        { upsert: true }
+      );
+    }
   }
 };
 
@@ -159,6 +162,37 @@ export const createCertificateTemplate = async (req, res) => {
     return res.status(500).json({
       success: false,
       message: 'Failed to create certificate template',
+      error: error.message,
+    });
+  }
+};
+
+// @desc    Delete a certificate template by ID or templateKey
+// @route   DELETE /api/certificates/templates/:id
+// @access  Private
+export const deleteCertificateTemplate = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const deleted =
+      (await CertificateTemplate.findOneAndDelete({ templateKey: id })) ||
+      (await CertificateTemplate.findByIdAndDelete(id).catch(() => null));
+
+    if (!deleted) {
+      return res.status(404).json({
+        success: false,
+        message: 'Certificate template not found.',
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: 'Certificate template deleted successfully',
+      data: deleted,
+    });
+  } catch (error) {
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to delete certificate template',
       error: error.message,
     });
   }
