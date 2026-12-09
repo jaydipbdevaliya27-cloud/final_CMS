@@ -433,7 +433,7 @@ const styles = {
     border: '1px solid #94A3B8',
   },
   topBlueBar: {
-    backgroundColor: '#1565C0',
+    backgroundColor: '#166534',
     color: '#FFFFFF',
     padding: '8px 14px',
     display: 'flex',

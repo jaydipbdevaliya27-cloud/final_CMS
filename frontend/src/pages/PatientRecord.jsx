@@ -7551,7 +7551,7 @@ const styles = {
   },
   photoHeaderTitle: {
     fontSize: '12px',
-    fontWeight: 900,
+    fontWeight: 700,
     color: '#0A3D34',
     letterSpacing: '0.45px',
     textTransform: 'uppercase',
