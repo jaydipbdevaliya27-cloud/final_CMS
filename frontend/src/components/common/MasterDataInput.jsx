@@ -41,7 +41,7 @@ export const invalidateMasterCache = (type) => {
   if (type) {
     delete masterDataCache[type];
     delete cacheFetchPromises[type];
-    preloadMasterData(type).catch(() => {});
+    preloadMasterData(type).catch(() => { });
   } else {
     Object.keys(masterDataCache).forEach((k) => {
       delete masterDataCache[k];
@@ -586,11 +586,10 @@ export const MasterDataInput = React.forwardRef(({
                 onMouseEnter={() => setHighlightedIndex(idx)}
                 style={{
                   ...styles.dropdownItem,
-                  backgroundColor: isHighlighted ? '#146B5C' : idx % 2 === 1 ? '#EEF6F4' : '#FFFFFF',
-                  color: isHighlighted ? '#FFFFFF' : '#0F172A',
-                  fontWeight: isHighlighted ? 800 : 700,
-                  borderLeft: isHighlighted ? '4px solid #083B32' : '4px solid transparent',
-                  borderBottom: '1px solid #D5E8E3',
+                  backgroundColor: isHighlighted ? 'var(--primary-soft)' : 'transparent',
+                  color: isHighlighted ? 'var(--primary-dark)' : 'var(--text)',
+                  fontWeight: isHighlighted ? 800 : 800,
+                  borderLeft: isHighlighted ? '3px solid var(--primary)' : '3px solid transparent',
                 }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -602,14 +601,7 @@ export const MasterDataInput = React.forwardRef(({
                   }
                 </div>
                 {(item.shortcut || item.category) && (
-                  <span
-                    style={{
-                      ...styles.shortcutBadge,
-                      ...(isHighlighted ? { backgroundColor: '#FFFFFF', color: '#0E4F44', borderColor: '#FFFFFF' } : {}),
-                    }}
-                  >
-                    {item.shortcut || item.category}
-                  </span>
+                  <span style={styles.shortcutBadge}>{item.shortcut || item.category}</span>
                 )}
               </li>
             );
