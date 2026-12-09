@@ -336,13 +336,12 @@ export const getDailyCollectionsReport = async (req, res) => {
 
     let totalCharge = 0;
     let totalReceived = 0;
-    let totalDue = 0;
 
     visits.forEach((v) => {
       totalCharge += v.charge || 0;
       totalReceived += v.received || 0;
-      totalDue += v.due || 0;
     });
+    const totalDue = Math.max(0, totalCharge - totalReceived);
 
     return res.status(200).json({
       success: true,
@@ -416,7 +415,6 @@ export const getMonthlyIncomeReport = async (req, res) => {
 
     let grandCharge = 0;
     let grandReceived = 0;
-    let grandDue = 0;
 
     visits.forEach((v) => {
       const vMonth = v.visitDate ? v.visitDate.split('-')[1] : null;
@@ -424,13 +422,16 @@ export const getMonthlyIncomeReport = async (req, res) => {
         monthlyData[vMonth].visitsCount += 1;
         monthlyData[vMonth].totalCharge += v.charge || 0;
         monthlyData[vMonth].totalReceived += v.received || 0;
-        monthlyData[vMonth].totalDue += v.due || 0;
 
         grandCharge += v.charge || 0;
         grandReceived += v.received || 0;
-        grandDue += v.due || 0;
       }
     });
+
+    Object.values(monthlyData).forEach((m) => {
+      m.totalDue = Math.max(0, m.totalCharge - m.totalReceived);
+    });
+    const grandDue = Math.max(0, grandCharge - grandReceived);
 
     let monthsList = Object.values(monthlyData);
     if (month) {
@@ -594,6 +595,7 @@ export const getDashboardSummary = async (req, res) => {
       periodVisitsList,
       todayVisitsList,
       allVisitsAgg,
+      patientDueAgg,
       recentPatientsList,
     ] = await Promise.all([
       Patient.countDocuments(),
@@ -608,9 +610,12 @@ export const getDashboardSummary = async (req, res) => {
             _id: null,
             totalCharge: { $sum: '$charge' },
             totalReceived: { $sum: '$received' },
-            totalDue: { $sum: '$due' },
           },
         },
+      ]),
+      Patient.aggregate([
+        { $match: { totalDue: { $gt: 0 } } },
+        { $group: { _id: null, totalDue: { $sum: '$totalDue' } } },
       ]),
       Patient.find().sort({ createdAt: -1 }).limit(5).lean(),
     ]);
@@ -618,22 +623,20 @@ export const getDashboardSummary = async (req, res) => {
     // Financials for selected period
     let periodCharge = 0;
     let periodReceived = 0;
-    let periodDue = 0;
     periodVisitsList.forEach((v) => {
       periodCharge += Number(v.charge) || 0;
       periodReceived += Number(v.received) || 0;
-      periodDue += Number(v.due) || 0;
     });
+    const periodDue = Math.max(0, periodCharge - periodReceived);
 
     // Today's financials
     let todayCharge = 0;
     let todayReceived = 0;
-    let todayDue = 0;
     todayVisitsList.forEach((v) => {
       todayCharge += Number(v.charge) || 0;
       todayReceived += Number(v.received) || 0;
-      todayDue += Number(v.due) || 0;
     });
+    const todayDue = Math.max(0, todayCharge - todayReceived);
 
     // Fetch Cut Commission Income & Clinic Expenses for period & today
     const [todayCuts, periodCuts, todayExpenses, periodExpenses] = await Promise.all([
@@ -757,7 +760,7 @@ export const getDashboardSummary = async (req, res) => {
         periodNetIncome,
         overallCharge: allVisitsAgg[0]?.totalCharge || 0,
         overallReceived: (allVisitsAgg[0]?.totalReceived || 0) + todayCutIncome,
-        overallDue: allVisitsAgg[0]?.totalDue || 0,
+        overallDue: patientDueAgg[0]?.totalDue || 0,
       },
       recentVisits: populatedPeriodVisits,
       recentPatients: recentPatientsList,
