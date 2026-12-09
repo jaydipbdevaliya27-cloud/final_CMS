@@ -3586,14 +3586,14 @@ export const PatientRecord = ({
           </div>
 
           {/* CARD 2: Vitals - B.P., Blood Sugar, Others (Dynamic Case Data) */}
-          <div className="pr-section-card" style={{ ...styles.photoCard, borderColor: '#5FA899', position: 'relative', zIndex: 40, overflow: 'visible' }}>
+          <div className="pr-section-card patient-card-left-equal" style={{ ...styles.photoCard, ...styles.photoCardIpd, borderColor: '#5FA899', position: 'relative', zIndex: 40, overflow: 'visible' }}>
             <div style={styles.photoHeaderRed}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                 <Activity size={14} color="#146B5C" />
                 <span style={styles.photoHeaderTitle}>Vitals</span>
               </div>
             </div>
-            <div style={{ ...styles.photoCardBody, overflow: 'visible' }}>
+            <div style={{ ...styles.photoCardBody, flex: 1, justifyContent: 'center', overflow: 'visible' }}>
               <div style={styles.photoRow3Col}>
                 <div style={styles.photoFieldGroup}>
                   <label style={styles.photoLabel}>B.P.:</label>
@@ -3642,14 +3642,14 @@ export const PatientRecord = ({
           </div>
 
           {/* CARD 3: Complaints */}
-          <div className="pr-section-card" style={{ ...styles.photoCard, borderColor: '#5FA899', position: 'relative', zIndex: 30, overflow: 'visible' }}>
+          <div className="pr-section-card patient-card-left-equal" style={{ ...styles.photoCard, ...styles.photoCardIpd, borderColor: '#5FA899', position: 'relative', zIndex: 30, overflow: 'visible' }}>
             <div style={styles.photoHeaderGreen}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                 <Stethoscope size={14} color="#146B5C" />
                 <span style={styles.photoHeaderTitle}>Complaints</span>
               </div>
             </div>
-            <div style={{ ...styles.photoCardBody, overflow: 'visible' }}>
+            <div style={{ ...styles.photoCardBody, flex: 1, minHeight: 0, overflow: 'visible' }}>
               <div style={{ ...styles.photoInputAddRow, position: 'relative' }}>
                 <div style={{ flex: 1 }}>
                   <MasterDataInput
@@ -3691,14 +3691,14 @@ export const PatientRecord = ({
           </div>
 
           {/* CARD 4: Lab Investigation */}
-          <div className="pr-section-card" style={{ ...styles.photoCard, borderColor: '#5FA899', position: 'relative', zIndex: 20, overflow: 'visible' }}>
+          <div className="pr-section-card patient-card-left-equal" style={{ ...styles.photoCard, ...styles.photoCardIpd, borderColor: '#5FA899', position: 'relative', zIndex: 20, overflow: 'visible' }}>
             <div style={styles.photoHeaderPurple}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                 <FlaskConical size={14} color="#146B5C" />
                 <span style={styles.photoHeaderTitle}>Lab Investigation</span>
               </div>
             </div>
-            <div style={{ ...styles.photoCardBody, overflow: 'visible' }}>
+            <div style={{ ...styles.photoCardBody, flex: 1, minHeight: 0, overflow: 'visible' }}>
               <div style={{ ...styles.photoInputAddRow, position: 'relative' }}>
                 <div style={{ flex: '1 1 120px', minWidth: '115px' }}>
                   <MasterDataInput

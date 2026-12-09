@@ -534,10 +534,11 @@ input:focus, select:focus, textarea:focus {
   box-sizing: border-box;
 }
 
-/* Cards grow to fill screen space when sparse, and expand naturally (flex-shrink: 0) as items are added */
+/* Cards grow to fill screen space equally when sparse, and expand naturally (flex-shrink: 0) as items are added */
 .patient-card-clinic-med,
 .patient-card-prescription,
-.patient-card-ipd {
+.patient-card-ipd,
+.patient-card-left-equal {
   flex: 1 0 auto;
   height: auto;
   min-height: 0;
@@ -561,11 +562,16 @@ input:focus, select:focus, textarea:focus {
     min-width: 0 !important;
   }
   .patient-card-clinic-med,
-  .patient-card-prescription,
-  .patient-card-ipd {
+  .patient-card-prescription {
     flex: none !important;
     height: auto !important;
     min-height: 160px !important;
+  }
+  .patient-card-ipd,
+  .patient-card-left-equal {
+    flex: none !important;
+    height: auto !important;
+    min-height: 0 !important;
   }
 }
 
