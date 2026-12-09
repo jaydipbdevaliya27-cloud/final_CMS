@@ -538,6 +538,15 @@ export const PatientRecord = ({
 
   // Quick inputs state for new layout cards
   const [tempAllergy, setTempAllergy] = useState('');
+  const [isAllergyInputOpen, setIsAllergyInputOpen] = useState(false);
+  const allergyWrapRef = useRef(null);
+  const openAllergyInput = () => {
+    setIsAllergyInputOpen(true);
+    setTimeout(() => {
+      allergyInputRef.current?.focus();
+      allergyInputRef.current?.select?.();
+    }, 20);
+  };
   const [tempComplaint, setTempComplaint] = useState('');
   const [tempInvestigation, setTempInvestigation] = useState('');
   const [tempLabName, setTempLabName] = useState('');
@@ -3528,39 +3537,83 @@ export const PatientRecord = ({
                       const val = chosen !== undefined ? chosen : patientSociety;
                       if (chosen) setPatientSociety(chosen);
                       if (String(val || '').trim()) {
-                        allergyInputRef.current?.focus();
-                        allergyInputRef.current?.select?.();
+                        openAllergyInput();
                       }
                     }}
                     onTabEmptyNext={() => {
-                      allergyInputRef.current?.focus();
+                      openAllergyInput();
                     }}
                     inputStyle={styles.photoInput}
                   />
                 </div>
               </div>
 
-              {/* Row 5: Allergy (Static Patient Data inside Patient Details - compact single-row responsive layout) */}
-              <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '4px 6px', width: '100%', position: 'relative' }}>
-                <label style={{ ...styles.photoLabel, display: 'inline-flex', alignItems: 'center', gap: 3, color: '#991B1B', flexShrink: 0, margin: 0 }}>
-                  <ShieldAlert size={12} color="#DC2626" />
-                  <span>Allergy:</span>
-                </label>
-                <div style={{ flex: (visitForm.allergyList || []).length > 0 ? '0 1 130px' : '1 1 160px', minWidth: '105px' }}>
-                  <MasterDataInput
-                    ref={allergyInputRef}
-                    inputRef={allergyInputRef}
-                    type="allergy"
-                    value={tempAllergy}
-                    onChange={(val) => setTempAllergy(val)}
-                    onTabEmptyNext={() => {
-                      bpInputRef.current?.focus();
+              {/* Row 5: Allergy (Input opens only when clicked or navigated to) */}
+              <div
+                ref={allergyWrapRef}
+                onBlur={() => {
+                  setTimeout(() => {
+                    if (
+                      allergyWrapRef.current &&
+                      !allergyWrapRef.current.contains(document.activeElement) &&
+                      !tempAllergy.trim()
+                    ) {
+                      setIsAllergyInputOpen(false);
+                    }
+                  }, 220);
+                }}
+                style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '4px 6px', width: '100%', position: 'relative' }}
+              >
+                {isAllergyInputOpen || tempAllergy.trim() ? (
+                  <>
+                    <label style={{ ...styles.photoLabel, display: 'inline-flex', alignItems: 'center', gap: 3, color: '#991B1B', flexShrink: 0, margin: 0 }}>
+                      <ShieldAlert size={12} color="#DC2626" />
+                      <span>Allergy:</span>
+                    </label>
+                    <div style={{ flex: (visitForm.allergyList || []).length > 0 ? '0 1 135px' : '1 1 160px', minWidth: '110px' }}>
+                      <MasterDataInput
+                        ref={allergyInputRef}
+                        inputRef={allergyInputRef}
+                        type="allergy"
+                        value={tempAllergy}
+                        onChange={(val) => setTempAllergy(val)}
+                        onTabEmptyNext={() => {
+                          setIsAllergyInputOpen(false);
+                          bpInputRef.current?.focus();
+                        }}
+                        onEnterNext={(chosen) => {
+                          handleAddAllergy(chosen);
+                        }}
+                        onSelectCallback={(chosen) => setTempAllergy(chosen)}
+                        inputStyle={{ ...styles.photoInput, height: '26px' }}
+                      />
+                    </div>
+                  </>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={openAllergyInput}
+                    onFocus={openAllergyInput}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '4px',
+                      backgroundColor: '#FEF2F2',
+                      border: '1px solid #FCA5A5',
+                      color: '#991B1B',
+                      borderRadius: '4px',
+                      padding: '2px 8px',
+                      fontSize: '11.5px',
+                      fontWeight: 800,
+                      cursor: 'pointer',
+                      flexShrink: 0,
                     }}
-                    onEnterNext={(chosen) => handleAddAllergy(chosen)}
-                    onSelectCallback={(chosen) => setTempAllergy(chosen)}
-                    inputStyle={{ ...styles.photoInput, height: '26px' }}
-                  />
-                </div>
+                    title="Click or Tab here to add allergy"
+                  >
+                    <ShieldAlert size={12} color="#DC2626" />
+                    <span>+ Allergy</span>
+                  </button>
+                )}
                 {(visitForm.allergyList || []).map((alg, idx) => (
                   <span key={idx} style={styles.photoPillRed}>
                     <ShieldAlert size={11} color="#FFFFFF" />
