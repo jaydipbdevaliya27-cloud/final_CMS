@@ -3539,42 +3539,46 @@ export const PatientRecord = ({
               </div>
 
               {/* Row 5: Allergy (Static Patient Data inside Patient Details) */}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '1px', width: '100%', position: 'relative' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', width: '100%', position: 'relative' }}>
                 <label style={{ ...styles.photoLabel, display: 'inline-flex', alignItems: 'center', gap: 4, color: '#991B1B' }}>
                   <ShieldAlert size={12} color="#DC2626" />
                   <span>Allergy:</span>
                 </label>
-                <MasterDataInput
-                  ref={allergyInputRef}
-                  inputRef={allergyInputRef}
-                  type="allergy"
-                  value={tempAllergy}
-                  onChange={(val) => setTempAllergy(val)}
-                  onTabEmptyNext={() => {
-                    bpInputRef.current?.focus();
-                  }}
-                  onEnterNext={(chosen) => handleAddAllergy(chosen)}
-                  onSelectCallback={(chosen) => setTempAllergy(chosen)}
-                  inputStyle={styles.photoInput}
-                />
-                {(visitForm.allergyList || []).length > 0 && (
-                  <div style={styles.photoPillsContainer}>
-                    {(visitForm.allergyList || []).map((alg, idx) => (
-                      <span key={idx} style={styles.photoPillRed}>
-                        <ShieldAlert size={12} color="#FFFFFF" />
-                        <span>{alg}</span>
-                        <button
-                          type="button"
-                          tabIndex={-1}
-                          onClick={() => handleRemoveAllergy(alg)}
-                          style={styles.photoPillCloseBtn}
-                        >
-                          <X size={11} />
-                        </button>
-                      </span>
-                    ))}
+                <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '6px', width: '100%' }}>
+                  <div style={{ flex: (visitForm.allergyList || []).length > 0 ? '0 1 175px' : '1 1 100%', minWidth: '135px' }}>
+                    <MasterDataInput
+                      ref={allergyInputRef}
+                      inputRef={allergyInputRef}
+                      type="allergy"
+                      value={tempAllergy}
+                      onChange={(val) => setTempAllergy(val)}
+                      onTabEmptyNext={() => {
+                        bpInputRef.current?.focus();
+                      }}
+                      onEnterNext={(chosen) => handleAddAllergy(chosen)}
+                      onSelectCallback={(chosen) => setTempAllergy(chosen)}
+                      inputStyle={styles.photoInput}
+                    />
                   </div>
-                )}
+                  {(visitForm.allergyList || []).length > 0 && (
+                    <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '5px', flex: '1 1 160px' }}>
+                      {(visitForm.allergyList || []).map((alg, idx) => (
+                        <span key={idx} style={styles.photoPillRed}>
+                          <ShieldAlert size={12} color="#FFFFFF" />
+                          <span>{alg}</span>
+                          <button
+                            type="button"
+                            tabIndex={-1}
+                            onClick={() => handleRemoveAllergy(alg)}
+                            style={styles.photoPillCloseBtn}
+                          >
+                            <X size={11} />
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
           </div>
