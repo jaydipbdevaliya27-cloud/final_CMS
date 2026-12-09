@@ -53,6 +53,8 @@ import {
   Syringe,
   FlaskConical,
   ShieldAlert,
+  ChevronDown,
+  ChevronRight,
   Clock,
   Eye,
 } from 'lucide-react';
@@ -4968,10 +4970,10 @@ export const PatientRecord = ({
               maxHeight: '90vh',
               display: 'flex',
               flexDirection: 'column',
-              borderRadius: '14px',
+              borderRadius: '12px',
               overflow: 'hidden',
-              border: '1px solid #CBD5E1',
-              boxShadow: '0 24px 48px -12px rgba(15, 23, 42, 0.28)',
+              border: '1.5px solid #5FA899',
+              boxShadow: '0 24px 48px -12px rgba(14, 79, 68, 0.30)',
             }}
             onClick={(e) => e.stopPropagation()}
           >
@@ -4979,9 +4981,9 @@ export const PatientRecord = ({
             <div
               style={{
                 ...styles.modalHeader,
-                background: 'linear-gradient(135deg, #F0FDFA 0%, #EFF6FF 100%)',
-                borderBottom: '1.5px solid #99F6E4',
-                padding: '12px 18px',
+                background: 'linear-gradient(90deg, #B8DFD7 0%, #CFEBE5 100%)',
+                borderBottom: '2px solid #3E9282',
+                padding: '11px 18px',
               }}
             >
               <div style={{ ...styles.modalHeaderTitle, gap: '10px', flexWrap: 'wrap' }}>
@@ -4990,28 +4992,28 @@ export const PatientRecord = ({
                     width: '30px',
                     height: '30px',
                     borderRadius: '8px',
-                    backgroundColor: '#0D9488',
+                    backgroundColor: '#146B5C',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    boxShadow: '0 2px 6px rgba(13, 148, 136, 0.28)',
+                    boxShadow: '0 2px 6px rgba(20, 107, 92, 0.28)',
                   }}
                 >
                   <Clock size={16} color="#FFFFFF" />
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '1px' }}>
-                  <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 800, color: '#0F172A' }}>
+                  <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 900, color: '#0A3D34' }}>
                     Past Consultations &amp; Visits — {currentPatient?.name || 'Patient'}
                   </h3>
-                  <span style={{ fontSize: '11px', fontWeight: 600, color: '#475569' }}>
+                  <span style={{ fontSize: '11px', fontWeight: 700, color: '#0E4F44' }}>
                     Click any card header to expand/collapse details, or edit/print directly
                   </span>
                 </div>
                 <span
                   style={{
-                    backgroundColor: '#CCFBF1',
-                    color: '#0F766E',
-                    border: '1px solid #5EEAD4',
+                    backgroundColor: '#FFFFFF',
+                    color: '#0A3D34',
+                    border: '1px solid #5FA899',
                     borderRadius: '999px',
                     padding: '3px 10px',
                     fontSize: '11.5px',
@@ -5021,20 +5023,52 @@ export const PatientRecord = ({
                   {patientVisits.length} {patientVisits.length === 1 ? 'Visit' : 'Visits'}
                 </span>
               </div>
-              <button
-                type="button"
-                onClick={() => setShowHistoryModal(false)}
-                style={{
-                  ...styles.closeModalBtn,
-                  backgroundColor: '#FFFFFF',
-                  border: '1px solid #CBD5E1',
-                  borderRadius: '8px',
-                  width: '30px',
-                  height: '30px',
-                }}
-              >
-                <X size={16} />
-              </button>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                {patientVisits.length > 0 && (
+                  <button
+                    type="button"
+                    className="pr-history-action-btn"
+                    onClick={() => {
+                      const allCollapsed = patientVisits.every((v) => collapsedHistoryIds[v._id]);
+                      if (allCollapsed) {
+                        setCollapsedHistoryIds({});
+                      } else {
+                        const next = {};
+                        patientVisits.forEach((v) => { next[v._id] = true; });
+                        setCollapsedHistoryIds(next);
+                      }
+                    }}
+                    style={{
+                      padding: '5px 10px',
+                      borderRadius: '6px',
+                      fontSize: '11.5px',
+                      fontWeight: 800,
+                      backgroundColor: '#FFFFFF',
+                      color: '#0A3D34',
+                      border: '1px solid #5FA899',
+                      cursor: 'pointer',
+                    }}
+                    title="Expand or Collapse all visit cards"
+                  >
+                    {patientVisits.every((v) => collapsedHistoryIds[v._id]) ? 'Expand All' : 'Collapse All'}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setShowHistoryModal(false)}
+                  style={{
+                    ...styles.closeModalBtn,
+                    backgroundColor: '#FFFFFF',
+                    color: '#0A3D34',
+                    border: '1px solid #5FA899',
+                    borderRadius: '8px',
+                    width: '30px',
+                    height: '30px',
+                  }}
+                >
+                  <X size={16} />
+                </button>
+              </div>
             </div>
 
             {/* Scrollable Cards List */}
@@ -5047,7 +5081,7 @@ export const PatientRecord = ({
                 display: 'flex',
                 flexDirection: 'column',
                 gap: '12px',
-                backgroundColor: '#F1F5F9',
+                backgroundColor: '#EBF3F1',
               }}
             >
               {loadingVisits ? (
@@ -5132,11 +5166,11 @@ export const PatientRecord = ({
                       style={{
                         flexShrink: 0,
                         backgroundColor: '#FFFFFF',
-                        border: '1px solid #CBD5E1',
-                        borderLeft: '4px solid #0D5C4E',
-                        borderRadius: '10px',
+                        border: '1.5px solid #5FA899',
+                        borderLeft: '4px solid #146B5C',
+                        borderRadius: '9px',
                         overflow: 'visible',
-                        boxShadow: '0 2px 8px rgba(15, 23, 42, 0.06)',
+                        boxShadow: '0 3px 10px rgba(14, 79, 68, 0.10)',
                       }}
                     >
                       {/* CARD HEADER (Clickable to Collapse/Expand) */}
@@ -5151,31 +5185,46 @@ export const PatientRecord = ({
                           flexWrap: 'wrap',
                           gap: '8px',
                           padding: '8px 14px',
-                          background: 'linear-gradient(90deg, #F0FDFA 0%, #F8FAFC 100%)',
-                          borderTopLeftRadius: '6px',
-                          borderTopRightRadius: '9px',
-                          borderBottomLeftRadius: isCollapsed ? '6px' : '0',
-                          borderBottomRightRadius: isCollapsed ? '9px' : '0',
-                          borderBottom: isCollapsed ? 'none' : '1px solid #CCFBF1',
+                          background: 'linear-gradient(90deg, #B8DFD7 0%, #CFEBE5 100%)',
+                          borderTopLeftRadius: '5px',
+                          borderTopRightRadius: '8px',
+                          borderBottomLeftRadius: isCollapsed ? '5px' : '0',
+                          borderBottomRightRadius: isCollapsed ? '8px' : '0',
+                          borderBottom: isCollapsed ? 'none' : '2px solid #3E9282',
                           cursor: 'pointer',
                         }}
                       >
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '7px', flexWrap: 'wrap' }}>
+                          <span
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              backgroundColor: '#146B5C',
+                              color: '#FFFFFF',
+                              borderRadius: '5px',
+                              padding: '2px 7px',
+                              fontSize: '11px',
+                              fontWeight: 900,
+                            }}
+                          >
+                            #{patientVisits.length - vIdx}
+                          </span>
                           <span
                             style={{
                               display: 'inline-flex',
                               alignItems: 'center',
                               gap: '5px',
-                              backgroundColor: '#CCFBF1',
-                              border: '1px solid #99F6E4',
+                              backgroundColor: '#FFFFFF',
+                              border: '1px solid #5FA899',
                               borderRadius: '6px',
-                              padding: '3px 9px',
-                              color: '#0F766E',
+                              padding: '2px 9px',
+                              color: '#0A3D34',
                               fontSize: '12.5px',
                               fontWeight: 800,
                             }}
                           >
-                            <Calendar size={13} color="#0F766E" />
+                            <Calendar size={13} color="#146B5C" />
                             <span>
                               {new Date(visit.visitDate).toLocaleDateString('en-GB', {
                                 day: '2-digit',
@@ -5187,18 +5236,33 @@ export const PatientRecord = ({
                           {visitTimeStr && (
                             <span
                               style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '4px',
                                 fontSize: '11.5px',
                                 fontWeight: 700,
-                                color: '#475569',
-                                backgroundColor: '#FFFFFF',
-                                border: '1px solid #E2E8F0',
+                                color: '#0E4F44',
+                                backgroundColor: '#EEF6F4',
+                                border: '1px solid #9CD0C5',
                                 borderRadius: '6px',
                                 padding: '2px 8px',
                               }}
                             >
-                              {visitTimeStr}
+                              <Clock size={11} color="#146B5C" />
+                              <span>{visitTimeStr}</span>
                             </span>
                           )}
+                          <span
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              color: '#0A3D34',
+                              marginLeft: '2px',
+                            }}
+                            title={isCollapsed ? 'Click to expand' : 'Click to collapse'}
+                          >
+                            {isCollapsed ? <ChevronRight size={15} /> : <ChevronDown size={15} />}
+                          </span>
                         </div>
 
                         <div
@@ -5431,13 +5495,13 @@ export const PatientRecord = ({
                                     <span
                                       key={idx}
                                       style={{
-                                        backgroundColor: '#F0FDFA',
-                                        border: '1px solid #CCFBF1',
+                                        backgroundColor: '#DCEFEA',
+                                        border: '1px solid #5FA899',
                                         borderRadius: '5px',
                                         padding: '2px 9px',
                                         fontSize: '12px',
                                         fontWeight: 800,
-                                        color: '#0F766E',
+                                        color: '#0A3D34',
                                       }}
                                     >
                                       {itemName}
@@ -5451,7 +5515,7 @@ export const PatientRecord = ({
                           {/* PRESCRIBED MEDICINES (only if written, no dosage) */}
                           {rxItems.length > 0 && (
                             <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
-                              <span style={{ fontSize: '11px', fontWeight: 800, color: '#475569', letterSpacing: '0.04em', textTransform: 'uppercase', minWidth: '108px', flexShrink: 0 }}>
+                              <span style={{ fontSize: '11px', fontWeight: 800, color: '#0E4F44', letterSpacing: '0.04em', textTransform: 'uppercase', minWidth: '108px', flexShrink: 0 }}>
                                 Prescription
                               </span>
                               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '5px 7px', flex: 1 }}>
@@ -5459,8 +5523,8 @@ export const PatientRecord = ({
                                   <span
                                     key={idx}
                                     style={{
-                                      backgroundColor: '#F8FAFC',
-                                      border: '1px solid #CBD5E1',
+                                      backgroundColor: '#EEF6F4',
+                                      border: '1px solid #9CD0C5',
                                       borderRadius: '5px',
                                       padding: '2px 9px',
                                       fontSize: '12px',
@@ -5496,16 +5560,16 @@ export const PatientRecord = ({
                                 gap: '8px',
                                 marginTop: '3px',
                                 padding: '6px 10px',
-                                backgroundColor: '#F8FAFC',
-                                border: '1px solid #E2E8F0',
+                                backgroundColor: '#EEF6F4',
+                                border: '1px solid #9CD0C5',
                                 borderRadius: '6px',
                                 fontSize: '12px',
                                 fontWeight: 700,
-                                color: '#475569',
+                                color: '#0E4F44',
                               }}
                             >
                               <div style={{ display: 'flex', gap: '12px', alignItems: 'center', flexWrap: 'wrap' }}>
-                                <span style={{ fontSize: '11px', fontWeight: 800, color: '#475569', letterSpacing: '0.04em', textTransform: 'uppercase', minWidth: '98px' }}>
+                                <span style={{ fontSize: '11px', fontWeight: 800, color: '#0E4F44', letterSpacing: '0.04em', textTransform: 'uppercase', minWidth: '98px' }}>
                                   Billing
                                 </span>
                                 <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', fontWeight: 800, color: '#0F172A' }}>
@@ -5555,14 +5619,22 @@ export const PatientRecord = ({
               )}
             </div>
 
-            <div style={{ ...styles.dueModalFooter, backgroundColor: '#FFFFFF', borderTop: '1px solid #E2E8F0', padding: '10px 18px' }}>
-              <span style={{ fontSize: '11.5px', fontWeight: 600, color: '#64748B' }}>
-                Visit #{patientVisits.length > 0 ? `${patientVisits.length} total` : '0'} &bull; Click any card header to collapse/expand
+            <div style={{ ...styles.dueModalFooter, backgroundColor: '#F6FAF9', borderTop: '1.5px solid #B8DBD3', padding: '10px 18px' }}>
+              <span style={{ fontSize: '11.5px', fontWeight: 700, color: '#0E4F44' }}>
+                {patientVisits.length} {patientVisits.length === 1 ? 'Visit' : 'Visits'} total &bull; Click any card header to collapse/expand
               </span>
               <button
                 type="button"
                 onClick={() => setShowHistoryModal(false)}
-                style={{ ...styles.cancelDraftBtn, padding: '6px 16px', fontWeight: 700 }}
+                style={{
+                  ...styles.cancelDraftBtn,
+                  padding: '6px 18px',
+                  fontWeight: 800,
+                  backgroundColor: '#146B5C',
+                  color: '#FFFFFF',
+                  border: '1px solid #0E4F44',
+                  borderRadius: '6px',
+                }}
               >
                 Close History
               </button>
@@ -7545,7 +7617,7 @@ const styles = {
     height: '30px',
     padding: '2px 7px',
     fontSize: '14px',
-    fontWeight: 700,
+    fontWeight: 800,
     border: '1.5px solid #64748B',
     borderRadius: '5px',
     outline: 'none',
