@@ -53,12 +53,22 @@ export const getExpenses = async (req, res) => {
       }
     }
 
-    if (companyName && companyName.trim()) {
-      query.companyName = new RegExp(companyName.trim(), 'i');
+    const andConditions = [];
+
+    if (companyName && companyName.trim() && !companyName.toUpperCase().includes('ALL')) {
+      const escapedComp = companyName.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const compRegex = new RegExp(escapedComp, 'i');
+      andConditions.push({
+        $or: [
+          { companyName: compRegex },
+          { paidTo: compRegex },
+        ],
+      });
     }
 
     if (category && category.trim() && !category.toUpperCase().includes('ALL')) {
-      query.category = new RegExp(category.trim(), 'i');
+      const escapedCat = category.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      query.category = new RegExp(escapedCat, 'i');
     }
 
     if (status && status.trim() && (status === 'Paid' || status === 'Unpaid')) {
@@ -69,13 +79,21 @@ export const getExpenses = async (req, res) => {
       const s = search.trim();
       const escaped = s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       const regex = new RegExp(escaped, 'i');
-      query.$or = [
-        { companyName: regex },
-        { category: regex },
-        { paidTo: regex },
-        { description: regex },
-        { paymentMode: regex },
-      ];
+      andConditions.push({
+        $or: [
+          { companyName: regex },
+          { category: regex },
+          { paidTo: regex },
+          { description: regex },
+          { paymentMode: regex },
+        ],
+      });
+    }
+
+    if (andConditions.length === 1) {
+      Object.assign(query, andConditions[0]);
+    } else if (andConditions.length > 1) {
+      query.$and = andConditions;
     }
 
     const expenses = await Expense.find(query)

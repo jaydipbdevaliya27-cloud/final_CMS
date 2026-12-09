@@ -93,8 +93,11 @@ export const ExpenseMaster = ({ onNavigateToDashboard, onLock }) => {
     }
   };
 
+  const latestFetchIdRef = useRef(0);
+
   // Fetch Expenses with active filters
   const fetchExpenses = async (overrideFilters = null) => {
+    const fetchId = ++latestFetchIdRef.current;
     try {
       setLoading(true);
       const activeComp = overrideFilters ? overrideFilters.company : filterCompany;
@@ -106,7 +109,7 @@ export const ExpenseMaster = ({ onNavigateToDashboard, onLock }) => {
         limit: 500,
       };
 
-      if (activeComp && activeComp.trim()) {
+      if (activeComp && activeComp.trim() && !activeComp.toUpperCase().includes('ALL')) {
         params.companyName = activeComp.trim();
       }
 
@@ -118,6 +121,7 @@ export const ExpenseMaster = ({ onNavigateToDashboard, onLock }) => {
       if (activeTo) params.to = activeTo;
 
       const res = await expenseAPI.getAll(params);
+      if (fetchId !== latestFetchIdRef.current) return;
       if (res?.success) {
         const list = res.expenses || [];
         setExpenses(list);
@@ -536,7 +540,16 @@ export const ExpenseMaster = ({ onNavigateToDashboard, onLock }) => {
                   to: filterTo,
                 });
               }}
-              onEnterNext={() => handleApplyFilter()}
+              onEnterNext={(chosen) => {
+                const upper = (typeof chosen === 'string' && chosen ? chosen : filterCompany || '').toUpperCase();
+                setFilterCompany(upper);
+                fetchExpenses({
+                  company: upper,
+                  category: filterCategory,
+                  from: filterFrom,
+                  to: filterTo,
+                });
+              }}
               style={{ flex: 1, minWidth: '150px' }}
               inputStyle={{ ...styles.filterInput, width: '100%', textTransform: 'uppercase' }}
             />
@@ -551,7 +564,7 @@ export const ExpenseMaster = ({ onNavigateToDashboard, onLock }) => {
               list="expense-category-list"
               placeholder="ALL CATEGORIES..."
               value={filterCategory}
-              onChange={(e) => setFilterCategory(e.target.value)}
+              onChange={(e) => setFilterCategory((e.target.value || '').toUpperCase())}
               onKeyDown={(e) => e.key === 'Enter' && handleApplyFilter()}
               style={{ ...styles.filterInput, textTransform: 'uppercase' }}
             />
