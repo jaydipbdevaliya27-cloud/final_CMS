@@ -2957,8 +2957,8 @@ export const PatientRecord = ({
                                 onMouseEnter={() => setPatientHighlightIndex(idx)}
                                 style={{
                                   ...styles.photoDropdownItem,
-                                  backgroundColor: isHighlighted ? '#F0FDF4' : '#FFFFFF',
-                                  borderLeft: isHighlighted ? '4px solid #0D5C4E' : '4px solid transparent',
+                                  backgroundColor: isHighlighted ? '#B8DFD7' : idx % 2 === 1 ? '#F6FAF9' : '#FFFFFF',
+                                  borderLeft: isHighlighted ? '4px solid #146B5C' : '4px solid transparent',
                                   transition: 'all 0.15s ease',
                                 }}
                               >
@@ -3389,7 +3389,8 @@ export const PatientRecord = ({
                                   padding: '7px 10px',
                                   borderBottom: '1px solid #F1F5F9',
                                   cursor: 'pointer',
-                                  backgroundColor: fIdx === familyHeadHighlightIndex ? '#EFF6FF' : '#FFFFFF',
+                                  backgroundColor: fIdx === familyHeadHighlightIndex ? '#B8DFD7' : fIdx % 2 === 1 ? '#F6FAF9' : '#FFFFFF',
+                                  borderLeft: fIdx === familyHeadHighlightIndex ? '4px solid #146B5C' : '4px solid transparent',
                                   display: 'flex',
                                   alignItems: 'center',
                                   justifyContent: 'space-between',
@@ -4681,10 +4682,11 @@ export const PatientRecord = ({
                             onMouseEnter={() => setDietaryHighlightIndex(idx)}
                             style={{
                               ...styles.photoDietaryDropdownItem,
-                              backgroundColor: isHighlighted ? '#DCFCE7' : '#FFFFFF',
-                              color: isHighlighted ? '#14532D' : '#0F172A',
+                              backgroundColor: isHighlighted ? '#146B5C' : idx % 2 === 1 ? '#EEF6F4' : '#FFFFFF',
+                              color: isHighlighted ? '#FFFFFF' : '#0F172A',
                               fontWeight: isHighlighted ? 800 : 700,
-                              borderLeft: isHighlighted ? '3px solid #16A34A' : '3px solid transparent',
+                              borderLeft: isHighlighted ? '4px solid #083B32' : '4px solid transparent',
+                              borderBottom: '1px solid #D5E8E3',
                             }}
                           >
                             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', width: '100%' }}>
