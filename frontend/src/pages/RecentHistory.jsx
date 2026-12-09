@@ -633,6 +633,8 @@ export const RecentHistory = ({
       for (const test of ALL_LAB_TESTS) {
         const valStr = (flatVals[test.key] || '').trim();
         if (!valStr) continue;
+        const status = evaluateLabValue(test, valStr);
+        if (!isLabStatusAbnormal(status) && !valStr.includes('*')) continue;
         alerts.push({
           type: 'lab',
           text: `${test.label}: ${valStr}`,
