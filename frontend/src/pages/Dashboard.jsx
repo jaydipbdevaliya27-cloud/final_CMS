@@ -509,15 +509,6 @@ export const Dashboard = () => {
               <div style={styles.dashHeroRight}>
                 <button
                   type="button"
-                  onClick={() => setIsFinanceUnlocked(false)}
-                  style={styles.dashLockHeroBtn}
-                  title="Lock Dashboard & sensitive financial data (Doctor password required to re-open)"
-                >
-                  <Lock size={13} color="#F59E0B" />
-                  <span>Lock Dashboard</span>
-                </button>
-                <button
-                  type="button"
                   onClick={fetchDashboardData}
                   disabled={loadingDashboard}
                   style={styles.dashRefreshBtn}

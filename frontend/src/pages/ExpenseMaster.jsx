@@ -367,38 +367,6 @@ export const ExpenseMaster = ({ onNavigateToDashboard, onLock }) => {
       {/* ============================================================== */}
       {/* 1. TOP HEADER BAR: Expense Master (Press F6 or Esc to close)   */}
       {/* ============================================================== */}
-      <div style={styles.headerBar}>
-        <div style={styles.headerTitleWrap}>
-          <div style={styles.headerAmberBadge}>
-            <Layers size={15} color="#F59E0B" />
-          </div>
-          <span style={styles.headerTitleText}>
-            Expense Master
-          </span>
-        </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          {onLock && (
-            <button
-              type="button"
-              onClick={onLock}
-              style={styles.headerLockBtn}
-              title="Lock Expense Master (Doctor password required to re-open)"
-            >
-              <Lock size={12} color="#F59E0B" />
-              <span>Lock Tab</span>
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={onNavigateToDashboard || (() => { })}
-            style={styles.headerCloseBtn}
-            title="Close (Esc / F6)"
-          >
-            <X size={18} color="#FFFFFF" />
-          </button>
-        </div>
-      </div>
-
       {/* ============================================================== */}
       {/* 2. ADD ENTRY STRIP: ✚ Add New Expense Entry                    */}
       {/* ============================================================== */}

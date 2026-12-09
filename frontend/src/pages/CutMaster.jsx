@@ -197,37 +197,6 @@ export const CutMaster = ({ onNavigateToDashboard, onLock }) => {
         </div>
       )}
 
-      {/* 1. CRIMSON HEADER BAR (MATCHING REFERENCE IMAGE) */}
-      <div style={styles.topHeaderBar}>
-        <div style={styles.headerLeft}>
-          <Scissors size={16} color="#FFFFFF" />
-          <span style={styles.headerTitle}>CUT Master</span>
-        </div>
-        <div style={styles.headerRight}>
-          {onLock && (
-            <button
-              type="button"
-              onClick={onLock}
-              style={styles.lockBtn}
-              title="Lock CUT Master (Doctor password required to re-open)"
-            >
-              <Lock size={12} color="#FEF08A" />
-              <span>Lock Tab</span>
-            </button>
-          )}
-          {onNavigateToDashboard && (
-            <button
-              type="button"
-              onClick={onNavigateToDashboard}
-              style={styles.closeBtn}
-              title="Close CUT Master"
-            >
-              <X size={18} color="#FFFFFF" />
-            </button>
-          )}
-        </div>
-      </div>
-
       {/* 2. ADD NEW CUT ENTRY CARD */}
       <form onSubmit={handleSaveEntry} style={styles.entryCard}>
         <div style={styles.entryRow}>
