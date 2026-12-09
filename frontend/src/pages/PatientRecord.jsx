@@ -3747,7 +3747,7 @@ export const PatientRecord = ({
             </div>
             <div style={{ ...styles.photoCardBody, flex: 1, minHeight: 0, overflow: 'visible' }}>
               <div style={{ ...styles.photoInputAddRow, position: 'relative' }}>
-                <div style={{ flex: '1 1 120px', minWidth: '115px' }}>
+                <div style={{ flex: '1.1 1 120px', minWidth: '115px' }}>
                   <MasterDataInput
                     ref={investigationInputRef}
                     inputRef={investigationInputRef}
@@ -3768,7 +3768,7 @@ export const PatientRecord = ({
                     inputStyle={styles.photoInput}
                   />
                 </div>
-                <div style={{ width: '130px', flexShrink: 0 }}>
+                <div style={{ flex: '0.9 1 135px', minWidth: '130px' }}>
                   <MasterDataInput
                     ref={labNameInputRef}
                     inputRef={labNameInputRef}
@@ -3819,9 +3819,9 @@ export const PatientRecord = ({
                 <table style={styles.photoTable}>
                   <thead>
                     <tr style={{ ...styles.photoTableThTr, backgroundColor: '#CEEBE5', borderBottom: '1.5px solid #5FA899' }}>
-                      <th style={{ ...styles.photoTh, padding: '5px 8px', color: '#0A3D34', fontSize: '11px', fontWeight: 800 }}>Report Type</th>
-                      <th style={{ ...styles.photoTh, width: '130px', padding: '5px 6px', color: '#0A3D34', fontSize: '11px', fontWeight: 800 }}>Lab Name</th>
-                      <th style={{ ...styles.photoTh, width: '38px', textAlign: 'center', padding: '5px 4px', color: '#0A3D34', fontSize: '11px', fontWeight: 800 }}>X</th>
+                      <th style={{ ...styles.photoTh, width: '48%', padding: '5px 8px', color: '#0A3D34', fontSize: '11px', fontWeight: 800 }}>Report Type</th>
+                      <th style={{ ...styles.photoTh, padding: '5px 6px', color: '#0A3D34', fontSize: '11px', fontWeight: 800 }}>Lab Name</th>
+                      <th style={{ ...styles.photoTh, width: '36px', textAlign: 'center', padding: '5px 4px', color: '#0A3D34', fontSize: '11px', fontWeight: 800 }}>X</th>
                     </tr>
                   </thead>
                   <tbody>
