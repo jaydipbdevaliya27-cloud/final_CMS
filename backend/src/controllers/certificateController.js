@@ -215,7 +215,6 @@ export const issueCertificate = async (req, res) => {
       toDate,
       joiningDate,
       restDays,
-      issuePlace,
       bodyText,
       digitalSignature,
     } = req.body;
@@ -297,7 +296,6 @@ export const issueCertificate = async (req, res) => {
       toDate,
       joiningDate: joiningDate || '',
       restDays: Number(restDays) || 1,
-      issuePlace: issuePlace || 'Ahmedabad',
       bodyText: bodyText.trim(),
       clinicName,
       clinicAddress: 'Shop No. 1, Mahavir Heights, New Kosad Road, Amroli, Surat',
@@ -307,7 +305,6 @@ export const issueCertificate = async (req, res) => {
       digitalSignature: digitalSignature || '',
       issueDate: new Date().toISOString().split('T')[0],
       status: 'Issued',
-      isVerifiable: true,
     });
 
     return res.status(201).json({

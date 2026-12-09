@@ -116,7 +116,6 @@ export const registerFamilyHead = async (req, res) => {
     const patientAllergies = toUpperArray(allergies);
 
     const normalizedArea = toUpperTrim(area || society);
-    const normalizedSociety = toUpperTrim(society || area);
     const normalizedHouseNo = toUpperTrim(houseNo);
 
     const patient = await Patient.create({
@@ -129,7 +128,6 @@ export const registerFamilyHead = async (req, res) => {
       gender: gender ? String(gender).trim() : '',
       bloodGroup: toUpperTrim(bloodGroup),
       allergies: patientAllergies,
-      society: normalizedSociety,
       area: normalizedArea,
       houseNo: normalizedHouseNo,
       phone: phone ? phone.trim() : '',
@@ -143,7 +141,6 @@ export const registerFamilyHead = async (req, res) => {
       familyId,
       headName: normalizedHeadName,
       headPatientId: patient._id,
-      society: normalizedSociety,
       area: normalizedArea,
       houseNo: normalizedHouseNo,
       phone: phone ? phone.trim() : '',
@@ -152,9 +149,8 @@ export const registerFamilyHead = async (req, res) => {
     });
 
     // 3. Auto-save location & allergy entries into Master Data for future autocomplete
-    const areaToSave = (area && area.trim()) || (society && society.trim()) || '';
-    if (areaToSave) {
-      await autoSaveMasterItem('area', areaToSave);
+    if (normalizedArea) {
+      await autoSaveMasterItem('area', normalizedArea);
     }
     if (patientAllergies.length > 0) {
       for (const allergy of patientAllergies) {
@@ -216,7 +212,6 @@ export const getFamilies = async (req, res) => {
         { patientId: regex },
         ...(pidStripped ? [{ patientId: new RegExp(escapeRegex(pidStripped), 'i') }] : []),
         { phone: regex },
-        { society: regex },
         { area: regex },
       ];
       const matchingPatients = await Patient.find({ $or: patientOrConditions }, 'familyId');
@@ -228,7 +223,6 @@ export const getFamilies = async (req, res) => {
         $or: [
           { familyId: regex },
           { headName: regex },
-          { society: regex },
           { area: regex },
           { phone: regex },
           ...(allFamIds.length > 0 ? [{ familyId: { $in: allFamIds } }] : []),
@@ -238,11 +232,11 @@ export const getFamilies = async (req, res) => {
 
     const families = await Family.find(query)
       .sort({ createdAt: -1 })
-      .populate('headPatientId', 'age dob ageRecordedAt gender bloodGroup allergies houseNo area society');
+      .populate('headPatientId', 'age dob ageRecordedAt gender bloodGroup allergies houseNo area');
 
     const familyIds = families.map((f) => f.familyId);
     const members = await Patient.find({ familyId: { $in: familyIds } })
-      .select('patientId familyId name fullName relation isHead allergies age dob ageRecordedAt gender phone houseNo area society')
+      .select('patientId familyId name fullName relation isHead allergies age dob ageRecordedAt gender phone houseNo area')
       .sort({ isHead: -1, createdAt: 1 });
 
     const membersByFamId = {};
@@ -349,11 +343,8 @@ export const updateFamily = async (req, res) => {
       }
       family.headName = normalizedHeadName;
     }
-    if (area !== undefined) family.area = toUpperTrim(area);
-    if (society !== undefined) {
-      family.society = toUpperTrim(society);
-    } else if (area !== undefined) {
-      family.society = toUpperTrim(area);
+    if (area !== undefined || society !== undefined) {
+      family.area = toUpperTrim(area !== undefined ? area : society);
     }
     if (houseNo !== undefined) family.houseNo = toUpperTrim(houseNo);
     if (phone !== undefined) family.phone = phone.trim();
@@ -369,7 +360,6 @@ export const updateFamily = async (req, res) => {
       gender: gender !== undefined ? String(gender).trim() : '',
       bloodGroup: toUpperTrim(bloodGroup),
       allergies: patientAllergies,
-      society: family.society,
       area: family.area,
       houseNo: family.houseNo,
       phone: family.phone,

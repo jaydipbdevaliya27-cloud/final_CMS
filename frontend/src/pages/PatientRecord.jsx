@@ -2289,7 +2289,6 @@ export const PatientRecord = ({
               gender: patientGender || '',
               phone: String(patientPhone || '').trim(),
               houseNo: upper(patientHouseNo),
-              society: upper(patientSociety),
               area: upper(patientArea || patientSociety),
             });
           } else if (familyHeadName && familyHeadName.trim()) {
@@ -2301,7 +2300,6 @@ export const PatientRecord = ({
               gender: patientGender || '',
               phone: String(patientPhone || '').trim(),
               houseNo: upper(patientHouseNo),
-              society: upper(patientSociety),
               area: upper(patientArea || patientSociety),
             });
           } else {
@@ -2314,7 +2312,6 @@ export const PatientRecord = ({
               gender: patientGender || '',
               phone: String(patientPhone || '').trim(),
               houseNo: upper(patientHouseNo),
-              society: upper(patientSociety),
               area: upper(patientArea || patientSociety),
             });
           }
@@ -2376,7 +2373,6 @@ export const PatientRecord = ({
         ageManuallyEdited,
         phone: String(patientPhone || '').trim(),
         houseNo: upper(patientHouseNo),
-        society: upper(patientSociety),
         area: upper(patientArea || patientSociety),
         bp: upper(form.bp),
         sugar: upper(form.sugar),
@@ -2444,8 +2440,7 @@ export const PatientRecord = ({
           ageRecordedAt: ageManuallyEdited ? new Date().toISOString() : (patientAgeRecordedAt || patient.ageRecordedAt || new Date().toISOString()),
           phone: patientPhone || patient.phone,
           houseNo: patientHouseNo || patient.houseNo,
-          society: patientSociety || patient.society,
-          area: patientArea || patient.area,
+          area: patientArea || patientSociety || patient.area || patient.society,
           family: selectedFamily
             ? {
               ...selectedFamily,
@@ -2454,8 +2449,7 @@ export const PatientRecord = ({
             : {
               familyId: res.visit?.familyId || resolvedFamilyId,
               headName: resolvedHeadName,
-              society: patientSociety,
-              area: patientArea,
+              area: patientArea || patientSociety,
               houseNo: patientHouseNo,
               phone: patientPhone,
               familyDue: res.familyDue !== undefined ? res.familyDue : 0,
@@ -2571,7 +2565,6 @@ export const PatientRecord = ({
       setEditSaving(true);
       const updatePayload = {
         ...editFormData,
-        society: editFormData.area || '',
       };
       if (String(editFormData.age || '').trim() !== String(currentPatient.age || '').trim()) {
         updatePayload.ageRecordedAt = new Date().toISOString();
@@ -3412,7 +3405,7 @@ export const PatientRecord = ({
                                     {fam.headName} <span style={{ fontSize: '10.5px', fontWeight: 700, color: '#1D4ED8' }}>(FAM-{fam.familyId})</span>
                                   </div>
                                   <div style={{ fontSize: '10.5px', color: '#64748B' }}>
-                                    {[fam.society, fam.area, fam.phone].filter(Boolean).join(' • ') || 'Existing Family'}
+                                    {[fam.area || fam.society, fam.phone].filter(Boolean).join(' • ') || 'Existing Family'}
                                   </div>
                                 </div>
                                 {Number(fam.familyDue || 0) > 0 && (

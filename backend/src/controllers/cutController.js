@@ -71,10 +71,8 @@ export const getCuts = async (req, res) => {
       const regex = new RegExp(escaped, 'i');
       query.$or = [
         { centerName: regex },
-        { patientName: regex },
         { category: regex },
         { reference: regex },
-        { notes: regex },
       ];
     }
 
@@ -128,13 +126,10 @@ export const createCut = async (req, res) => {
       date,
       centerName,
       companyName,
-      patientName = '',
       category = 'EXTRA INCOME',
       amount,
       status = 'Paid',
-      paymentMode = 'Cash',
       reference = '',
-      notes = '',
     } = req.body;
 
     const resolvedName = (companyName || centerName || '').trim();
@@ -161,13 +156,10 @@ export const createCut = async (req, res) => {
     const cut = await Cut.create({
       date: date || todayStr,
       centerName: cleanCenter,
-      patientName: patientName.trim(),
       category: cleanCategory,
       amount: numAmount,
       status: cleanStatus,
-      paymentMode: (paymentMode || 'Cash').toUpperCase(),
       reference: reference.trim(),
-      notes: notes.trim(),
     });
 
     // Auto-save cut company name in Master Data
@@ -196,13 +188,10 @@ export const updateCut = async (req, res) => {
     const {
       date,
       centerName,
-      patientName,
       category,
       amount,
       status,
-      paymentMode,
       reference,
-      notes,
     } = req.body;
 
     const cut = await Cut.findById(req.params.id);
@@ -219,7 +208,6 @@ export const updateCut = async (req, res) => {
       cut.centerName = centerName.trim().toUpperCase();
       await autoSaveMasterItem('cut_company', cut.centerName);
     }
-    if (patientName !== undefined) cut.patientName = patientName.trim();
     if (category !== undefined && category.trim()) {
       cut.category = category.trim().toUpperCase();
     }
@@ -230,9 +218,7 @@ export const updateCut = async (req, res) => {
     if (status !== undefined) {
       cut.status = status === 'Paid' ? 'Paid' : 'Unpaid';
     }
-    if (paymentMode !== undefined) cut.paymentMode = (paymentMode || 'Cash').toUpperCase();
     if (reference !== undefined) cut.reference = reference.trim();
-    if (notes !== undefined) cut.notes = notes.trim();
 
     await cut.save();
 

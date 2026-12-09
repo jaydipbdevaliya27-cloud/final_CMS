@@ -21,43 +21,52 @@ export const getNextReportId = async () => {
 // Helper: Compile short summary of non-empty findings for case sheet
 export const generateLabSummary = (data) => {
   const parts = [];
-
+  const v = data.values && typeof data.values === 'object' ? data.values : {};
   const h = data.hematology || {};
+  const g = data.bloodGlucoseRenal || {};
+  const t = data.thyroid || {};
+
+  const pick = (k, legacyObj) => v[k] || legacyObj[k] || '';
+
   const cbcParts = [];
-  if (h.hb) cbcParts.push(`Hb ${h.hb}`);
-  if (h.wbc) cbcParts.push(`WBC ${h.wbc}`);
-  if (h.platelet) cbcParts.push(`Plat ${h.platelet}`);
-  if (h.esr) cbcParts.push(`ESR ${h.esr}`);
+  if (pick('hb', h)) cbcParts.push(`Hb ${pick('hb', h)}`);
+  if (pick('wbc', h)) cbcParts.push(`WBC ${pick('wbc', h)}`);
+  if (pick('platelet', h)) cbcParts.push(`Plat ${pick('platelet', h)}`);
+  if (pick('esr', h)) cbcParts.push(`ESR ${pick('esr', h)}`);
   if (cbcParts.length) parts.push(`CBC: ${cbcParts.join(', ')}`);
 
-  const g = data.bloodGlucoseRenal || {};
   const gParts = [];
-  if (g.rbs) gParts.push(`RBS ${g.rbs}`);
-  if (g.fbs) gParts.push(`FBS ${g.fbs}`);
-  if (g.ppbs) gParts.push(`PPBS ${g.ppbs}`);
-  if (g.screatinin) gParts.push(`S.Creat ${g.screatinin}`);
-  if (g.vitb12) gParts.push(`Vit B12 ${g.vitb12}`);
+  if (pick('rbs', g)) gParts.push(`RBS ${pick('rbs', g)}`);
+  if (pick('fbs', g)) gParts.push(`FBS ${pick('fbs', g)}`);
+  if (pick('ppbs', g) || v.pp2bs) gParts.push(`PPBS ${pick('ppbs', g) || v.pp2bs}`);
+  if (pick('screatinin', g)) gParts.push(`S.Creat ${pick('screatinin', g)}`);
+  if (pick('vitb12', g)) gParts.push(`Vit B12 ${pick('vitb12', g)}`);
   if (gParts.length) parts.push(`Renal/Sugar: ${gParts.join(', ')}`);
 
-  const t = data.thyroid || {};
   const tParts = [];
-  if (t.t3) tParts.push(`T3 ${t.t3}`);
-  if (t.t4) tParts.push(`T4 ${t.t4}`);
-  if (t.tsh) tParts.push(`TSH ${t.tsh}`);
+  if (pick('t3', t)) tParts.push(`T3 ${pick('t3', t)}`);
+  if (pick('t4', t)) tParts.push(`T4 ${pick('t4', t)}`);
+  if (pick('tsh', t)) tParts.push(`TSH ${pick('tsh', t)}`);
   if (tParts.length) parts.push(`Thyroid: ${tParts.join(', ')}`);
 
-  const s = data.specialFindings || [];
-  for (const item of s) {
+  const f = data.findings && typeof data.findings === 'object' ? data.findings : {};
+  for (const [fk, fv] of Object.entries(f)) {
+    if (fv && String(fv).trim()) {
+      const txt = String(fv).trim();
+      parts.push(`${fk.toUpperCase()}: ${txt.slice(0, 40)}${txt.length > 40 ? '...' : ''}`);
+    }
+  }
+  for (const item of data.specialFindings || []) {
     if (item.notes && item.notes.trim()) {
       parts.push(`${item.title}: ${item.notes.trim().slice(0, 40)}${item.notes.trim().length > 40 ? '...' : ''}`);
     }
   }
 
-  if (parts.length === 0 && data.values && typeof data.values === 'object') {
-    const filled = Object.entries(data.values)
-      .filter(([, v]) => v !== undefined && v !== null && String(v).trim() !== '')
+  if (parts.length === 0 && Object.keys(v).length > 0) {
+    const filled = Object.entries(v)
+      .filter(([, val]) => val !== undefined && val !== null && String(val).trim() !== '')
       .slice(0, 6)
-      .map(([k, v]) => `${k.toUpperCase()} ${String(v).trim()}`);
+      .map(([k, val]) => `${k.toUpperCase()} ${String(val).trim()}`);
     if (filled.length) parts.push(filled.join(', '));
   }
 
@@ -73,16 +82,13 @@ export const createLabReport = async (req, res) => {
       patientId,
       familyId,
       patientName,
-      familyName,
       labName,
       doctorName,
-      caseNo,
       entryDate,
       hematology,
       bloodGlucoseRenal,
       differentialWbc,
       thyroid,
-      specialFindings,
       values,
       findings,
       visitId,
@@ -96,24 +102,24 @@ export const createLabReport = async (req, res) => {
     }
 
     const reportId = await getNextReportId();
-    const summary = generateLabSummary(req.body);
+    const mergedValues = {
+      ...(hematology || {}),
+      ...(bloodGlucoseRenal || {}),
+      ...(differentialWbc || {}),
+      ...(thyroid || {}),
+      ...(values || {}),
+    };
+    const summary = generateLabSummary({ ...req.body, values: mergedValues });
 
     const report = await LabReport.create({
       reportId,
       patientId,
       familyId: familyId || '',
       patientName: patientName.trim(),
-      familyName: familyName ? familyName.trim() : patientName.trim(),
       labName: labName ? labName.trim() : 'Diagnostic Laboratory Name',
       doctorName: doctorName ? doctorName.trim() : 'Dr. Chirag Paghdal',
-      caseNo: caseNo ? caseNo.trim() : String(Date.now()).slice(-6),
       entryDate: entryDate || new Date().toISOString().split('T')[0],
-      hematology: hematology || {},
-      bloodGlucoseRenal: bloodGlucoseRenal || {},
-      differentialWbc: differentialWbc || {},
-      thyroid: thyroid || {},
-      specialFindings: specialFindings || [],
-      values: values || {},
+      values: mergedValues,
       findings: findings || {},
       summary,
       visitId: visitId || null,
@@ -151,8 +157,6 @@ export const getLabReports = async (req, res) => {
       query.$or = [
         { reportId: regex },
         { patientName: regex },
-        { familyName: regex },
-        { caseNo: regex },
         { summary: regex },
       ];
     }

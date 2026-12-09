@@ -50,11 +50,6 @@ const patientSchema = new mongoose.Schema(
       type: [String],
       default: [],
     },
-    society: {
-      type: String,
-      trim: true,
-      default: '',
-    },
     area: {
       type: String,
       trim: true,

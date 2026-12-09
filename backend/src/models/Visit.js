@@ -75,19 +75,9 @@ const visitSchema = new mongoose.Schema(
       trim: true,
       default: '',
     },
-    investigation: {
-      type: String,
-      trim: true,
-      default: '',
-    },
     investigationList: {
       type: [investigationItemSchema],
       default: [],
-    },
-    complaint: {
-      type: String,
-      trim: true,
-      default: '',
     },
     complaintList: {
       type: [String],
@@ -110,10 +100,6 @@ const visitSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.Mixed,
       default: [],
     },
-    allergies: {
-      type: [String],
-      default: [],
-    },
     charge: {
       type: Number,
       default: 0,
@@ -125,10 +111,6 @@ const visitSchema = new mongoose.Schema(
     due: {
       type: Number,
       default: 0,
-    },
-    labReport: {
-      type: mongoose.Schema.Types.Mixed,
-      default: null,
     },
     labReportId: {
       type: mongoose.Schema.Types.ObjectId,

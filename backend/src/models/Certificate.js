@@ -57,10 +57,6 @@ const certificateSchema = new mongoose.Schema(
       type: Number,
       default: 1,
     },
-    issuePlace: {
-      type: String,
-      default: 'Ahmedabad',
-    },
     bodyText: {
       type: String,
       required: true,
@@ -97,14 +93,6 @@ const certificateSchema = new mongoose.Schema(
       type: String,
       enum: ['Issued', 'Cancelled', 'Expired'],
       default: 'Issued',
-    },
-    isVerifiable: {
-      type: Boolean,
-      default: true,
-    },
-    verificationCode: {
-      type: String,
-      default: () => Math.random().toString(36).substring(2, 10).toUpperCase(),
     },
   },
   {

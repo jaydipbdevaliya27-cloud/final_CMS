@@ -71,8 +71,7 @@ const persistCacheToStorage = (list) => {
         houseNo: p.houseNo || p.family?.houseNo || '',
         gender: p.gender,
         phone: p.phone,
-        society: p.society,
-        area: p.area,
+        area: p.area || p.society || '',
         bloodGroup: p.bloodGroup,
         allergies: p.allergies,
         relation: p.relation,
@@ -82,8 +81,7 @@ const persistCacheToStorage = (list) => {
         family: p.family ? {
           familyId: p.family.familyId,
           headName: p.family.headName,
-          society: p.family.society,
-          area: p.family.area,
+          area: p.family.area || p.family.society || '',
           phone: p.family.phone,
           familyDue: p.family.familyDue,
           familyDeposit: p.family.familyDeposit,
@@ -288,8 +286,7 @@ export const searchFamiliesInMemory = (rawQuery = '', maxResults = 25) => {
       famMap.set(famId, {
         familyId: famId,
         headName: headName || p.name || 'Family Head',
-        society: p.family?.society || p.society || '',
-        area: p.family?.area || p.area || '',
+        area: p.family?.area || p.area || p.family?.society || p.society || '',
         houseNo: p.family?.houseNo || p.houseNo || '',
         phone: p.family?.phone || p.phone || '',
         familyDue: p.family?.familyDue ?? p.totalDue ?? 0,
@@ -308,7 +305,7 @@ export const searchFamiliesInMemory = (rawQuery = '', maxResults = 25) => {
   }
 
   const matches = allFamilies.filter((fam) => {
-    const hay = `${fam.headName} FAM-${fam.familyId} ${fam.familyId} ${fam.phone} ${fam.area} ${fam.society}`.toUpperCase();
+    const hay = `${fam.headName} FAM-${fam.familyId} ${fam.familyId} ${fam.phone} ${fam.area}`.toUpperCase();
     return tokens.every((t) => hay.includes(t));
   });
 

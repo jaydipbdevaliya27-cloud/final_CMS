@@ -89,7 +89,7 @@ export const getAreaWiseReport = async (req, res) => {
 
       areaStats[pArea].visits.push({
         ...v,
-        society: p?.society || '',
+        area: p?.area || '',
         phone: p?.phone || '',
       });
     });
@@ -283,7 +283,6 @@ export const getPatientHistoryReport = async (req, res) => {
         patientGender: pat?.gender || '',
         bloodGroup: pat?.bloodGroup || '',
         area: pat?.area || '',
-        society: pat?.society || '',
         phone: pat?.phone || '',
       };
     });

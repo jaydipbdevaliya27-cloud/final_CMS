@@ -180,8 +180,7 @@ export const recordVisit = async (req, res) => {
             relation: 'INDIVIDUAL',
             phone: req.body.phone ? String(req.body.phone).trim() : '',
             houseNo: toUpperTrim(req.body.houseNo),
-            society: toUpperTrim(req.body.society),
-            area: toUpperTrim(req.body.area),
+            area: toUpperTrim(req.body.area || req.body.society),
             age: toUpperTrim(req.body.age),
             dob: req.body.dob || '',
             ageRecordedAt: req.body.age ? new Date() : null,
@@ -212,8 +211,7 @@ export const recordVisit = async (req, res) => {
               relation: 'MEMBER',
               phone: req.body.phone ? String(req.body.phone).trim() : (existingFamily.phone || ''),
               houseNo: toUpperTrim(req.body.houseNo) || toUpperTrim(existingFamily.houseNo),
-              society: toUpperTrim(req.body.society) || toUpperTrim(existingFamily.society),
-              area: toUpperTrim(req.body.area) || toUpperTrim(existingFamily.area),
+              area: toUpperTrim(req.body.area || req.body.society) || toUpperTrim(existingFamily.area),
               age: toUpperTrim(req.body.age),
               dob: req.body.dob || '',
               ageRecordedAt: req.body.age ? new Date() : null,
@@ -238,8 +236,7 @@ export const recordVisit = async (req, res) => {
             headName: requestedHeadName,
             phone: req.body.phone ? String(req.body.phone).trim() : '',
             houseNo: toUpperTrim(req.body.houseNo),
-            society: toUpperTrim(req.body.society),
-            area: toUpperTrim(req.body.area),
+            area: toUpperTrim(req.body.area || req.body.society),
             age: isSameAsPatient && req.body.age ? toUpperTrim(req.body.age) : '',
             gender: req.body.gender ? String(req.body.gender).trim() : '',
             membersCount: isSameAsPatient ? 1 : 2,
@@ -255,8 +252,7 @@ export const recordVisit = async (req, res) => {
               relation: 'SELF',
               phone: req.body.phone ? String(req.body.phone).trim() : '',
               houseNo: toUpperTrim(req.body.houseNo),
-              society: toUpperTrim(req.body.society),
-              area: toUpperTrim(req.body.area),
+              area: toUpperTrim(req.body.area || req.body.society),
               age: toUpperTrim(req.body.age),
               dob: req.body.dob || '',
               ageRecordedAt: req.body.age ? new Date() : null,
@@ -275,8 +271,7 @@ export const recordVisit = async (req, res) => {
               relation: 'SELF',
               phone: req.body.phone ? String(req.body.phone).trim() : '',
               houseNo: toUpperTrim(req.body.houseNo),
-              society: toUpperTrim(req.body.society),
-              area: toUpperTrim(req.body.area),
+              area: toUpperTrim(req.body.area || req.body.society),
               gender: '',
             });
 
@@ -289,8 +284,7 @@ export const recordVisit = async (req, res) => {
               relation: 'MEMBER',
               phone: req.body.phone ? String(req.body.phone).trim() : '',
               houseNo: toUpperTrim(req.body.houseNo),
-              society: toUpperTrim(req.body.society),
-              area: toUpperTrim(req.body.area),
+              area: toUpperTrim(req.body.area || req.body.society),
               age: toUpperTrim(req.body.age),
               dob: req.body.dob || '',
               ageRecordedAt: req.body.age ? new Date() : null,
@@ -423,19 +417,15 @@ export const recordVisit = async (req, res) => {
       sugar: toUpperTrim(sugar),
       other: toUpperTrim(other),
       reference: toUpperTrim(reference),
-      investigation: cleanInvString,
       investigationList: cleanInvList,
-      complaint: cleanCompString,
       complaintList: cleanCompList,
       treatments: cleanTreatments,
       prescriptions: cleanPrescriptions,
       dietary: toUpperTrim(dietary),
       ipdDetails: cleanIpdList,
-      allergies: toUpperArray(allergies),
       charge: numCharge,
       received: numReceived,
       due: numDue,
-      labReport: savedLabReport ? savedLabReport.toObject() : (labReport || null),
       labReportId: savedLabReport ? savedLabReport._id : null,
     });
 
@@ -456,8 +446,9 @@ export const recordVisit = async (req, res) => {
       patUpdates.ageRecordedAt = req.body.ageRecordedAt;
     }
     if (req.body.houseNo !== undefined) patUpdates.houseNo = req.body.houseNo;
-    if (req.body.society !== undefined) patUpdates.society = req.body.society;
-    if (req.body.area !== undefined) patUpdates.area = req.body.area;
+    if (req.body.area !== undefined || req.body.society !== undefined) {
+      patUpdates.area = req.body.area !== undefined ? req.body.area : req.body.society;
+    }
     if (Array.isArray(allergies)) patUpdates.allergies = allergies;
 
     // Recalculate dues & deposits + update patient in ONE atomic parallel aggregation
@@ -509,6 +500,21 @@ export const getPatientVisits = async (req, res) => {
     }
     const rawVisits = await queryBuilder.lean();
 
+    // Attach LabReports by labReportId / visitId so Visit doesn't duplicate embedded labReport in DB
+    const repIds = rawVisits.map((v) => v.labReportId).filter(Boolean);
+    const vIds = rawVisits.map((v) => v._id).filter(Boolean);
+    const labOr = [];
+    if (repIds.length > 0) labOr.push({ _id: { $in: repIds } });
+    if (vIds.length > 0) labOr.push({ visitId: { $in: vIds } });
+    const labMap = {};
+    if (labOr.length > 0) {
+      const foundLabs = await LabReport.find({ $or: labOr }).lean();
+      foundLabs.forEach((r) => {
+        if (r._id) labMap[String(r._id)] = r;
+        if (r.visitId) labMap[String(r.visitId)] = r;
+      });
+    }
+
     // Return all visits of this patient sorted by updatedAt/createdAt descending
     const uniqueVisits = [];
     const seenIds = new Set();
@@ -516,7 +522,15 @@ export const getPatientVisits = async (req, res) => {
       const idKey = String(v._id);
       if (seenIds.has(idKey)) continue;
       seenIds.add(idKey);
-      uniqueVisits.push(v);
+      uniqueVisits.push({
+        ...v,
+        complaint: (v.complaintList || []).filter(Boolean).join(', '),
+        investigation: (v.investigationList || [])
+          .map((i) => (typeof i === 'string' ? i : i?.reportType || ''))
+          .filter(Boolean)
+          .join(', '),
+        labReport: (v.labReportId ? labMap[String(v.labReportId)] : null) || labMap[idKey] || null,
+      });
     }
 
     return res.status(200).json({
@@ -637,10 +651,8 @@ export const updateVisit = async (req, res) => {
     visit.sugar = sugar !== undefined ? toUpperTrim(sugar) : visit.sugar;
     visit.other = other !== undefined ? toUpperTrim(other) : visit.other;
     visit.reference = reference !== undefined ? toUpperTrim(reference) : visit.reference;
-    visit.investigation = cleanInvString;
     visit.investigationList = cleanInvList;
     visit.markModified('investigationList');
-    visit.complaint = cleanCompString;
     visit.complaintList = cleanCompList;
     visit.markModified('complaintList');
     visit.treatments = cleanTreatments;
@@ -650,17 +662,11 @@ export const updateVisit = async (req, res) => {
     if (dietary !== undefined) visit.dietary = toUpperTrim(dietary);
     visit.ipdDetails = cleanIpdList;
     visit.markModified('ipdDetails');
-    if (allergies !== undefined) {
-      visit.allergies = toUpperArray(allergies);
-      visit.markModified('allergies');
-    }
     visit.charge = numCharge;
     visit.received = numReceived;
     visit.due = numDue;
 
     if (labReport !== undefined) {
-      visit.labReport = labReport;
-      visit.markModified('labReport');
       if (labReport && typeof labReport === 'object' && Object.keys(labReport).length > 0) {
         if (visit.labReportId) {
           await LabReport.findByIdAndUpdate(visit.labReportId, {
@@ -681,7 +687,6 @@ export const updateVisit = async (req, res) => {
               summary,
             });
             visit.labReportId = newRep._id;
-            visit.labReport = newRep.toObject();
           } catch (err) {
             console.error('Error creating LabReport in updateVisit:', err.message);
           }
@@ -711,8 +716,9 @@ export const updateVisit = async (req, res) => {
       patUpdates.ageRecordedAt = req.body.ageRecordedAt;
     }
     if (req.body.houseNo !== undefined) patUpdates.houseNo = req.body.houseNo;
-    if (req.body.society !== undefined) patUpdates.society = req.body.society;
-    if (req.body.area !== undefined) patUpdates.area = req.body.area;
+    if (req.body.area !== undefined || req.body.society !== undefined) {
+      patUpdates.area = req.body.area !== undefined ? req.body.area : req.body.society;
+    }
     if (Array.isArray(allergies)) patUpdates.allergies = allergies;
 
     // Recalculate dues + update patient in ONE atomic parallel aggregation
@@ -945,9 +951,9 @@ export const getRecentVisits = async (req, res) => {
       const searchConditions = [
         { patientName: regex },
         { patientId: regex },
-        { complaint: regex },
+        { complaintList: regex },
         { reference: regex },
-        { investigation: regex },
+        { 'investigationList.reportType': regex },
       ];
 
       if (query.$or) {
@@ -966,7 +972,7 @@ export const getRecentVisits = async (req, res) => {
     const [totalCount, visits] = await Promise.all([
       countPromise,
       Visit.find(query)
-        .select('patientId familyId patientName visitDate createdAt updatedAt isEdited editedAt complaint complaintList ipdDetails treatments prescriptions bp sugar other reference charge received due allergies investigation investigationList labReport labReportId dietary')
+        .select('patientId familyId patientName visitDate createdAt updatedAt isEdited editedAt complaintList ipdDetails treatments prescriptions bp sugar other reference charge received due investigationList labReportId dietary')
         .sort({ visitDate: -1, createdAt: -1 })
         .skip(skip)
         .limit(pageLimit)
@@ -992,7 +998,7 @@ export const getRecentVisits = async (req, res) => {
       const repIds = visitsNeedingReport.map((v) => v.labReportId).filter(Boolean);
       const vIds = visitsNeedingReport.map((v) => v._id).filter(Boolean);
       const orConditions = [];
-      if (repIds.length > 0) orConditions.push({ reportId: { $in: repIds } });
+      if (repIds.length > 0) orConditions.push({ _id: { $in: repIds } });
       if (vIds.length > 0) orConditions.push({ visitId: { $in: vIds } });
 
       if (orConditions.length > 0) {
@@ -1009,14 +1015,19 @@ export const getRecentVisits = async (req, res) => {
       const pat = patMap[v.patientId];
       const combinedAllergies = (pat?.allergies && pat.allergies.length > 0)
         ? pat.allergies
-        : (v.allergies || []);
+        : [];
 
-      const attachedReport = (v.labReport && Object.keys(v.labReport).length > 0)
-        ? v.labReport
-        : (v.labReportId ? labReportMap[v.labReportId] : null) || labReportMap[String(v._id)] || null;
+      const attachedReport = (v.labReportId ? labReportMap[v.labReportId] : null) || labReportMap[String(v._id)] || null;
+      const derivedComplaint = (v.complaintList || []).filter(Boolean).join(', ');
+      const derivedInvestigation = (v.investigationList || [])
+        .map((i) => (typeof i === 'string' ? i : i?.reportType || ''))
+        .filter(Boolean)
+        .join(', ');
 
       return {
         ...v,
+        complaint: derivedComplaint,
+        investigation: derivedInvestigation,
         labReport: attachedReport,
         allergies: combinedAllergies,
         patientTotalDue: pat !== undefined ? Number(pat.totalDue || 0) : null,

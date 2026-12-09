@@ -122,7 +122,6 @@ export const AddMember = ({ initialFamilyId, onProceedToCaseEntry, onNavigateToF
     setFormData((prev) => ({
       ...prev,
       houseNo: fam.houseNo || fam.headPatientId?.houseNo || '',
-      society: fam.society || fam.area || '',
       area: fam.area || fam.society || '',
       phone: fam.phone || '',
     }));
@@ -144,7 +143,6 @@ export const AddMember = ({ initialFamilyId, onProceedToCaseEntry, onNavigateToF
       bloodGroup: '',
       allergy: '',
       houseNo: selectedFamily?.houseNo || selectedFamily?.headPatientId?.houseNo || '',
-      society: selectedFamily?.society || selectedFamily?.area || '',
       area: selectedFamily?.area || selectedFamily?.society || '',
       phone: selectedFamily?.phone || '',
     });
@@ -185,7 +183,6 @@ export const AddMember = ({ initialFamilyId, onProceedToCaseEntry, onNavigateToF
         bloodGroup: formData.bloodGroup === '-- Select --' ? '' : formData.bloodGroup,
         allergies: allergiesList,
         houseNo: formData.houseNo.trim(),
-        society: formData.area.trim() || formData.society.trim(),
         area: formData.area.trim(),
         phone: formData.phone.trim(),
       };
@@ -358,7 +355,7 @@ export const AddMember = ({ initialFamilyId, onProceedToCaseEntry, onNavigateToF
                           {(fam.area || fam.society) && (
                             <>
                               <span>&bull;</span>
-                              <span>{[fam.society, fam.area].filter(Boolean).join(', ')}</span>
+                              <span>{fam.area || fam.society}</span>
                             </>
                           )}
                         </div>
@@ -404,8 +401,8 @@ export const AddMember = ({ initialFamilyId, onProceedToCaseEntry, onNavigateToF
                 <span style={styles.selectedHeadLabel}>Selected Family Head:</span>
                 <strong style={styles.selectedHeadName}>{selectedFamily.headName}</strong>
                 <span style={styles.selectedHeadLocation}>
-                  {[selectedFamily.society, selectedFamily.area].filter(Boolean).join(', ')}
-                  {selectedFamily.phone ? ` &bull; 📞 ${selectedFamily.phone}` : ''}
+                  {selectedFamily.area || selectedFamily.society || ''}
+                  {selectedFamily.phone ? ` • 📞 ${selectedFamily.phone}` : ''}
                 </span>
               </div>
             </div>
