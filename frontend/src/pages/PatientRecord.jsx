@@ -4723,7 +4723,7 @@ export const PatientRecord = ({
                   />
                 </div>
 
-                <button
+                {/* <button
                   type="button"
                   onClick={handleApplyDietary}
                   onKeyDown={(e) => {
@@ -4738,7 +4738,7 @@ export const PatientRecord = ({
                   title="Apply dietary instruction to case"
                 >
                   + Apply
-                </button>
+                </button> */}
               </div>
 
               {/* Applied Dietary Advice Pills Row */}
