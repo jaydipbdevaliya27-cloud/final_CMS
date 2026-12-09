@@ -33,10 +33,12 @@ import {
 } from 'lucide-react';
 
 // In-memory cache & persistent filter state across tab switches
-let recentVisitsCache = null;
+let recentVisitsCache = null; // { key, visits, totalCount, hasMore }
 let persistedSearchQuery = '';
 let persistedPeriod = 'all';
 let persistedDate = '';
+const getCacheKey = (q, period, date) =>
+  `${String(q || '').trim()}|${period || 'all'}|${period === 'custom' ? (date || '') : ''}`;
 export const clearRecentVisitsCache = () => {
   recentVisitsCache = null;
 };
@@ -57,12 +59,22 @@ export const RecentHistory = ({
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
   }, []);
-  const [visits, setVisits] = useState(() => recentVisitsCache || []);
-  const [totalCount, setTotalCount] = useState(() => (recentVisitsCache ? recentVisitsCache.length : 0));
+  const searchInputRef = useRef(null);
+  useEffect(() => {
+    const t = setTimeout(() => {
+      searchInputRef.current?.focus();
+    }, 40);
+    return () => clearTimeout(t);
+  }, []);
+
+  const initialCacheKey = getCacheKey(persistedSearchQuery, persistedPeriod, persistedDate);
+  const hasMatchingInitCache = Boolean(recentVisitsCache && recentVisitsCache.key === initialCacheKey);
+  const [visits, setVisits] = useState(() => (hasMatchingInitCache ? recentVisitsCache.visits : []));
+  const [totalCount, setTotalCount] = useState(() => (hasMatchingInitCache ? recentVisitsCache.totalCount : 0));
   const [page, setPage] = useState(1);
-  const [hasMore, setHasMore] = useState(false);
+  const [hasMore, setHasMore] = useState(() => (hasMatchingInitCache ? recentVisitsCache.hasMore : false));
   const [loadingMore, setLoadingMore] = useState(false);
-  const [loading, setLoading] = useState(() => !recentVisitsCache);
+  const [loading, setLoading] = useState(() => !hasMatchingInitCache);
   const [searchQuery, setSearchQueryState] = useState(() => persistedSearchQuery);
   const setSearchQuery = (val) => {
     const next = typeof val === 'function' ? val(persistedSearchQuery) : val;
@@ -132,13 +144,19 @@ export const RecentHistory = ({
     } catch (e) { }
   };
 
-  // Fetch recent visits (instant cache + background sync with stale-request guard)
-  const fetchRecentVisits = async () => {
+  // Fetch recent visits (skip redundant API call when matching cache already exists)
+  const fetchRecentVisits = async (forceRefresh = false) => {
     const seq = ++fetchSeqRef.current;
+    const reqKey = getCacheKey(debouncedSearch, selectedPeriod, selectedDate);
+    if (!forceRefresh && recentVisitsCache && recentVisitsCache.key === reqKey) {
+      setVisits(recentVisitsCache.visits);
+      setTotalCount(recentVisitsCache.totalCount);
+      setHasMore(recentVisitsCache.hasMore);
+      setLoading(false);
+      return;
+    }
     try {
-      if (!recentVisitsCache) {
-        setLoading(true);
-      }
+      setLoading(true);
       const params = {
         search: debouncedSearch.trim(),
         period: selectedPeriod,
@@ -152,13 +170,18 @@ export const RecentHistory = ({
       if (seq !== fetchSeqRef.current) return;
       if (res?.success) {
         const fetched = res.visits || [];
+        const total = res.totalCount ?? fetched.length;
+        const more = Boolean(res.hasMore);
         setVisits(fetched);
         setPage(1);
-        setTotalCount(res.totalCount ?? fetched.length);
-        setHasMore(Boolean(res.hasMore));
-        if (selectedPeriod === 'all' && !debouncedSearch.trim()) {
-          recentVisitsCache = fetched;
-        }
+        setTotalCount(total);
+        setHasMore(more);
+        recentVisitsCache = {
+          key: reqKey,
+          visits: fetched,
+          totalCount: total,
+          hasMore: more,
+        };
       }
     } catch (err) {
       console.error('Error fetching recent visits:', err);
@@ -185,13 +208,18 @@ export const RecentHistory = ({
       const res = await visitAPI.getRecent(params);
       if (res?.success) {
         const fetched = res.visits || [];
+        const total = res.totalCount ?? fetched.length;
+        const more = Boolean(res.hasMore);
         setVisits(fetched);
         setPage(1);
-        setTotalCount(res.totalCount ?? fetched.length);
-        setHasMore(Boolean(res.hasMore));
-        if (selectedPeriod === 'all' && !searchQuery.trim()) {
-          recentVisitsCache = fetched;
-        }
+        setTotalCount(total);
+        setHasMore(more);
+        recentVisitsCache = {
+          key: getCacheKey(searchQuery, selectedPeriod, selectedDate),
+          visits: fetched,
+          totalCount: total,
+          hasMore: more,
+        };
         showToast('Recent history refreshed successfully', 'success');
       } else {
         showToast(res?.message || 'Failed to refresh records', 'error');
@@ -767,6 +795,7 @@ export const RecentHistory = ({
         <div style={{ ...styles.searchInputWrap, ...(isMobile ? { width: '100%', maxWidth: '100%', minWidth: 0 } : {}) }}>
           <Search size={16} color="#64748B" style={styles.searchIcon} />
           <input
+            ref={searchInputRef}
             type="text"
             placeholder="SEARCH BY NAME, MOBILE, FAMILY ID, ADDRESS..."
             value={searchQuery}
