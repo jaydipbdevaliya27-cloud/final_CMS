@@ -2673,7 +2673,7 @@ export const PatientRecord = ({
         {/* LEFT COLUMN (~50% width on desktop, 100% on mobile/tablet) */}
         <div className="patient-record-left-col" style={styles.photoLeftCol}>
           {/* CARD 1: Patient Details (System Theme) */}
-          <div className="pr-section-card" style={{ ...styles.photoCard, borderColor: '#B8DBD3', position: 'relative', zIndex: 50, overflow: 'visible' }}>
+          <div className="pr-section-card" style={{ ...styles.photoCard, borderColor: '#5FA899', position: 'relative', zIndex: 50, overflow: 'visible' }}>
             <div style={styles.photoHeaderBlue}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                 <User size={14} color="#146B5C" />
@@ -3584,7 +3584,7 @@ export const PatientRecord = ({
           </div>
 
           {/* CARD 2: Vitals - B.P., Blood Sugar, Others (Dynamic Case Data) */}
-          <div className="pr-section-card" style={{ ...styles.photoCard, borderColor: '#B8DBD3', position: 'relative', zIndex: 40, overflow: 'visible' }}>
+          <div className="pr-section-card" style={{ ...styles.photoCard, borderColor: '#5FA899', position: 'relative', zIndex: 40, overflow: 'visible' }}>
             <div style={styles.photoHeaderRed}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                 <Activity size={14} color="#146B5C" />
@@ -3640,7 +3640,7 @@ export const PatientRecord = ({
           </div>
 
           {/* CARD 3: Complaints */}
-          <div className="pr-section-card" style={{ ...styles.photoCard, borderColor: '#B8DBD3', position: 'relative', zIndex: 30, overflow: 'visible' }}>
+          <div className="pr-section-card" style={{ ...styles.photoCard, borderColor: '#5FA899', position: 'relative', zIndex: 30, overflow: 'visible' }}>
             <div style={styles.photoHeaderGreen}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                 <Stethoscope size={14} color="#146B5C" />
@@ -3689,7 +3689,7 @@ export const PatientRecord = ({
           </div>
 
           {/* CARD 4: Lab Investigation */}
-          <div className="pr-section-card" style={{ ...styles.photoCard, borderColor: '#B8DBD3', position: 'relative', zIndex: 20, overflow: 'visible' }}>
+          <div className="pr-section-card" style={{ ...styles.photoCard, borderColor: '#5FA899', position: 'relative', zIndex: 20, overflow: 'visible' }}>
             <div style={styles.photoHeaderPurple}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                 <FlaskConical size={14} color="#146B5C" />
@@ -3767,10 +3767,10 @@ export const PatientRecord = ({
               >
                 <table style={styles.photoTable}>
                   <thead>
-                    <tr style={{ ...styles.photoTableThTr, backgroundColor: '#F0FDFA', borderBottom: '1.5px solid #99F6E4' }}>
-                      <th style={{ ...styles.photoTh, padding: '5px 8px', color: '#0F766E', fontSize: '11px', fontWeight: 800 }}>Report Type</th>
-                      <th style={{ ...styles.photoTh, width: '130px', padding: '5px 6px', color: '#0F766E', fontSize: '11px', fontWeight: 800 }}>Lab Name</th>
-                      <th style={{ ...styles.photoTh, width: '38px', textAlign: 'center', padding: '5px 4px', color: '#0F766E', fontSize: '11px', fontWeight: 800 }}>X</th>
+                    <tr style={{ ...styles.photoTableThTr, backgroundColor: '#CEEBE5', borderBottom: '1.5px solid #5FA899' }}>
+                      <th style={{ ...styles.photoTh, padding: '5px 8px', color: '#0A3D34', fontSize: '11px', fontWeight: 800 }}>Report Type</th>
+                      <th style={{ ...styles.photoTh, width: '130px', padding: '5px 6px', color: '#0A3D34', fontSize: '11px', fontWeight: 800 }}>Lab Name</th>
+                      <th style={{ ...styles.photoTh, width: '38px', textAlign: 'center', padding: '5px 4px', color: '#0A3D34', fontSize: '11px', fontWeight: 800 }}>X</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -3841,7 +3841,7 @@ export const PatientRecord = ({
           </div>
 
           {/* CARD 5: IPD Detail - Injections & IV Bottles */}
-          <div className="pr-section-card patient-card-ipd" style={{ ...styles.photoCard, ...styles.photoCardIpd, borderColor: '#B8DBD3', position: 'relative', zIndex: 10, overflow: 'visible' }}>
+          <div className="pr-section-card patient-card-ipd" style={{ ...styles.photoCard, ...styles.photoCardIpd, borderColor: '#5FA899', position: 'relative', zIndex: 10, overflow: 'visible' }}>
             <div style={styles.photoHeaderAmber}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                 <Syringe size={14} color="#146B5C" />
@@ -3894,7 +3894,7 @@ export const PatientRecord = ({
         {/* RIGHT COLUMN (~50% width on desktop, 100% on mobile/tablet) */}
         <div className="patient-record-right-col" style={styles.photoRightCol}>
           {/* CARD 1: 1. Clinic Medicine */}
-          <div className="pr-section-card patient-card-clinic-med" style={{ ...styles.photoCard, ...styles.photoCardClinicMed, borderColor: '#B8DBD3', position: 'relative', zIndex: 40, overflow: 'visible' }}>
+          <div className="pr-section-card patient-card-clinic-med" style={{ ...styles.photoCard, ...styles.photoCardClinicMed, borderColor: '#5FA899', position: 'relative', zIndex: 40, overflow: 'visible' }}>
             <div style={styles.photoHeaderBlue}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                 <Pill size={14} color="#146B5C" />
@@ -4064,11 +4064,11 @@ export const PatientRecord = ({
               >
                 <table style={{ ...styles.photoTable, tableLayout: 'fixed' }}>
                   <thead>
-                    <tr style={{ ...styles.photoTableThTr, backgroundColor: '#EEF6F4', borderBottom: '1.5px solid #9CD0C5' }}>
-                      <th style={{ ...styles.photoTh, width: '44%', padding: '5px 4px 5px 8px', color: '#0E4F44', fontSize: '11px', fontWeight: 800 }}>Medicine</th>
-                      <th style={{ ...styles.photoTh, width: '14%', textAlign: 'center', padding: '5px 3px', color: '#0E4F44', fontSize: '11px', fontWeight: 800 }}>Qty</th>
-                      <th style={{ ...styles.photoTh, width: '24%', textAlign: 'center', padding: '5px 4px', color: '#0E4F44', fontSize: '11px', fontWeight: 800 }}>M N E</th>
-                      <th style={{ ...styles.photoTh, width: '18%', textAlign: 'center', padding: '5px 4px', color: '#0E4F44', fontSize: '11px', fontWeight: 800 }}>Actions</th>
+                    <tr style={{ ...styles.photoTableThTr, backgroundColor: '#CEEBE5', borderBottom: '1.5px solid #5FA899' }}>
+                      <th style={{ ...styles.photoTh, width: '44%', padding: '5px 4px 5px 8px', color: '#0A3D34', fontSize: '11px', fontWeight: 800 }}>Medicine</th>
+                      <th style={{ ...styles.photoTh, width: '14%', textAlign: 'center', padding: '5px 3px', color: '#0A3D34', fontSize: '11px', fontWeight: 800 }}>Qty</th>
+                      <th style={{ ...styles.photoTh, width: '24%', textAlign: 'center', padding: '5px 4px', color: '#0A3D34', fontSize: '11px', fontWeight: 800 }}>M N E</th>
+                      <th style={{ ...styles.photoTh, width: '18%', textAlign: 'center', padding: '5px 4px', color: '#0A3D34', fontSize: '11px', fontWeight: 800 }}>Actions</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -4190,7 +4190,7 @@ export const PatientRecord = ({
           </div>
 
           {/* CARD 2: 2. Prescription */}
-          <div className="pr-section-card patient-card-prescription" style={{ ...styles.photoCard, ...styles.photoCardPrescription, borderColor: '#B8DBD3', position: 'relative', zIndex: 30, overflow: 'visible' }}>
+          <div className="pr-section-card patient-card-prescription" style={{ ...styles.photoCard, ...styles.photoCardPrescription, borderColor: '#5FA899', position: 'relative', zIndex: 30, overflow: 'visible' }}>
             <div style={styles.photoHeaderBlue}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                 <FileText size={14} color="#146B5C" />
@@ -4424,12 +4424,12 @@ export const PatientRecord = ({
               >
                 <table style={{ ...styles.photoTable, tableLayout: 'fixed' }}>
                   <thead>
-                    <tr style={{ ...styles.photoTableThTr, backgroundColor: '#EEF6F4', borderBottom: '1.5px solid #9CD0C5' }}>
-                      <th style={{ ...styles.photoTh, width: '36%', padding: '5px 4px 5px 8px', color: '#0E4F44', fontSize: '11px', fontWeight: 800 }}>Medicine</th>
-                      <th style={{ ...styles.photoTh, width: '11%', textAlign: 'center', padding: '5px 2px', color: '#0E4F44', fontSize: '11px', fontWeight: 800 }}>Qty</th>
-                      <th style={{ ...styles.photoTh, width: '18%', textAlign: 'center', padding: '5px 3px', color: '#0E4F44', fontSize: '11px', fontWeight: 800 }}>M-N-E-Nt</th>
-                      <th style={{ ...styles.photoTh, width: '21%', textAlign: 'center', padding: '5px 3px', color: '#0E4F44', fontSize: '11px', fontWeight: 800 }}>Instruction</th>
-                      <th style={{ ...styles.photoTh, width: '14%', textAlign: 'center', padding: '5px 3px', color: '#0E4F44', fontSize: '11px', fontWeight: 800 }}>Actions</th>
+                    <tr style={{ ...styles.photoTableThTr, backgroundColor: '#CEEBE5', borderBottom: '1.5px solid #5FA899' }}>
+                      <th style={{ ...styles.photoTh, width: '36%', padding: '5px 4px 5px 8px', color: '#0A3D34', fontSize: '11px', fontWeight: 800 }}>Medicine</th>
+                      <th style={{ ...styles.photoTh, width: '11%', textAlign: 'center', padding: '5px 2px', color: '#0A3D34', fontSize: '11px', fontWeight: 800 }}>Qty</th>
+                      <th style={{ ...styles.photoTh, width: '18%', textAlign: 'center', padding: '5px 3px', color: '#0A3D34', fontSize: '11px', fontWeight: 800 }}>M-N-E-Nt</th>
+                      <th style={{ ...styles.photoTh, width: '21%', textAlign: 'center', padding: '5px 3px', color: '#0A3D34', fontSize: '11px', fontWeight: 800 }}>Instruction</th>
+                      <th style={{ ...styles.photoTh, width: '14%', textAlign: 'center', padding: '5px 3px', color: '#0A3D34', fontSize: '11px', fontWeight: 800 }}>Actions</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -4588,7 +4588,7 @@ export const PatientRecord = ({
           </div>
 
           {/* CARD 3: 3. Advice / Diet / Food Instructions */}
-          <div className="pr-section-card" style={{ ...styles.photoCard, borderColor: '#B8DBD3', position: 'relative', zIndex: 20, overflow: 'visible' }}>
+          <div className="pr-section-card" style={{ ...styles.photoCard, borderColor: '#5FA899', position: 'relative', zIndex: 20, overflow: 'visible' }}>
             <div style={styles.photoHeaderGreen}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                 <UtensilsCrossed size={14} color="#146B5C" />
@@ -4769,7 +4769,7 @@ export const PatientRecord = ({
           </div>
 
           {/* CARD 4: Billing Details */}
-          <div className="pr-section-card" style={{ ...styles.photoCard, borderColor: '#B8DBD3', position: 'relative', zIndex: 10, overflow: 'visible' }}>
+          <div className="pr-section-card" style={{ ...styles.photoCard, borderColor: '#5FA899', position: 'relative', zIndex: 10, overflow: 'visible' }}>
             <div style={styles.photoHeaderAmber}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                 <Receipt size={14} color="#146B5C" />
@@ -7378,11 +7378,11 @@ const styles = {
     height: '100%',
     flex: 1,
     minHeight: 0,
-    gap: '8px',
-    padding: '5px 8px',
+    gap: '10px',
+    padding: '7px 10px',
     boxSizing: 'border-box',
     overflow: 'hidden',
-    backgroundColor: '#E2E8F0',
+    backgroundColor: '#EBF3F1',
   },
   photoLeftCol: {
     flex: '1 1 50%',
@@ -7392,7 +7392,7 @@ const styles = {
     minHeight: 0,
     display: 'flex',
     flexDirection: 'column',
-    gap: '6px',
+    gap: '8px',
     overflowY: 'auto',
     overflowX: 'hidden',
     paddingRight: '2px',
@@ -7406,82 +7406,84 @@ const styles = {
     minHeight: 0,
     display: 'flex',
     flexDirection: 'column',
-    gap: '6px',
+    gap: '8px',
     overflowY: 'auto',
     overflowX: 'hidden',
+    paddingLeft: '8px',
+    borderLeft: '1.5px solid #B8DBD3',
     paddingRight: '2px',
     boxSizing: 'border-box',
   },
   photoCard: {
     backgroundColor: '#FFFFFF',
-    border: '1.5px solid #B8DBD3',
-    borderRadius: '7px',
+    border: '1.5px solid #5FA899',
+    borderRadius: '8px',
     display: 'flex',
     flexDirection: 'column',
     overflow: 'visible',
     position: 'relative',
-    boxShadow: '0 2px 6px rgba(20, 107, 92, 0.06)',
+    boxShadow: '0 3px 10px rgba(14, 79, 68, 0.10)',
   },
   photoHeaderBlue: {
-    backgroundColor: '#DCEFEA',
-    borderBottom: '1.5px solid #9CD0C5',
-    padding: '4px 10px',
+    background: 'linear-gradient(90deg, #B8DFD7 0%, #CFEBE5 100%)',
+    borderBottom: '2px solid #3E9282',
+    padding: '5px 10px',
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'space-between',
-    minHeight: '26px',
-    borderTopLeftRadius: '5px',
-    borderTopRightRadius: '5px',
+    minHeight: '27px',
+    borderTopLeftRadius: '6px',
+    borderTopRightRadius: '6px',
   },
   photoHeaderRed: {
-    backgroundColor: '#DCEFEA',
-    borderBottom: '1.5px solid #9CD0C5',
-    padding: '4px 10px',
+    background: 'linear-gradient(90deg, #B8DFD7 0%, #CFEBE5 100%)',
+    borderBottom: '2px solid #3E9282',
+    padding: '5px 10px',
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'space-between',
-    minHeight: '26px',
-    borderTopLeftRadius: '5px',
-    borderTopRightRadius: '5px',
+    minHeight: '27px',
+    borderTopLeftRadius: '6px',
+    borderTopRightRadius: '6px',
   },
   photoHeaderGreen: {
-    backgroundColor: '#DCEFEA',
-    borderBottom: '1.5px solid #9CD0C5',
-    padding: '4px 10px',
+    background: 'linear-gradient(90deg, #B8DFD7 0%, #CFEBE5 100%)',
+    borderBottom: '2px solid #3E9282',
+    padding: '5px 10px',
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'space-between',
-    minHeight: '26px',
-    borderTopLeftRadius: '5px',
-    borderTopRightRadius: '5px',
+    minHeight: '27px',
+    borderTopLeftRadius: '6px',
+    borderTopRightRadius: '6px',
   },
   photoHeaderPurple: {
-    backgroundColor: '#DCEFEA',
-    borderBottom: '1.5px solid #9CD0C5',
-    padding: '4px 10px',
+    background: 'linear-gradient(90deg, #B8DFD7 0%, #CFEBE5 100%)',
+    borderBottom: '2px solid #3E9282',
+    padding: '5px 10px',
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'space-between',
-    minHeight: '26px',
-    borderTopLeftRadius: '5px',
-    borderTopRightRadius: '5px',
+    minHeight: '27px',
+    borderTopLeftRadius: '6px',
+    borderTopRightRadius: '6px',
   },
   photoHeaderAmber: {
-    backgroundColor: '#DCEFEA',
-    borderBottom: '1.5px solid #9CD0C5',
-    padding: '4px 10px',
+    background: 'linear-gradient(90deg, #B8DFD7 0%, #CFEBE5 100%)',
+    borderBottom: '2px solid #3E9282',
+    padding: '5px 10px',
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'space-between',
-    minHeight: '26px',
-    borderTopLeftRadius: '5px',
-    borderTopRightRadius: '5px',
+    minHeight: '27px',
+    borderTopLeftRadius: '6px',
+    borderTopRightRadius: '6px',
   },
   photoHeaderTitle: {
     fontSize: '12px',
     fontWeight: 900,
-    color: '#0E4F44',
-    letterSpacing: '0.4px',
+    color: '#0A3D34',
+    letterSpacing: '0.45px',
     textTransform: 'uppercase',
   },
   photoMiniActionBtn: {
@@ -7930,12 +7932,12 @@ const styles = {
     display: 'flex',
     alignItems: 'center',
     gap: '3px',
-    backgroundColor: '#DCEFEA',
-    color: '#0E4F44',
-    border: '1px solid #9CD0C5',
+    backgroundColor: '#CEEBE5',
+    color: '#0A3D34',
+    border: '1px solid #5FA899',
     borderRadius: '4px',
     fontSize: '11px',
-    fontWeight: 700,
+    fontWeight: 800,
     cursor: 'pointer',
     flexShrink: 0,
   },
@@ -7964,9 +7966,9 @@ const styles = {
     display: 'inline-flex',
     alignItems: 'center',
     gap: '4px',
-    backgroundColor: '#EEF6F4',
-    border: '1px solid #9CD0C5',
-    color: '#0E4F44',
+    backgroundColor: '#DCEFEA',
+    border: '1px solid #5FA899',
+    color: '#0A3D34',
     borderRadius: '4px',
     padding: '2px 8px',
     fontSize: '13.5px',
@@ -7976,9 +7978,9 @@ const styles = {
     display: 'inline-flex',
     alignItems: 'center',
     gap: '5px',
-    backgroundColor: '#EEF6F4',
-    border: '1px solid #9CD0C5',
-    color: '#0E4F44',
+    backgroundColor: '#DCEFEA',
+    border: '1px solid #5FA899',
+    color: '#0A3D34',
     borderRadius: '4px',
     padding: '2px 8px',
     fontSize: '13.5px',
