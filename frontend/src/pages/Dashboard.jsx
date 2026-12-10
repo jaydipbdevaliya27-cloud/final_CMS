@@ -1,10 +1,10 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useDebounce } from '../hooks/useDebounce';
 import { familyAPI, universalSearchAPI, reportAPI } from '../services/api';
 import { preloadMasterData } from '../components/common/MasterDataInput';
 import { preloadPatients, searchPatientsInMemory, updateCachedPatient } from '../utils/patientCache';
-import { SidebarTabs, SIDEBAR_TABS } from '../components/common/SidebarTabs';
+import { SidebarTabs, SIDEBAR_TABS, useNavigationShortcuts } from '../components/common/SidebarTabs';
 import { FamilyHeadRegistration } from './FamilyHeadRegistration';
 import { MasterDataManagement } from './MasterDataManagement';
 import { AddMember } from './AddMember';
@@ -242,6 +242,15 @@ export const Dashboard = () => {
       return next;
     });
   };
+
+  const handleSelectTab = useCallback((tabId) => {
+    if (tabId === 'patient-record') {
+      setSelectedPatientId('');
+    }
+    setActiveTab(tabId);
+  }, []);
+
+  const navShortcuts = useNavigationShortcuts(handleSelectTab, handleSearchFocus);
 
   // Keyboard shortcut to toggle navigation bar (Alt+B or Ctrl+B)
   useEffect(() => {
@@ -1424,15 +1433,10 @@ export const Dashboard = () => {
           <>
             <SidebarTabs
               activeTab={activeTab}
-              onSelectTab={(tabId) => {
-                if (tabId === 'patient-record') {
-                  setSelectedPatientId('');
-                }
-                setActiveTab(tabId);
-              }}
-              onSearchFocus={handleSearchFocus}
+              onSelectTab={handleSelectTab}
               width={sidebarWidth}
               isFinanceLocked={!isFinanceUnlocked}
+              navShortcuts={navShortcuts}
             />
 
             {/* DRAGGER AT BORDER: Resize Sidebar */}

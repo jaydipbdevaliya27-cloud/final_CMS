@@ -84,42 +84,33 @@ export const SIDEBAR_TABS = [
   },
 ];
 
-export const SidebarTabs = ({ activeTab, onSelectTab, onSearchFocus, width = 210, isFinanceLocked = true }) => {
-  const isCompact = width < 140;
+export const DEFAULT_NAV_SHORTCUTS = {
+  'dashboard': 'F1',
+  'family-head': 'F2',
+  'add-member': 'F3',
+  'patient-record': 'F4',
+  'recent-history': 'F5',
+  'reports': 'F6',
+  'master-data': 'F7',
+  'cut-master': 'F8',
+  'expense-master': 'F9',
+  'medical-certificate': 'F10',
+  'doctor-profile': 'F11',
+  'universal-search': '/',
+};
 
-  const [navShortcuts, setNavShortcuts] = useState({
-    'dashboard': 'F1',
-    'family-head': 'F2',
-    'add-member': 'F3',
-    'patient-record': 'F4',
-    'recent-history': 'F5',
-    'reports': 'F6',
-    'master-data': 'F7',
-    'cut-master': 'F8',
-    'expense-master': 'F9',
-    'medical-certificate': 'F10',
-    'doctor-profile': 'F11',
-    'universal-search': '/',
-  });
+/**
+ * Registers global navigation keyboard shortcuts (F1-F11 and '/') at the Dashboard level
+ * so shortcuts keep working even when the sidebar is collapsed/hidden.
+ */
+export const useNavigationShortcuts = (onSelectTab, onSearchFocus) => {
+  const [navShortcuts, setNavShortcuts] = useState(DEFAULT_NAV_SHORTCUTS);
 
   const loadNavShortcuts = async () => {
     try {
       const res = await masterDataAPI.getItems('navigation', '', 1, 100);
       if (res?.success && Array.isArray(res.data) && res.data.length > 0) {
-        const map = {
-          'dashboard': 'F1',
-          'family-head': 'F2',
-          'add-member': 'F3',
-          'patient-record': 'F4',
-          'recent-history': 'F5',
-          'reports': 'F6',
-          'master-data': 'F7',
-          'cut-master': 'F8',
-          'expense-master': 'F9',
-          'medical-certificate': 'F10',
-          'doctor-profile': 'F11',
-          'universal-search': '/',
-        };
+        const map = { ...DEFAULT_NAV_SHORTCUTS };
 
         res.data.forEach((item) => {
           if (!item.shortcut || !item.value) return;
@@ -214,6 +205,12 @@ export const SidebarTabs = ({ activeTab, onSelectTab, onSearchFocus, width = 210
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [onSelectTab, onSearchFocus, navShortcuts]);
+
+  return navShortcuts;
+};
+
+export const SidebarTabs = ({ activeTab, onSelectTab, width = 210, isFinanceLocked = true, navShortcuts = DEFAULT_NAV_SHORTCUTS }) => {
+  const isCompact = width < 140;
 
   return (
     <aside style={{ ...styles.sidebar, width: `${width}px` }}>
