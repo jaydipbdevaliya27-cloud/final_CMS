@@ -591,6 +591,8 @@ export const DoctorProfile = () => {
 
 const styles = {
   container: {
+    width: '100%',
+    boxSizing: 'border-box',
     padding: '20px 24px',
     maxWidth: '1280px',
     margin: '0 auto',

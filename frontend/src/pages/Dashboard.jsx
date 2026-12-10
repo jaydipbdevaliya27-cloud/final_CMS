@@ -981,7 +981,7 @@ export const Dashboard = () => {
 
       case 'doctor-profile':
         return (
-          <div style={styles.tabContentContainer}>
+          <div style={{ ...styles.tabContentContainer, overflowY: 'auto', paddingRight: '2px' }}>
             <DoctorProfile />
           </div>
         );
