@@ -6,6 +6,11 @@ import LabReport from '../models/LabReport.js';
 import Certificate from '../models/Certificate.js';
 import { autoSaveMasterItem } from './masterDataController.js';
 import { toUpperTrim, toUpperArray } from '../utils/textUtils.js';
+import {
+  escapeRegex,
+  buildFamilyIdCandidates,
+  buildPatientIdCandidates,
+} from '../utils/searchHelpers.js';
 
 // Helper: Get or initialize next 5-digit sequence starting with 00001
 export const getNextFamilyIdValue = async () => {
@@ -180,43 +185,30 @@ export const registerFamilyHead = async (req, res) => {
 // @access  Private
 export const getFamilies = async (req, res) => {
   try {
-    const { search } = req.query;
+    const { search, limit: reqLimit } = req.query;
+    const maxLimit = Math.min(Math.max(parseInt(reqLimit, 10) || 50, 1), 500);
     let query = {};
 
     if (search && search.trim()) {
       const rawSearch = search.trim();
-      const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       const regex = new RegExp(escapeRegex(rawSearch), 'i');
 
-      const famStripped = rawSearch.replace(/^fam[-\s]*/i, '').trim();
-      const pidStripped = rawSearch.replace(/^p[-\s]*/i, '').trim();
-      const digitsOnly = rawSearch.replace(/\D/g, '');
-
-      const candidateFamIds = new Set();
-      if (famStripped) {
-        candidateFamIds.add(famStripped);
-        if (/^\d+$/.test(famStripped)) {
-          candidateFamIds.add(famStripped.padStart(5, '0'));
-          candidateFamIds.add(String(parseInt(famStripped, 10)));
-        }
-      }
-      if (digitsOnly) {
-        candidateFamIds.add(digitsOnly);
-        candidateFamIds.add(digitsOnly.padStart(5, '0'));
-        candidateFamIds.add(String(parseInt(digitsOnly, 10)));
-      }
-      const candidateFamIdArr = Array.from(candidateFamIds).filter(Boolean);
+      const candidateFamIdArr = buildFamilyIdCandidates(rawSearch);
+      const { stripped: pidStripped, candidates: pidCandidates } = buildPatientIdCandidates(rawSearch);
 
       // Also search patients for matching member names, patient IDs, etc.
       const patientOrConditions = [
         { name: regex },
         { patientId: regex },
+        ...(pidCandidates.length > 0 ? [{ patientId: { $in: pidCandidates } }] : []),
         ...(pidStripped ? [{ patientId: new RegExp(escapeRegex(pidStripped), 'i') }] : []),
         { phone: regex },
         { area: regex },
       ];
-      const matchingPatients = await Patient.find({ $or: patientOrConditions }, 'familyId');
-      const matchingPatientFamIds = matchingPatients.map((p) => p.familyId);
+      const matchingPatients = await Patient.find({ $or: patientOrConditions }, 'familyId')
+        .limit(200)
+        .lean();
+      const matchingPatientFamIds = matchingPatients.map((p) => p.familyId).filter(Boolean);
 
       const allFamIds = Array.from(new Set([...candidateFamIdArr, ...matchingPatientFamIds]));
 
@@ -231,14 +223,22 @@ export const getFamilies = async (req, res) => {
       };
     }
 
-    const families = await Family.find(query)
-      .sort({ createdAt: -1 })
-      .populate('headPatientId', 'age dob ageRecordedAt gender bloodGroup allergies houseNo area');
+    const [totalCount, families] = await Promise.all([
+      Family.countDocuments(query),
+      Family.find(query)
+        .sort({ createdAt: -1 })
+        .limit(maxLimit)
+        .populate('headPatientId', 'age dob ageRecordedAt gender bloodGroup allergies houseNo area')
+        .lean(),
+    ]);
 
     const familyIds = families.map((f) => f.familyId);
-    const members = await Patient.find({ familyId: { $in: familyIds } })
-      .select('patientId familyId name relation isHead allergies age dob ageRecordedAt gender phone houseNo area')
-      .sort({ isHead: -1, createdAt: 1 });
+    const members = familyIds.length
+      ? await Patient.find({ familyId: { $in: familyIds } })
+          .select('patientId familyId name relation isHead allergies age dob ageRecordedAt gender phone houseNo area')
+          .sort({ isHead: -1, createdAt: 1 })
+          .lean()
+      : [];
 
     const membersByFamId = {};
     for (const m of members) {
@@ -248,16 +248,16 @@ export const getFamilies = async (req, res) => {
       membersByFamId[m.familyId].push(m);
     }
 
-    const enrichedFamilies = families.map((fam) => {
-      const famObj = fam.toObject();
-      famObj.members = membersByFamId[fam.familyId] || [];
-      famObj.membersCount = famObj.members.length || fam.membersCount || 1;
-      return famObj;
-    });
+    const enrichedFamilies = families.map((fam) => ({
+      ...fam,
+      members: membersByFamId[fam.familyId] || [],
+      membersCount: (membersByFamId[fam.familyId] || []).length || fam.membersCount || 1,
+    }));
 
     return res.status(200).json({
       success: true,
       count: enrichedFamilies.length,
+      totalCount,
       data: enrichedFamilies,
     });
   } catch (error) {

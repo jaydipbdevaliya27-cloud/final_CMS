@@ -17,6 +17,7 @@ import labReportRoutes from './routes/labReportRoutes.js';
 import universalSearchRoutes from './routes/universalSearchRoutes.js';
 import expenseRoutes from './routes/expenseRoutes.js';
 import cutRoutes from './routes/cutRoutes.js';
+import migrationRoutes from './routes/migrationRoutes.js';
 import { cleanupCompositeMasterData } from './controllers/masterDataController.js';
 import { ensureDoctorInitialized } from './controllers/authController.js';
 
@@ -74,6 +75,7 @@ app.use('/api/lab-reports', labReportRoutes);
 app.use('/api/universal-search', universalSearchRoutes);
 app.use('/api/expenses', expenseRoutes);
 app.use('/api/cuts', cutRoutes);
+app.use('/api/migration', migrationRoutes);
 
 // Health check endpoint
 app.get('/api/health', (req, res) => {

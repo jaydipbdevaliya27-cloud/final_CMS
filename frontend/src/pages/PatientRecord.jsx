@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { useAuth } from '../context/AuthContext';
 import { patientAPI, visitAPI, masterDataAPI, familyAPI, labReportAPI } from '../services/api';
 import {
@@ -258,6 +259,8 @@ export const PatientRecord = ({
   const [showSearchDropdown, setShowSearchDropdown] = useState(false);
   const [patientHighlightIndex, setPatientHighlightIndex] = useState(0);
   const searchWrapRef = useRef(null);
+  const patientDropdownRef = useRef(null);
+  const [patientDropdownPos, setPatientDropdownPos] = useState(null);
   const patientSearchInputRef = useRef(null);
   const ageInputRef = useRef(null);
   const genderSelectRef = useRef(null);
@@ -1175,8 +1178,35 @@ export const PatientRecord = ({
   }, [searchResults, showSearchDropdown]);
 
   useEffect(() => {
+    const updateDropdownPos = () => {
+      if (!showSearchDropdown || !patientSearchInputRef.current) return;
+      const rect = patientSearchInputRef.current.getBoundingClientRect();
+      const width = Math.min(680, window.innerWidth - 24);
+      const left = Math.max(12, Math.min(rect.left, window.innerWidth - width - 12));
+      const top = rect.bottom + 4;
+      setPatientDropdownPos({
+        top,
+        left,
+        width,
+        maxHeight: Math.max(220, Math.min(460, window.innerHeight - top - 16)),
+      });
+    };
+    updateDropdownPos();
+    if (showSearchDropdown) {
+      window.addEventListener('resize', updateDropdownPos);
+      window.addEventListener('scroll', updateDropdownPos, true);
+      return () => {
+        window.removeEventListener('resize', updateDropdownPos);
+        window.removeEventListener('scroll', updateDropdownPos, true);
+      };
+    }
+  }, [showSearchDropdown, patientSearch]);
+
+  useEffect(() => {
     const handleClickOutside = (e) => {
-      if (searchWrapRef.current && !searchWrapRef.current.contains(e.target)) {
+      const inSearchWrap = searchWrapRef.current && searchWrapRef.current.contains(e.target);
+      const inDropdown = patientDropdownRef.current && patientDropdownRef.current.contains(e.target);
+      if (!inSearchWrap && !inDropdown) {
         setShowSearchDropdown(false);
       }
       if (familyHeadWrapRef.current && !familyHeadWrapRef.current.contains(e.target)) {
@@ -2902,8 +2932,23 @@ export const PatientRecord = ({
                   />
 
                   {/* Dropdown suggestions: Matching Patients OR Quick New Patient Registration */}
-                  {showSearchDropdown && Boolean(patientSearch && patientSearch.trim()) && (
-                    <div style={styles.photoPatientDropdown}>
+                  {showSearchDropdown && Boolean(patientSearch && patientSearch.trim()) && patientDropdownPos && createPortal(
+                    <div
+                      ref={patientDropdownRef}
+                      style={{
+                        ...styles.photoPatientDropdown,
+                        position: 'fixed',
+                        top: patientDropdownPos.top,
+                        left: patientDropdownPos.left,
+                        width: patientDropdownPos.width,
+                        minWidth: 0,
+                        maxWidth: 'calc(100vw - 24px)',
+                        boxSizing: 'border-box',
+                        maxHeight: patientDropdownPos.maxHeight,
+                        zIndex: 9999,
+                        marginTop: 0,
+                      }}
+                    >
                       {searchResults.length === 0 ? (
                         <div
                           onClick={() => handleCreateNewPatientEntry(patientSearch)}
@@ -3200,7 +3245,8 @@ export const PatientRecord = ({
                           </div>
                         </>
                       )}
-                    </div>
+                    </div>,
+                    document.body
                   )}
                 </div>
               </div>
@@ -7888,13 +7934,12 @@ const styles = {
     position: 'absolute',
     top: '100%',
     left: 0,
-    right: 0,
-    minWidth: '100%',
+    width: 'min(680px, 86vw)',
     backgroundColor: '#FFFFFF',
     border: '1.5px solid #0D5C4E',
     borderRadius: '10px',
-    boxShadow: '0 16px 36px -4px rgba(15, 23, 42, 0.22), 0 4px 12px -2px rgba(15, 23, 42, 0.08)',
-    maxHeight: '440px',
+    boxShadow: '0 18px 40px -6px rgba(15, 23, 42, 0.25), 0 4px 12px -2px rgba(15, 23, 42, 0.1)',
+    maxHeight: '460px',
     overflowY: 'auto',
     zIndex: 1000,
     marginTop: '4px',
@@ -7934,23 +7979,26 @@ const styles = {
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'space-between',
-    padding: '8px 12px',
+    gap: '12px',
+    padding: '10px 14px',
     backgroundColor: '#F0FDF4',
     borderBottom: '1.5px solid #BBF7D0',
     cursor: 'pointer',
     color: '#065F46',
-    fontSize: '12px',
+    fontSize: '12.5px',
     fontWeight: 700,
     transition: 'background-color 0.15s ease',
   },
   newPatientQuickHint: {
-    fontSize: '10px',
+    fontSize: '11px',
     color: '#15803D',
     backgroundColor: '#DCFCE7',
     border: '1px solid #86EFAC',
-    padding: '2px 7px',
-    borderRadius: '4px',
+    padding: '4px 10px',
+    borderRadius: '5px',
     fontWeight: 700,
+    whiteSpace: 'nowrap',
+    flexShrink: 0,
   },
   enterKeyBadge: {
     padding: '1px 5px',
@@ -7962,8 +8010,8 @@ const styles = {
     color: '#166534',
   },
   photoDropdownItem: {
-    padding: '9px 12px',
-    borderBottom: '1px solid #F1F5F9',
+    padding: '10px 14px',
+    borderBottom: '1px solid #E2E8F0',
     cursor: 'pointer',
   },
   dropdownCaseHistoryBox: {

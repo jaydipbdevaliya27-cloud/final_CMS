@@ -326,4 +326,27 @@ export const cutAPI = {
   },
 };
 
+export const migrationAPI = {
+  getStatus: async () => {
+    const response = await api.get('/migration/status');
+    return response.data;
+  },
+  importSqlite: async (file) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    const response = await api.post('/migration/import-sqlite', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+      timeout: 300000, // 5 min for large DB imports
+    });
+    return response.data;
+  },
+  exportSqlite: async () => {
+    const response = await api.get('/migration/export-sqlite', {
+      responseType: 'blob',
+      timeout: 300000,
+    });
+    return response;
+  },
+};
+
 export default api;

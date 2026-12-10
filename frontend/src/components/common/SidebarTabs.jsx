@@ -277,26 +277,6 @@ export const SidebarTabs = ({ activeTab, onSelectTab, width = 210, isFinanceLock
           );
         })}
       </nav>
-
-      {/* Bottom OPD Practice Mode & Shortcuts Guide */}
-      {!isCompact && (
-        <div style={styles.bottomSection}>
-          <div style={styles.divider}></div>
-          <div style={styles.modeBadge}>
-            <UserCheck size={14} color="var(--primary)" strokeWidth={2.2} />
-            <span style={styles.modeText}>OPD Practice</span>
-          </div>
-
-          <div style={styles.shortcutsBox}>
-            <p style={styles.shortcutsLine}>
-              {navShortcuts['family-head'] || 'F1'} Fam &middot; {navShortcuts['add-member'] || 'F2'} Mem &middot; {navShortcuts['patient-record'] || 'F3'} Case
-            </p>
-            <p style={styles.shortcutsLine}>
-              {navShortcuts['dashboard'] || 'F4'} Dash &middot; {navShortcuts['master-data'] || 'F7'} Masters &middot; {navShortcuts['doctor-profile'] || 'F8'} Profile
-            </p>
-          </div>
-        </div>
-      )}
     </aside>
   );
 };

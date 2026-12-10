@@ -44,6 +44,7 @@ const REGISTRATION_OPTIONS = [
 export const FamilyHeadRegistration = ({ onNavigateToAddMember, onNavigateToPatient }) => {
   const [nextFamilyId, setNextFamilyId] = useState('00001');
   const [families, setFamilies] = useState([]);
+  const [totalFamiliesCount, setTotalFamiliesCount] = useState(0);
   const [expandedFamilies, setExpandedFamilies] = useState({});
   const [directorySearch, setDirectorySearch] = useState('');
   const [directoryHighlightIndex, setDirectoryHighlightIndex] = useState(0);
@@ -131,6 +132,7 @@ export const FamilyHeadRegistration = ({ onNavigateToAddMember, onNavigateToPati
       if (res.success) {
         const loaded = res.data || [];
         setFamilies(loaded);
+        setTotalFamiliesCount(res.totalCount ?? loaded.length);
         setDirectoryHighlightIndex(0); // Automatically select first match
         if (loaded.length === 1) {
           setExpandedFamilies((prev) => ({
@@ -147,10 +149,13 @@ export const FamilyHeadRegistration = ({ onNavigateToAddMember, onNavigateToPati
   };
 
   // Debounced directory search
-  const debouncedDirectorySearch = useDebounce(directorySearch, 100);
+  const debouncedDirectorySearch = useDebounce(directorySearch, 250);
 
   useEffect(() => {
     loadNextId();
+  }, []);
+
+  useEffect(() => {
     loadFamilies(debouncedDirectorySearch);
   }, [debouncedDirectorySearch]);
 
@@ -672,7 +677,11 @@ export const FamilyHeadRegistration = ({ onNavigateToAddMember, onNavigateToPati
         >
           <div style={styles.paneHeader}>
             <h3 style={styles.directoryTitle}>Registered Families Directory</h3>
-            <span style={styles.countPill}>{families.length} families</span>
+            <span style={styles.countPill}>
+              {totalFamiliesCount > families.length
+                ? `${families.length} of ${totalFamiliesCount} families`
+                : `${families.length} families`}
+            </span>
           </div>
 
           {/* Directory Search with Debounce */}

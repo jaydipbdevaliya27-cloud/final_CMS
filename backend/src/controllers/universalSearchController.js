@@ -1,10 +1,12 @@
 import Family from '../models/Family.js';
 import Patient from '../models/Patient.js';
-
-// Escape regex special characters
-const escapeRegex = (str) => {
-  return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-};
+import {
+  escapeRegex,
+  isExplicitFamQuery,
+  isExplicitPidQuery,
+  buildFamilyIdCandidates,
+  buildPatientIdCandidates,
+} from '../utils/searchHelpers.js';
 
 /**
  * @desc    Universal Search for Patient / Family
@@ -29,42 +31,16 @@ export const universalSearch = async (req, res) => {
     const safeRegex = new RegExp(escapeRegex(rawQuery), 'i');
 
     // 1. Determine whether this search is explicitly for a Family ID:
-    // Examples of Family ID search: "FAM-00001", "fam 00001", "FAM-1", "FAM 1", "fam1"
-    const isExplicitFamSearch = /^fam[-\s]*\d+/i.test(rawQuery);
-
-    // Pure digits like "00001" or "1" (without "P" or sequence hyphens)
+    // Examples: "FAM-00001", "fam 00001", "FAM-1", "FAM 1", "fam1"
+    const isExplicitFamSearch = isExplicitFamQuery(rawQuery);
     const isPureDigits = /^\d+$/.test(rawQuery);
+    const isPidPattern = isExplicitPidQuery(rawQuery);
 
-    // Patient ID pattern: starts with "P-" or "p-" + digits, or sequence like "00001-2"
-    const isPidPattern = /^p[-\s]*\d+/i.test(rawQuery) || /\d+-\d+/.test(rawQuery);
-
-    const isFamSearch = isExplicitFamSearch || (isPureDigits && !isPidPattern);
-
-    if (isFamSearch) {
-      // -------------------------------------------------------------
-      // SEARCH VIA FAMILY ID -> SHOW ALL MEMBERS UNDER THAT FAMILY ID
-      // -------------------------------------------------------------
-      const famStripped = rawQuery.replace(/^fam[-\s]*/i, '').trim();
-      const digitsOnly = rawQuery.replace(/\D/g, '');
-
-      const candidateFamIds = new Set();
-      if (famStripped) {
-        candidateFamIds.add(famStripped);
-        if (/^\d+$/.test(famStripped)) {
-          candidateFamIds.add(famStripped.padStart(5, '0'));
-          candidateFamIds.add(String(parseInt(famStripped, 10)));
-        }
-      }
-      if (digitsOnly) {
-        candidateFamIds.add(digitsOnly);
-        candidateFamIds.add(digitsOnly.padStart(5, '0'));
-        candidateFamIds.add(String(parseInt(digitsOnly, 10)));
-      }
-      const candidateFamIdArr = Array.from(candidateFamIds).filter(Boolean);
-
+    if (isExplicitFamSearch || (isPureDigits && rawQuery.length <= 6 && !isPidPattern)) {
+      const candidateFamIdArr = buildFamilyIdCandidates(rawQuery);
       const families = await Family.find({
         $or: [
-          { familyId: safeRegex },
+          ...(isExplicitFamSearch ? [{ familyId: safeRegex }] : []),
           ...(candidateFamIdArr.length > 0 ? [{ familyId: { $in: candidateFamIdArr } }] : []),
         ],
       })
@@ -72,43 +48,47 @@ export const universalSearch = async (req, res) => {
         .limit(10)
         .lean();
 
-      const matchedFamilyIds = families.map((f) => f.familyId);
+      if (families.length > 0 || isExplicitFamSearch) {
+        const matchedFamilyIds = families.map((f) => f.familyId);
+        const members = matchedFamilyIds.length
+          ? await Patient.find({ familyId: { $in: matchedFamilyIds } })
+              .select('patientId familyId name relation isHead age gender bloodGroup allergies area phone totalDue createdAt')
+              .sort({ isHead: -1, createdAt: 1 })
+              .limit(30)
+              .lean()
+          : [];
 
-      // Fetch ALL members belonging to these matched family IDs
-      const members = await Patient.find({ familyId: { $in: matchedFamilyIds } })
-        .select('patientId familyId name relation isHead age gender bloodGroup allergies area phone totalDue createdAt')
-        .sort({ isHead: -1, createdAt: 1 })
-        .limit(30)
-        .lean();
-
-      return res.status(200).json({
-        success: true,
-        query: rawQuery,
-        searchType: 'family',
-        count: members.length,
-        data: members,
-      });
-    } else {
-      // --------------------------------------------------------------------------
-      // SEARCH VIA PATIENT ID, NAME, AREA, PHONE -> SHOW ONLY THE MATCHED PATIENTS
-      // --------------------------------------------------------------------------
-      const pidStripped = rawQuery.replace(/^p[-\s]*/i, '').trim();
-
-      const patientOrConditions = [
-        { name: safeRegex },
-        { patientId: safeRegex },
-        { phone: safeRegex },
-        { area: safeRegex },
-      ];
-
-      if (pidStripped) {
-        patientOrConditions.push({ patientId: new RegExp(escapeRegex(pidStripped), 'i') });
+        return res.status(200).json({
+          success: true,
+          query: rawQuery,
+          searchType: 'family',
+          count: members.length,
+          data: members,
+        });
       }
+    }
 
-      const patients = await Patient.find({ $or: patientOrConditions })
-        .select('patientId familyId name relation isHead age gender bloodGroup allergies area phone totalDue createdAt')
-        .limit(50)
-        .lean();
+    // 2. Search via Patient ID (PT-000001, PT-1, P-1), Name, Area, or Phone
+    const { stripped: pidStripped, candidates: pidCandidates } = buildPatientIdCandidates(rawQuery);
+
+    const patientOrConditions = [
+      { patientId: safeRegex },
+      ...(pidCandidates.length > 0 ? [{ patientId: { $in: pidCandidates } }] : []),
+      ...(pidStripped ? [{ patientId: new RegExp(escapeRegex(pidStripped), 'i') }] : []),
+    ];
+
+    if (!isPidPattern) {
+      patientOrConditions.push(
+        { name: safeRegex },
+        { phone: safeRegex },
+        { area: safeRegex }
+      );
+    }
+
+    const patients = await Patient.find({ $or: patientOrConditions })
+      .select('patientId familyId name relation isHead age gender bloodGroup allergies area phone totalDue createdAt')
+      .limit(50)
+      .lean();
 
       // Sort patients by relevance to query
       const queryUpper = rawQuery.toUpperCase();
@@ -147,7 +127,6 @@ export const universalSearch = async (req, res) => {
         count: patients.length,
         data: patients.slice(0, 30),
       });
-    }
   } catch (error) {
     console.error('Universal search error:', error);
     return res.status(500).json({

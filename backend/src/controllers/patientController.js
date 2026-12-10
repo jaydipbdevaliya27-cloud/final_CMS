@@ -7,6 +7,13 @@ import Certificate from '../models/Certificate.js';
 import { autoSaveMasterItem } from './masterDataController.js';
 import { toUpperTrim, toUpperArray } from '../utils/textUtils.js';
 import { getNextFamilyIdValue } from './familyController.js';
+import {
+  escapeRegex,
+  isExplicitFamQuery,
+  isExplicitPidQuery,
+  buildFamilyIdCandidates,
+  buildPatientIdCandidates,
+} from '../utils/searchHelpers.js';
 
 // @desc    Add a new Patient Member under an existing Family Head
 // @route   POST /api/patients
@@ -147,11 +154,6 @@ export const addPatientMember = async (req, res) => {
   }
 };
 
-// Escape regex special characters
-const escapeRegex = (str) => {
-  return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-};
-
 // @desc    Get all patients with search & familyId filter
 // @route   GET /api/patients
 // @access  Private
@@ -172,29 +174,31 @@ export const getPatients = async (req, res) => {
       searchUpper = rawSearch.toUpperCase();
       const tokens = rawSearch.split(/\s+/).filter(Boolean);
 
-      const isFamExplicit = /^fam[-\s]*\d+/i.test(rawSearch);
-      const isPidExplicit = /^p[-\s]*\d+/i.test(rawSearch);
-      const famStripped = rawSearch.replace(/^fam[-\s]*/i, '').trim();
-      const pidStripped = rawSearch.replace(/^p[-\s]*/i, '').trim();
+      const isFamExplicit = isExplicitFamQuery(rawSearch);
+      const isPidExplicit = isExplicitPidQuery(rawSearch);
       const isDigitsOnly = /^\d+$/.test(rawSearch);
 
-      if (isFamExplicit && famStripped) {
-        // Explicit family search (e.g. FAM-00001)
-        const candidateFamIds = [
-          famStripped,
-          famStripped.padStart(5, '0'),
-          String(parseInt(famStripped, 10)),
-        ].filter(Boolean);
-        query.familyId = { $in: candidateFamIds };
+      if (isFamExplicit) {
+        const candidateFamIds = buildFamilyIdCandidates(rawSearch);
+        if (candidateFamIds.length > 0) {
+          query.familyId = { $in: candidateFamIds };
+        }
       } else if (isDigitsOnly) {
-        // Pure numeric search: phone number or numeric patientId
+        const { candidates: pidCandidates } = buildPatientIdCandidates(rawSearch);
+        const candidateFamIds = rawSearch.length <= 6 ? buildFamilyIdCandidates(rawSearch) : [];
         query.$or = [
           { phone: new RegExp(escapeRegex(rawSearch), 'i') },
           { patientId: new RegExp(escapeRegex(rawSearch), 'i') },
+          ...(pidCandidates.length > 0 ? [{ patientId: { $in: pidCandidates } }] : []),
+          ...(candidateFamIds.length > 0 ? [{ familyId: { $in: candidateFamIds } }] : []),
         ];
-      } else if (isPidExplicit && pidStripped) {
-        // Explicit patient ID search (e.g. P-00001)
-        query.patientId = new RegExp(escapeRegex(pidStripped), 'i');
+      } else if (isPidExplicit) {
+        const { stripped: pidStripped, candidates: pidCandidates } = buildPatientIdCandidates(rawSearch);
+        query.$or = [
+          { patientId: new RegExp(escapeRegex(rawSearch), 'i') },
+          ...(pidCandidates.length > 0 ? [{ patientId: { $in: pidCandidates } }] : []),
+          ...(pidStripped ? [{ patientId: new RegExp(escapeRegex(pidStripped), 'i') }] : []),
+        ];
       } else {
         // Patient Name Search: MUST search ONLY by patient's own name, NEVER other family members or headName!
         isNameSearch = true;

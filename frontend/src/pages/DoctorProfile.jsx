@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../context/AuthContext';
+import { migrationAPI } from '../services/api';
 import {
   User,
   Building,
@@ -18,6 +19,10 @@ import {
   EyeOff,
   Stethoscope,
   Info,
+  Database,
+  Upload,
+  Download,
+  RefreshCw,
 } from 'lucide-react';
 
 export const DoctorProfile = () => {
@@ -58,6 +63,33 @@ export const DoctorProfile = () => {
   const [profileToast, setProfileToast] = useState({ text: '', type: 'success' });
   const [credToast, setCredToast] = useState({ text: '', type: 'success' });
   const [recoveryToast, setRecoveryToast] = useState({ text: '', type: 'success' });
+
+  // SQLite <-> MongoDB Migration State
+  const [dbStats, setDbStats] = useState(null);
+  const [statsLoading, setStatsLoading] = useState(false);
+  const [selectedDbFile, setSelectedDbFile] = useState(null);
+  const [importingSqlite, setImportingSqlite] = useState(false);
+  const [exportingSqlite, setExportingSqlite] = useState(false);
+  const [migrationToast, setMigrationToast] = useState({ text: '', type: 'success' });
+  const fileInputRef = useRef(null);
+
+  const loadDbStats = async () => {
+    try {
+      setStatsLoading(true);
+      const res = await migrationAPI.getStatus();
+      if (res?.success) {
+        setDbStats(res.counts);
+      }
+    } catch (err) {
+      console.error('Failed to load DB stats:', err);
+    } finally {
+      setStatsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadDbStats();
+  }, []);
 
   // Sync state from doctor object in AuthContext
   useEffect(() => {
@@ -101,6 +133,68 @@ export const DoctorProfile = () => {
       );
     } finally {
       setProfileSaving(false);
+    }
+  };
+
+  // Handle SQLite (.db) -> MongoDB Import
+  const handleImportSqlite = async () => {
+    if (!selectedDbFile) {
+      showNotification(setMigrationToast, 'Please select a .db file first.', 'error');
+      return;
+    }
+
+    const confirmed = window.confirm(
+      `WARNING: Importing "${selectedDbFile.name}" will REPLACE all clinical and master data (Families, Patients, Visits, Lab Reports, Cuts, Expenses, and Master Lists).\n\nDoctor Login, Medical Certificates, and Navigation Shortcuts will be preserved.\n\nDo you want to continue?`
+    );
+    if (!confirmed) return;
+
+    try {
+      setImportingSqlite(true);
+      const res = await migrationAPI.importSqlite(selectedDbFile);
+      const s = res?.summary || {};
+      showNotification(
+        setMigrationToast,
+        `Migration complete! Imported ${s.families ?? 0} families, ${s.patients ?? 0} patients, ${s.visits ?? 0} visits, ${s.labReports ?? 0} lab reports, ${s.cuts ?? 0} cuts, ${s.expenses ?? 0} expenses.`,
+        'success'
+      );
+      setSelectedDbFile(null);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+      await loadDbStats();
+    } catch (err) {
+      showNotification(
+        setMigrationToast,
+        err.response?.data?.message || err.message || 'Failed to import database',
+        'error'
+      );
+    } finally {
+      setImportingSqlite(false);
+    }
+  };
+
+  // Handle Database (.db) Export
+  const handleExportSqlite = async () => {
+    try {
+      setExportingSqlite(true);
+      const response = await migrationAPI.exportSqlite();
+      const blob = new Blob([response.data], { type: 'application/octet-stream' });
+      const url = window.URL.createObjectURL(blob);
+      const dateStamp = new Date().toISOString().split('T')[0];
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `clinic_data_${dateStamp}.db`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.URL.revokeObjectURL(url);
+      showNotification(setMigrationToast, 'Database backup (.db) exported successfully!', 'success');
+    } catch (err) {
+      showNotification(
+        setMigrationToast,
+        err.response?.data?.message || err.message || 'Failed to export database',
+        'error'
+      );
+    } finally {
+      setExportingSqlite(false);
     }
   };
 
@@ -212,10 +306,11 @@ export const DoctorProfile = () => {
         </div>
       </div>
 
-      {/* Grid: 3 Main Cards */}
+      {/* Grid: Left Stack (Clinic Identity + DB Migration) & Right Stack (Credentials + Recovery) */}
       <div style={styles.cardsGrid}>
-        {/* CARD 1: Clinic Identity & Practice Details */}
-        <div style={styles.card}>
+        <div style={styles.sideStack}>
+          {/* CARD 1: Clinic Identity & Practice Details */}
+          <div style={styles.card}>
           <div style={styles.cardHeader}>
             <div style={styles.headerIconWrap}>
               <Building size={18} color="var(--primary)" />
@@ -370,6 +465,151 @@ export const DoctorProfile = () => {
               <span>{profileSaving ? 'Saving...' : 'Save Practice & Clinic Details'}</span>
             </button>
           </form>
+        </div>
+
+          {/* CARD 4: SQLite <-> MongoDB Database Migration */}
+          <div style={styles.card}>
+            <div style={styles.cardHeader}>
+              <div style={styles.headerIconWrap}>
+                <Database size={18} color="var(--primary)" />
+              </div>
+              <div style={{ flex: 1 }}>
+                <h3 style={styles.cardTitle}>Database Backup &amp; Restore</h3>
+                <p style={styles.cardSub}>Export a .db backup file or restore clinic data from a .db file</p>
+              </div>
+              <button
+                type="button"
+                onClick={loadDbStats}
+                disabled={statsLoading}
+                title="Refresh database counts"
+                style={{
+                  background: '#FFFFFF',
+                  border: '1px solid var(--border)',
+                  borderRadius: '6px',
+                  padding: '6px 8px',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  color: 'var(--text-muted)',
+                }}
+              >
+                <RefreshCw size={14} />
+              </button>
+            </div>
+
+            {migrationToast.text && (
+              <div
+                style={{
+                  ...styles.toastNotice,
+                  backgroundColor: migrationToast.type === 'error' ? '#FEF2F2' : '#ECFDF5',
+                  borderColor: migrationToast.type === 'error' ? '#FECACA' : '#A7F3D0',
+                  color: migrationToast.type === 'error' ? '#991B1B' : '#065F46',
+                }}
+              >
+                {migrationToast.type === 'error' ? (
+                  <AlertCircle size={16} style={{ flexShrink: 0 }} />
+                ) : (
+                  <CheckCircle size={16} style={{ flexShrink: 0 }} />
+                )}
+                <span>{migrationToast.text}</span>
+              </div>
+            )}
+
+            <div style={styles.cardBody}>
+              {/* Live MongoDB Counts */}
+              {dbStats && (
+                <div
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: 'repeat(3, 1fr)',
+                    gap: '8px',
+                    padding: '10px',
+                    backgroundColor: '#F8FAF9',
+                    borderRadius: '8px',
+                    border: '1px solid var(--border)',
+                    fontSize: '12px',
+                  }}
+                >
+                  <div><span style={{ color: 'var(--text-muted)' }}>Families:</span> <strong>{dbStats.families}</strong></div>
+                  <div><span style={{ color: 'var(--text-muted)' }}>Patients:</span> <strong>{dbStats.patients}</strong></div>
+                  <div><span style={{ color: 'var(--text-muted)' }}>Visits:</span> <strong>{dbStats.visits}</strong></div>
+                  <div><span style={{ color: 'var(--text-muted)' }}>Lab Reports:</span> <strong>{dbStats.labReports}</strong></div>
+                  <div><span style={{ color: 'var(--text-muted)' }}>Cuts:</span> <strong>{dbStats.cuts}</strong></div>
+                  <div><span style={{ color: 'var(--text-muted)' }}>Expenses:</span> <strong>{dbStats.expenses}</strong></div>
+                </div>
+              )}
+
+              {/* Export Database Backup (.db) */}
+              <div
+                style={{
+                  padding: '12px',
+                  borderRadius: '8px',
+                  border: '1px solid var(--border)',
+                  backgroundColor: '#FFFFFF',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '8px',
+                }}
+              >
+                <div style={{ fontSize: '13px', fontWeight: '700', color: 'var(--text)' }}>
+                  Export Database Backup (.db)
+                </div>
+                <p style={{ margin: 0, fontSize: '12px', color: 'var(--text-muted)' }}>
+                  Generates a complete <code>.db</code> backup file with all families, patients, visits, labs, cuts, expenses, and master lists.
+                </p>
+                <button
+                  type="button"
+                  onClick={handleExportSqlite}
+                  disabled={exportingSqlite || importingSqlite}
+                  style={styles.secondaryBtn}
+                >
+                  <Download size={15} />
+                  <span>{exportingSqlite ? 'Generating .db Backup...' : 'Download Backup (.db)'}</span>
+                </button>
+              </div>
+
+              {/* Restore / Import Database (.db) */}
+              <div
+                style={{
+                  padding: '12px',
+                  borderRadius: '8px',
+                  border: '1px solid #FDE68A',
+                  backgroundColor: '#FFFBEB',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '10px',
+                }}
+              >
+                <div style={{ fontSize: '13px', fontWeight: '700', color: '#92400E' }}>
+                  Restore / Import Database (.db)
+                </div>
+                <p style={{ margin: 0, fontSize: '12px', color: '#B45309' }}>
+                  Replaces clinical &amp; master records from your uploaded <code>.db</code> file. Doctor login, certificates, and shortcuts are preserved.
+                </p>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept=".db,.sqlite,.sqlite3"
+                  onChange={(e) => setSelectedDbFile(e.target.files?.[0] || null)}
+                  style={{ fontSize: '12.5px', color: 'var(--text)' }}
+                />
+                <button
+                  type="button"
+                  onClick={handleImportSqlite}
+                  disabled={!selectedDbFile || importingSqlite || exportingSqlite}
+                  style={{
+                    ...styles.primaryBtn,
+                    backgroundColor: '#B45309',
+                    opacity: !selectedDbFile || importingSqlite ? 0.6 : 1,
+                    cursor: !selectedDbFile || importingSqlite ? 'not-allowed' : 'pointer',
+                  }}
+                >
+                  <Upload size={15} />
+                  <span>{importingSqlite ? 'Importing Database...' : 'Import & Replace Data'}</span>
+                </button>
+              </div>
+            </div>
+          </div>
         </div>
 
         {/* Right Column: CARD 2 (Change Credentials) & CARD 3 (Recovery Setup) */}
