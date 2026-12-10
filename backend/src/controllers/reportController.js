@@ -238,12 +238,12 @@ export const getPatientHistoryReport = async (req, res) => {
         { patientName: regex },
         { patientId: regex },
         { familyId: regex },
-        { complaint: regex },
+        { complaintList: regex },
       ];
     }
 
     if (complaint && complaint.trim()) {
-      query.complaint = new RegExp(complaint.trim(), 'i');
+      query.complaintList = new RegExp(complaint.trim(), 'i');
     }
 
     if (startDate && endDate) {
@@ -279,6 +279,8 @@ export const getPatientHistoryReport = async (req, res) => {
       const pat = patientMap[v.patientId];
       return {
         ...v,
+        complaint: (v.complaintList || []).filter(Boolean).join(', '),
+        investigation: (v.investigationList || []).map((i) => (typeof i === 'string' ? i : i?.reportType || '')).filter(Boolean).join(', '),
         patientAge: pat?.age || '',
         patientGender: pat?.gender || '',
         bloodGroup: pat?.bloodGroup || '',

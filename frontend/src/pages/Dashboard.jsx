@@ -1187,7 +1187,7 @@ export const Dashboard = () => {
                       if (m.phone && String(m.phone).trim() && String(m.phone).trim() !== '-') {
                         detailItems.push(String(m.phone).trim());
                       }
-                      const areaVal = m.area || m.society || m.family?.area || '';
+                      const areaVal = m.area || m.family?.area || '';
                       if (areaVal && areaVal.trim() && areaVal.trim() !== '-') {
                         detailItems.push(areaVal.trim());
                       }

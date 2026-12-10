@@ -91,58 +91,17 @@ export const InvestigationReportModal = ({
     setStatusMsg({ text: 'Cleared all fields.', type: 'info' });
   };
 
-  // Build backward-compatible nested sections alongside unified values/findings
+  // Build unified values/findings payload matching LabReport schema
   const buildPayload = () => {
-    const hematology = {
-      hb: values.hb || '',
-      rbc: values.rbc || '',
-      wbc: values.wbc || '',
-      platelet: values.platelet || '',
-      esr: values.esr || '',
-    };
-    const bloodGlucoseRenal = {
-      rbs: values.rbs || '',
-      fbs: values.fbs || '',
-      ppbs: values.pp2bs || '',
-      screatinin: values.screatinin || '',
-      vitb12: values.vitb12 || '',
-    };
-    const differentialWbc = {
-      bandCell: '',
-      neutrophils: values.neutrophils || '',
-      lymphocytes: values.lymphocytes || '',
-      eosinophils: values.eosinophils || '',
-      monocytes: values.monocytes || '',
-      basophils: values.basophils || '',
-      parasites: values.mp || '',
-    };
-    const thyroid = {
-      t3: values.t3 || '',
-      t4: values.t4 || '',
-      tsh: values.tsh || '',
-    };
-    const specialFindings = LAB_FINDING_BOXES.map((b) => ({
-      key: b.legacyKey || b.key,
-      title: b.label.replace(':', ''),
-      notes: findings[b.key] || '',
-    }));
-
     return {
       patientId: patient?.patientId || initialReport?.patientId || 'TEMP-PID',
       familyId: patient?.familyId || initialReport?.familyId || '',
       patientName: initialReport?.patientName || patient?.name || patient?.fullName || 'Patient',
-      familyName: initialReport?.familyName || patient?.familyHeadName || patient?.familyName || patient?.name || '',
       labName: initialReport?.labName || 'Clinic Lab Investigation',
       doctorName: initialReport?.doctorName || doctor?.name || 'Dr. Chirag Paghdal',
-      caseNo: initialReport?.caseNo || patient?.patientId || '',
       entryDate: initialReport?.entryDate || todayStr(),
       values,
       findings,
-      hematology,
-      bloodGlucoseRenal,
-      differentialWbc,
-      thyroid,
-      specialFindings,
     };
   };
 

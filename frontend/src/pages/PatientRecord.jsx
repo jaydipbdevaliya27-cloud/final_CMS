@@ -504,7 +504,6 @@ export const PatientRecord = ({
   const [ageManuallyEdited, setAgeManuallyEdited] = useState(false);
   const [patientPhone, setPatientPhone] = useState('');
   const [patientHouseNo, setPatientHouseNo] = useState('');
-  const [patientSociety, setPatientSociety] = useState('');
   const [patientArea, setPatientArea] = useState('');
 
   // Automatically vanish case history when switching to another tab
@@ -902,10 +901,9 @@ export const PatientRecord = ({
               if (resolvedPhone) setPatientPhone(resolvedPhone);
               const resolvedHouseNo = res.patient.houseNo || res.patient.family?.houseNo || '';
               if (resolvedHouseNo) setPatientHouseNo(resolvedHouseNo);
-              const resolvedLoc = res.patient.area || res.patient.society || res.patient.family?.area || res.patient.family?.society || '';
+              const resolvedLoc = res.patient.area || res.patient.family?.area || '';
               if (resolvedLoc) {
-                setPatientSociety(resolvedLoc);
-                setPatientArea(res.patient.area || resolvedLoc);
+                setPatientArea(resolvedLoc);
               }
               if (Array.isArray(res.patient.allergies) && res.patient.allergies.length > 0) {
                 updateFormField(
@@ -968,10 +966,9 @@ export const PatientRecord = ({
               if (resolvedPhone) setPatientPhone(resolvedPhone);
               const resolvedHouseNo = res.patient.houseNo || res.patient.family?.houseNo || '';
               if (resolvedHouseNo) setPatientHouseNo(resolvedHouseNo);
-              const resolvedLoc = res.patient.area || res.patient.society || res.patient.family?.area || res.patient.family?.society || '';
+              const resolvedLoc = res.patient.area || res.patient.family?.area || '';
               if (resolvedLoc) {
-                setPatientSociety(resolvedLoc);
-                setPatientArea(res.patient.area || resolvedLoc);
+                setPatientArea(resolvedLoc);
               }
             }
           }).catch((err) => {
@@ -1251,7 +1248,6 @@ export const PatientRecord = ({
     setAgeManuallyEdited(false);
     setPatientPhone(patient.phone || '');
     setPatientHouseNo(patient.houseNo || patient.family?.houseNo || '');
-    setPatientSociety(patient.society || patient.family?.society || '');
     setPatientArea(patient.area || patient.family?.area || '');
     setShowInlineHistory(false);
     setShowSearchDropdown(false);
@@ -1432,7 +1428,6 @@ export const PatientRecord = ({
     setAgeManuallyEdited(false);
     setPatientPhone('');
     setPatientHouseNo('');
-    setPatientSociety('');
     setPatientArea('');
     setPatientVisits([]);
     setEditingVisitId(null);
@@ -2222,7 +2217,6 @@ export const PatientRecord = ({
       setPatientAge('');
       setPatientPhone('');
       setPatientHouseNo('');
-      setPatientSociety('');
       setPatientArea('');
       setSelectedFamily(null);
       setFamilyHeadName('');
@@ -2259,7 +2253,7 @@ export const PatientRecord = ({
     if (!hasAnyData) {
       if (patient.isNewPatient) {
         const hasAgeOrDob = Boolean(String(patientAge || '').trim() || String(patientDob || '').trim());
-        const hasLocation = Boolean(String(patientSociety || patientArea || '').trim());
+        const hasLocation = Boolean(String(patientArea || '').trim());
         if (!hasAgeOrDob || !hasLocation) {
           showToast('Please enter Age and Society / Area to save new patient entry.', 'error');
           if (!hasAgeOrDob) {
@@ -2289,7 +2283,7 @@ export const PatientRecord = ({
               gender: patientGender || '',
               phone: String(patientPhone || '').trim(),
               houseNo: upper(patientHouseNo),
-              area: upper(patientArea || patientSociety),
+              area: upper(patientArea),
             });
           } else if (familyHeadName && familyHeadName.trim()) {
             regRes = await familyAPI.registerHead({
@@ -2300,7 +2294,7 @@ export const PatientRecord = ({
               gender: patientGender || '',
               phone: String(patientPhone || '').trim(),
               houseNo: upper(patientHouseNo),
-              area: upper(patientArea || patientSociety),
+              area: upper(patientArea),
             });
           } else {
             regRes = await patientAPI.addMember({
@@ -2312,7 +2306,7 @@ export const PatientRecord = ({
               gender: patientGender || '',
               phone: String(patientPhone || '').trim(),
               houseNo: upper(patientHouseNo),
-              area: upper(patientArea || patientSociety),
+              area: upper(patientArea),
             });
           }
 
@@ -2373,7 +2367,7 @@ export const PatientRecord = ({
         ageManuallyEdited,
         phone: String(patientPhone || '').trim(),
         houseNo: upper(patientHouseNo),
-        area: upper(patientArea || patientSociety),
+        area: upper(patientArea),
         bp: upper(form.bp),
         sugar: upper(form.sugar),
         other: upper(form.other),
@@ -2440,7 +2434,7 @@ export const PatientRecord = ({
           ageRecordedAt: ageManuallyEdited ? new Date().toISOString() : (patientAgeRecordedAt || patient.ageRecordedAt || new Date().toISOString()),
           phone: patientPhone || patient.phone,
           houseNo: patientHouseNo || patient.houseNo,
-          area: patientArea || patientSociety || patient.area || patient.society,
+          area: patientArea || patient.area,
           family: selectedFamily
             ? {
               ...selectedFamily,
@@ -2449,7 +2443,7 @@ export const PatientRecord = ({
             : {
               familyId: res.visit?.familyId || resolvedFamilyId,
               headName: resolvedHeadName,
-              area: patientArea || patientSociety,
+              area: patientArea,
               houseNo: patientHouseNo,
               phone: patientPhone,
               familyDue: res.familyDue !== undefined ? res.familyDue : 0,
@@ -2539,7 +2533,7 @@ export const PatientRecord = ({
         ? currentPatient.allergies.join(', ')
         : currentPatient.allergies || '',
       houseNo: currentPatient.houseNo || patientHouseNo || currentPatient.family?.houseNo || '',
-      area: currentPatient.area || currentPatient.society || patientArea || patientSociety || '',
+      area: currentPatient.area || patientArea || '',
       phone: currentPatient.phone || patientPhone || '',
     });
     const curHeadName = currentPatient.family?.headName || (currentPatient.isHead ? currentPatient.name : '');
@@ -2603,9 +2597,8 @@ export const PatientRecord = ({
         setPatientGender(res.patient.gender && res.patient.gender !== 'Not Specified' ? res.patient.gender : '');
         setPatientPhone(res.patient.phone || '');
         setPatientHouseNo(res.patient.houseNo || '');
-        const resolvedLoc = res.patient.area || res.patient.society || '';
+        const resolvedLoc = res.patient.area || '';
         setPatientArea(resolvedLoc);
-        setPatientSociety(resolvedLoc);
         restoreExistingPatientHeadState(updatedPatient);
         if (Array.isArray(res.patient.allergies)) {
           updateFormField('allergyList', res.patient.allergies);
@@ -3525,12 +3518,12 @@ export const PatientRecord = ({
                     ref={societyInputRef}
                     inputRef={societyInputRef}
                     type="area"
-                    value={patientSociety}
-                    onChange={(val) => setPatientSociety(val)}
-                    onSelectCallback={(chosen) => setPatientSociety(chosen)}
+                    value={patientArea}
+                    onChange={(val) => setPatientArea(val)}
+                    onSelectCallback={(chosen) => setPatientArea(chosen)}
                     onEnterNext={(chosen) => {
-                      const val = chosen !== undefined ? chosen : patientSociety;
-                      if (chosen) setPatientSociety(chosen);
+                      const val = chosen !== undefined ? chosen : patientArea;
+                      if (chosen) setPatientArea(chosen);
                       if (String(val || '').trim()) {
                         openAllergyInput();
                       }
