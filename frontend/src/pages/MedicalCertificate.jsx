@@ -1385,9 +1385,9 @@ export const MedicalCertificate = () => {
 
       {/* 4. DEDICATED PRINTABLE LAYOUT (#printable-cert) - A5 PRE-PRINTED LETTERPAD MODE */}
       <div id="printable-cert" className="print-only" style={{ padding: 0, backgroundColor: '#FFFFFF', color: '#000000' }}>
-        <div style={{ width: '100%', boxSizing: 'border-box' }}>
+        <div style={{ width: '100%', flex: 1, display: 'flex', flexDirection: 'column', boxSizing: 'border-box' }}>
           {/* Certificate Title */}
-          <div style={{ textAlign: 'center', marginBottom: '10px' }}>
+          <div style={{ textAlign: 'center', marginBottom: '10px', flexShrink: 0 }}>
             <h2 style={{
               margin: 0,
               fontSize: '15px',
@@ -1408,6 +1408,7 @@ export const MedicalCertificate = () => {
             borderBottom: '1.5px solid #000000',
             paddingBottom: '5px',
             marginBottom: '12px',
+            flexShrink: 0,
           }}>
             <span style={{ fontSize: '10.5px', fontWeight: 800, color: '#000000' }}>
               CERTIFICATE ID: {activePrintCert.certificateId}
@@ -1417,86 +1418,93 @@ export const MedicalCertificate = () => {
             </span>
           </div>
 
-          {/* Body Paragraph */}
+          {/* Body Paragraph — vertically centered in the middle of the page */}
           <div style={{
-            fontFamily: 'Georgia, "Times New Roman", serif',
-            fontSize: '12px',
-            lineHeight: 1.75,
-            color: '#000000',
-            textAlign: 'justify',
-            textJustify: 'inter-word',
-            margin: '18px 0',
-            padding: '4px 4px',
-          }}>
-            {renderBoldFormattedBody(activePrintCert.bodyText, activePrintCert)}
-          </div>
-
-          {/* Period & Joining Dates Details Box (Optional via Checkbox) */}
-          {(activePrintCert.showDatesSummaryBox ?? showDatesSummaryBox) && (
-          <div style={{
-            margin: '10px 0 14px',
-            padding: '6px 10px',
-            backgroundColor: '#FFFFFF',
-            border: '1px solid #000000',
-            borderRadius: '4px',
+            flex: 1,
             display: 'flex',
             alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: '6px',
-            fontSize: '10px',
+            padding: '10px 4px',
           }}>
-            <div>
-              <span style={{ fontSize: '8.5px', color: '#334155', fontWeight: 700, display: 'block', textTransform: 'uppercase' }}>From Date</span>
-              <strong style={{ color: '#000000', fontSize: '10.5px' }}>{formatDDMMYYYY(activePrintCert.fromDate || todayStr)}</strong>
-            </div>
-            <div style={{ width: '1px', height: '20px', backgroundColor: '#CBD5E1' }} />
-            <div>
-              <span style={{ fontSize: '8.5px', color: '#334155', fontWeight: 700, display: 'block', textTransform: 'uppercase' }}>To Date</span>
-              <strong style={{ color: '#000000', fontSize: '10.5px' }}>{formatDDMMYYYY(activePrintCert.toDate || todayStr)}</strong>
-            </div>
-            <div style={{ width: '1px', height: '20px', backgroundColor: '#CBD5E1' }} />
-            <div>
-              <span style={{ fontSize: '8.5px', color: '#334155', fontWeight: 700, display: 'block', textTransform: 'uppercase' }}>Rest Period</span>
-              <strong style={{ color: '#000000', fontSize: '10.5px' }}>{activePrintCert.restDays || 1} Day(s)</strong>
-            </div>
-            <div style={{ width: '1px', height: '20px', backgroundColor: '#CBD5E1' }} />
-            <div>
-              <span style={{ fontSize: '8.5px', color: '#334155', fontWeight: 700, display: 'block', textTransform: 'uppercase' }}>Joining Date</span>
-              <strong style={{ color: '#000000', fontSize: '10.5px', fontWeight: 800 }}>{formatDDMMYYYY(activePrintCert.joiningDate || todayStr)}</strong>
+            <div style={{
+              width: '100%',
+              fontFamily: 'Georgia, "Times New Roman", serif',
+              fontSize: '12px',
+              lineHeight: 1.75,
+              color: '#000000',
+              textAlign: 'justify',
+              textJustify: 'inter-word',
+            }}>
+              {renderBoldFormattedBody(activePrintCert.bodyText, activePrintCert)}
             </div>
           </div>
-          )}
 
-          {/* Signatures & Footer */}
-          <div style={{
-            display: 'flex',
-            alignItems: 'flex-end',
-            justifyContent: 'flex-end',
-            marginTop: '22px',
-            paddingTop: '8px',
-          }}>
-
-            <div style={{ textAlign: 'center', minWidth: '140px' }}>
-              <div style={{ minHeight: '32px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                {activePrintCert.digitalSignature?.startsWith('data:image') ? (
-                  <img
-                    src={activePrintCert.digitalSignature}
-                    alt="Doctor Signature"
-                    style={{ maxHeight: '36px', objectFit: 'contain' }}
-                  />
-                ) : (
-                  <span style={{ ...styles.printCursiveSig, fontSize: '16px' }}>
-                    {activePrintCert.digitalSignature || 'Dr. Chirag Paghdal'}
-                  </span>
-                )}
+          {/* Bottom Block: Dates Summary Box (just above signature) + Doctor Signature */}
+          <div style={{ marginTop: 'auto', flexShrink: 0 }}>
+            {/* Period & Joining Dates Details Box (Optional via Checkbox) */}
+            {(activePrintCert.showDatesSummaryBox ?? showDatesSummaryBox) && (
+            <div style={{
+              margin: '0 0 18px 0',
+              padding: '6px 10px',
+              backgroundColor: '#FFFFFF',
+              border: '1px solid #000000',
+              borderRadius: '4px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '6px',
+              fontSize: '10px',
+            }}>
+              <div>
+                <span style={{ fontSize: '8.5px', color: '#334155', fontWeight: 700, display: 'block', textTransform: 'uppercase' }}>From Date</span>
+                <strong style={{ color: '#000000', fontSize: '10.5px' }}>{formatDDMMYYYY(activePrintCert.fromDate || todayStr)}</strong>
               </div>
-              <div style={{ height: '1px', backgroundColor: '#000000', margin: '3px 0' }} />
-              <p style={{ margin: 0, fontSize: '11px', fontWeight: 800, color: '#000000' }}>
-                {activePrintCert.doctorName || 'Dr. Chirag Paghdal'}
-              </p>
-              <p style={{ margin: 0, fontSize: '9.5px', fontWeight: 600, color: '#334155' }}>
-                {activePrintCert.doctorQualifications || 'FAMILY PHYSICIAN (B.H.M.S.)'}
-              </p>
+              <div style={{ width: '1px', height: '20px', backgroundColor: '#CBD5E1' }} />
+              <div>
+                <span style={{ fontSize: '8.5px', color: '#334155', fontWeight: 700, display: 'block', textTransform: 'uppercase' }}>To Date</span>
+                <strong style={{ color: '#000000', fontSize: '10.5px' }}>{formatDDMMYYYY(activePrintCert.toDate || todayStr)}</strong>
+              </div>
+              <div style={{ width: '1px', height: '20px', backgroundColor: '#CBD5E1' }} />
+              <div>
+                <span style={{ fontSize: '8.5px', color: '#334155', fontWeight: 700, display: 'block', textTransform: 'uppercase' }}>Rest Period</span>
+                <strong style={{ color: '#000000', fontSize: '10.5px' }}>{activePrintCert.restDays || 1} Day(s)</strong>
+              </div>
+              <div style={{ width: '1px', height: '20px', backgroundColor: '#CBD5E1' }} />
+              <div>
+                <span style={{ fontSize: '8.5px', color: '#334155', fontWeight: 700, display: 'block', textTransform: 'uppercase' }}>Joining Date</span>
+                <strong style={{ color: '#000000', fontSize: '10.5px', fontWeight: 800 }}>{formatDDMMYYYY(activePrintCert.joiningDate || todayStr)}</strong>
+              </div>
+            </div>
+            )}
+
+            {/* Signatures & Footer */}
+            <div style={{
+              display: 'flex',
+              alignItems: 'flex-end',
+              justifyContent: 'flex-end',
+              paddingTop: '6px',
+            }}>
+              <div style={{ textAlign: 'center', minWidth: '140px' }}>
+                <div style={{ minHeight: '32px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  {activePrintCert.digitalSignature?.startsWith('data:image') ? (
+                    <img
+                      src={activePrintCert.digitalSignature}
+                      alt="Doctor Signature"
+                      style={{ maxHeight: '36px', objectFit: 'contain' }}
+                    />
+                  ) : (
+                    <span style={{ ...styles.printCursiveSig, fontSize: '16px' }}>
+                      {activePrintCert.digitalSignature || 'Dr. Chirag Paghdal'}
+                    </span>
+                  )}
+                </div>
+                <div style={{ height: '1px', backgroundColor: '#000000', margin: '3px 0' }} />
+                <p style={{ margin: 0, fontSize: '11px', fontWeight: 800, color: '#000000' }}>
+                  {activePrintCert.doctorName || 'Dr. Chirag Paghdal'}
+                </p>
+                <p style={{ margin: 0, fontSize: '9.5px', fontWeight: 600, color: '#334155' }}>
+                  {activePrintCert.doctorQualifications || 'FAMILY PHYSICIAN (B.H.M.S.)'}
+                </p>
+              </div>
             </div>
           </div>
         </div>
