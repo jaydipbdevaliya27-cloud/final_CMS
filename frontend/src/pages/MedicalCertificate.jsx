@@ -1203,38 +1203,38 @@ export const MedicalCertificate = () => {
 
                   {/* Period & Joining Dates Details Box (Optional via Checkbox) */}
                   {showDatesSummaryBox && (
-                  <div style={{
-                    margin: '12px 0 16px',
-                    padding: '8px 12px',
-                    backgroundColor: '#F8FAFC',
-                    border: '1px solid #CBD5E1',
-                    borderRadius: '6px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: '8px',
-                    fontSize: '11px',
-                  }}>
-                    <div>
-                      <span style={{ fontSize: '9px', color: '#64748B', fontWeight: 600, display: 'block', textTransform: 'uppercase' }}>From Date</span>
-                      <strong style={{ color: '#0F172A', fontSize: '11px' }}>{formatDDMMYYYY(fromDate || todayStr)}</strong>
+                    <div style={{
+                      margin: '12px 0 16px',
+                      padding: '8px 12px',
+                      backgroundColor: '#F8FAFC',
+                      border: '1px solid #CBD5E1',
+                      borderRadius: '6px',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: '8px',
+                      fontSize: '11px',
+                    }}>
+                      <div>
+                        <span style={{ fontSize: '9px', color: '#64748B', fontWeight: 600, display: 'block', textTransform: 'uppercase' }}>From Date</span>
+                        <strong style={{ color: '#0F172A', fontSize: '11px' }}>{formatDDMMYYYY(fromDate || todayStr)}</strong>
+                      </div>
+                      <div style={{ width: '1px', height: '22px', backgroundColor: '#CBD5E1' }} />
+                      <div>
+                        <span style={{ fontSize: '9px', color: '#64748B', fontWeight: 600, display: 'block', textTransform: 'uppercase' }}>To Date</span>
+                        <strong style={{ color: '#0F172A', fontSize: '11px' }}>{formatDDMMYYYY(toDate || todayStr)}</strong>
+                      </div>
+                      <div style={{ width: '1px', height: '22px', backgroundColor: '#CBD5E1' }} />
+                      <div>
+                        <span style={{ fontSize: '9px', color: '#64748B', fontWeight: 600, display: 'block', textTransform: 'uppercase' }}>Rest Period</span>
+                        <strong style={{ color: '#0F172A', fontSize: '11px' }}>{restDays || 1} Day(s)</strong>
+                      </div>
+                      <div style={{ width: '1px', height: '22px', backgroundColor: '#CBD5E1' }} />
+                      <div style={{ backgroundColor: '#F0FDF4', padding: '3px 8px', borderRadius: '4px', border: '1px solid #86EFAC' }}>
+                        <span style={{ fontSize: '9px', color: '#166534', fontWeight: 700, display: 'block', textTransform: 'uppercase' }}>Joining Date</span>
+                        <strong style={{ color: '#15803D', fontSize: '11px', fontWeight: 800 }}>{formatDDMMYYYY(joiningDate || todayStr)}</strong>
+                      </div>
                     </div>
-                    <div style={{ width: '1px', height: '22px', backgroundColor: '#CBD5E1' }} />
-                    <div>
-                      <span style={{ fontSize: '9px', color: '#64748B', fontWeight: 600, display: 'block', textTransform: 'uppercase' }}>To Date</span>
-                      <strong style={{ color: '#0F172A', fontSize: '11px' }}>{formatDDMMYYYY(toDate || todayStr)}</strong>
-                    </div>
-                    <div style={{ width: '1px', height: '22px', backgroundColor: '#CBD5E1' }} />
-                    <div>
-                      <span style={{ fontSize: '9px', color: '#64748B', fontWeight: 600, display: 'block', textTransform: 'uppercase' }}>Rest Period</span>
-                      <strong style={{ color: '#0F172A', fontSize: '11px' }}>{restDays || 1} Day(s)</strong>
-                    </div>
-                    <div style={{ width: '1px', height: '22px', backgroundColor: '#CBD5E1' }} />
-                    <div style={{ backgroundColor: '#F0FDF4', padding: '3px 8px', borderRadius: '4px', border: '1px solid #86EFAC' }}>
-                      <span style={{ fontSize: '9px', color: '#166534', fontWeight: 700, display: 'block', textTransform: 'uppercase' }}>Joining Date</span>
-                      <strong style={{ color: '#15803D', fontSize: '11px', fontWeight: 800 }}>{formatDDMMYYYY(joiningDate || todayStr)}</strong>
-                    </div>
-                  </div>
                   )}
 
                   {/* Bottom Meta & Doctor Sign Off */}
@@ -1387,7 +1387,7 @@ export const MedicalCertificate = () => {
       <div id="printable-cert" className="print-only" style={{ padding: 0, backgroundColor: '#FFFFFF', color: '#000000' }}>
         <div style={{ width: '100%', flex: 1, display: 'flex', flexDirection: 'column', boxSizing: 'border-box' }}>
           {/* Certificate Title */}
-          <div style={{ textAlign: 'center', marginBottom: '22px', flexShrink: 0 }}>
+          <div style={{ textAlign: 'center', marginBottom: '30px', flexShrink: 0 }}>
             <h2 style={{
               margin: 0,
               fontSize: '15px',
@@ -1437,38 +1437,38 @@ export const MedicalCertificate = () => {
           <div style={{ marginTop: 'auto', flexShrink: 0 }}>
             {/* Period & Joining Dates Details Box (Optional via Checkbox) */}
             {(activePrintCert.showDatesSummaryBox ?? showDatesSummaryBox) && (
-            <div style={{
-              margin: '0 0 18px 0',
-              padding: '6px 10px',
-              backgroundColor: '#FFFFFF',
-              border: '1px solid #000000',
-              borderRadius: '4px',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: '6px',
-              fontSize: '10px',
-            }}>
-              <div>
-                <span style={{ fontSize: '8.5px', color: '#334155', fontWeight: 700, display: 'block', textTransform: 'uppercase' }}>From Date</span>
-                <strong style={{ color: '#000000', fontSize: '10.5px' }}>{formatDDMMYYYY(activePrintCert.fromDate || todayStr)}</strong>
+              <div style={{
+                margin: '0 0 18px 0',
+                padding: '6px 10px',
+                backgroundColor: '#FFFFFF',
+                border: '1px solid #000000',
+                borderRadius: '4px',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: '6px',
+                fontSize: '10px',
+              }}>
+                <div>
+                  <span style={{ fontSize: '8.5px', color: '#334155', fontWeight: 700, display: 'block', textTransform: 'uppercase' }}>From Date</span>
+                  <strong style={{ color: '#000000', fontSize: '10.5px' }}>{formatDDMMYYYY(activePrintCert.fromDate || todayStr)}</strong>
+                </div>
+                <div style={{ width: '1px', height: '20px', backgroundColor: '#CBD5E1' }} />
+                <div>
+                  <span style={{ fontSize: '8.5px', color: '#334155', fontWeight: 700, display: 'block', textTransform: 'uppercase' }}>To Date</span>
+                  <strong style={{ color: '#000000', fontSize: '10.5px' }}>{formatDDMMYYYY(activePrintCert.toDate || todayStr)}</strong>
+                </div>
+                <div style={{ width: '1px', height: '20px', backgroundColor: '#CBD5E1' }} />
+                <div>
+                  <span style={{ fontSize: '8.5px', color: '#334155', fontWeight: 700, display: 'block', textTransform: 'uppercase' }}>Rest Period</span>
+                  <strong style={{ color: '#000000', fontSize: '10.5px' }}>{activePrintCert.restDays || 1} Day(s)</strong>
+                </div>
+                <div style={{ width: '1px', height: '20px', backgroundColor: '#CBD5E1' }} />
+                <div>
+                  <span style={{ fontSize: '8.5px', color: '#334155', fontWeight: 700, display: 'block', textTransform: 'uppercase' }}>Joining Date</span>
+                  <strong style={{ color: '#000000', fontSize: '10.5px', fontWeight: 800 }}>{formatDDMMYYYY(activePrintCert.joiningDate || todayStr)}</strong>
+                </div>
               </div>
-              <div style={{ width: '1px', height: '20px', backgroundColor: '#CBD5E1' }} />
-              <div>
-                <span style={{ fontSize: '8.5px', color: '#334155', fontWeight: 700, display: 'block', textTransform: 'uppercase' }}>To Date</span>
-                <strong style={{ color: '#000000', fontSize: '10.5px' }}>{formatDDMMYYYY(activePrintCert.toDate || todayStr)}</strong>
-              </div>
-              <div style={{ width: '1px', height: '20px', backgroundColor: '#CBD5E1' }} />
-              <div>
-                <span style={{ fontSize: '8.5px', color: '#334155', fontWeight: 700, display: 'block', textTransform: 'uppercase' }}>Rest Period</span>
-                <strong style={{ color: '#000000', fontSize: '10.5px' }}>{activePrintCert.restDays || 1} Day(s)</strong>
-              </div>
-              <div style={{ width: '1px', height: '20px', backgroundColor: '#CBD5E1' }} />
-              <div>
-                <span style={{ fontSize: '8.5px', color: '#334155', fontWeight: 700, display: 'block', textTransform: 'uppercase' }}>Joining Date</span>
-                <strong style={{ color: '#000000', fontSize: '10.5px', fontWeight: 800 }}>{formatDDMMYYYY(activePrintCert.joiningDate || todayStr)}</strong>
-              </div>
-            </div>
             )}
 
             {/* Signatures & Footer */}
