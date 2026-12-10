@@ -243,15 +243,6 @@ export const Dashboard = () => {
     });
   };
 
-  const handleSelectTab = useCallback((tabId) => {
-    if (tabId === 'patient-record') {
-      setSelectedPatientId('');
-    }
-    setActiveTab(tabId);
-  }, []);
-
-  const navShortcuts = useNavigationShortcuts(handleSelectTab, handleSearchFocus);
-
   // Keyboard shortcut to toggle navigation bar (Alt+B or Ctrl+B)
   useEffect(() => {
     const handleKeyToggle = (e) => {
@@ -369,11 +360,20 @@ export const Dashboard = () => {
     await logout();
   };
 
-  const handleSearchFocus = () => {
+  const handleSearchFocus = useCallback(() => {
     if (searchInputRef.current) {
       searchInputRef.current.focus();
     }
-  };
+  }, []);
+
+  const handleSelectTab = useCallback((tabId) => {
+    if (tabId === 'patient-record') {
+      setSelectedPatientId('');
+    }
+    setActiveTab(tabId);
+  }, []);
+
+  const navShortcuts = useNavigationShortcuts(handleSelectTab, handleSearchFocus);
 
   // Render view corresponding to selected tab
   const renderTabContent = () => {
