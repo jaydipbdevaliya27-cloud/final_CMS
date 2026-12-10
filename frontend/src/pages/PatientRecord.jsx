@@ -1024,8 +1024,8 @@ export const PatientRecord = ({
         gender: patient.gender,
         bloodGroup: patient.bloodGroup,
         phone: patient.phone,
-        area: patient.area || patient.family?.area || '',
-        society: patient.society || patient.family?.society || '',
+        area: patient.area || patient.family?.area || patient.society || patient.family?.society || '',
+        society: patient.society || patient.family?.society || patient.area || patient.family?.area || '',
         allergies: patient.allergies,
         familyId: patient.familyId,
         family: patient.family,
@@ -1255,8 +1255,9 @@ export const PatientRecord = ({
     setAgeManuallyEdited(false);
     setPatientPhone(patient.phone || '');
     setPatientHouseNo(patient.houseNo || patient.family?.houseNo || '');
-    setPatientSociety(patient.society || patient.family?.society || '');
-    setPatientArea(patient.area || patient.family?.area || '');
+    const resolvedArea = patient.area || patient.family?.area || patient.society || patient.family?.society || '';
+    setPatientSociety(resolvedArea);
+    setPatientArea(resolvedArea);
     setShowInlineHistory(false);
     setShowSearchDropdown(false);
     setPatientSearch('');
@@ -2978,7 +2979,7 @@ export const PatientRecord = ({
                             const dispAge = getPatientDisplayAge(p);
                             if (dispAge) demoItems.push(`Age ${dispAge}`);
                             if (p.phone && String(p.phone).trim() && String(p.phone).trim() !== '-') demoItems.push(String(p.phone).trim());
-                            const areaStr = p.area || p.family?.area || p.society || '';
+                            const areaStr = p.area || p.family?.area || p.society || p.family?.society || '';
                             if (areaStr && areaStr.trim() && areaStr.trim() !== '-') demoItems.push(areaStr.trim());
 
                             // Real allergies (ignore NONE, NIL, NO)
