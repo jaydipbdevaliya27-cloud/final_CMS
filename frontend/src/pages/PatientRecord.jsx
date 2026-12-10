@@ -507,10 +507,14 @@ export const PatientRecord = ({
   const [patientSociety, setPatientSociety] = useState('');
   const [patientArea, setPatientArea] = useState('');
 
-  // Automatically vanish case history when switching to another tab
+  // Automatically vanish case history when switching to another tab, and focus Patient Full Name when opening with no patient selected
   useEffect(() => {
     if (!isActiveTab) {
       setShowInlineHistory(false);
+    } else if (!currentPatient && !selectedPatientId && !initialPatientForNewCase && !initialVisitToEdit) {
+      setTimeout(() => {
+        patientSearchInputRef.current?.focus();
+      }, 60);
     }
   }, [isActiveTab]);
 
