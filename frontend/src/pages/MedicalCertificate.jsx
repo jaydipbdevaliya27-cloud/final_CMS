@@ -1387,7 +1387,7 @@ export const MedicalCertificate = () => {
       <div id="printable-cert" className="print-only" style={{ padding: 0, backgroundColor: '#FFFFFF', color: '#000000' }}>
         <div style={{ width: '100%', flex: 1, display: 'flex', flexDirection: 'column', boxSizing: 'border-box' }}>
           {/* Certificate Title */}
-          <div style={{ textAlign: 'center', marginBottom: '10px', flexShrink: 0 }}>
+          <div style={{ textAlign: 'center', marginBottom: '22px', flexShrink: 0 }}>
             <h2 style={{
               margin: 0,
               fontSize: '15px',
