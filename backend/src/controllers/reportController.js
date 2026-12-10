@@ -234,11 +234,17 @@ export const getPatientHistoryReport = async (req, res) => {
 
     if (search && search.trim()) {
       const regex = new RegExp(search.trim(), 'i');
+      const [matchedPats, matchedFams] = await Promise.all([
+        Patient.find({ name: regex }).select('_id').lean(),
+        Family.find({ familyId: regex }).select('_id').lean(),
+      ]);
+      const matchedPatIds = matchedPats.map((p) => p._id);
+      const matchedFamIds = matchedFams.map((f) => f._id);
       query.$or = [
-        { patientName: regex },
         { patientId: regex },
-        { familyId: regex },
         { complaintList: regex },
+        ...(matchedPatIds.length > 0 ? [{ patientRef: { $in: matchedPatIds } }] : []),
+        ...(matchedFamIds.length > 0 ? [{ familyRef: { $in: matchedFamIds } }] : []),
       ];
     }
 
@@ -279,6 +285,8 @@ export const getPatientHistoryReport = async (req, res) => {
       const pat = patientMap[v.patientId];
       return {
         ...v,
+        patientName: pat?.name || 'Patient',
+        familyId: pat?.familyId || '',
         complaint: (v.complaintList || []).filter(Boolean).join(', '),
         investigation: (v.investigationList || []).map((i) => (typeof i === 'string' ? i : i?.reportType || '')).filter(Boolean).join(', '),
         patientAge: pat?.age || '',

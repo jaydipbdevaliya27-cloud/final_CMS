@@ -13,6 +13,12 @@ const patientSchema = new mongoose.Schema(
       default: '',
       index: true,
     },
+    familyRef: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Family',
+      default: null,
+      index: true,
+    },
     name: {
       type: String,
       required: [true, 'Patient name is required'],

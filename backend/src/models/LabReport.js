@@ -13,24 +13,26 @@ const labReportSchema = new mongoose.Schema(
       index: true,
       trim: true,
     },
-    familyId: {
-      type: String,
-      trim: true,
-      default: '',
+    patientRef: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Patient',
+      default: null,
+      index: true,
     },
-    patientName: {
-      type: String,
-      required: true,
-      trim: true,
+    familyRef: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Family',
+      default: null,
+      index: true,
+    },
+    doctorRef: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Doctor',
+      default: null,
     },
     labName: {
       type: String,
       default: 'Diagnostic Laboratory Name',
-      trim: true,
-    },
-    doctorName: {
-      type: String,
-      default: 'Dr. Chirag Paghdal',
       trim: true,
     },
     entryDate: {

@@ -198,6 +198,26 @@ export const deleteCertificateTemplate = async (req, res) => {
   }
 };
 
+const formatCertificate = (c) => {
+  if (!c) return c;
+  const obj = typeof c.toObject === 'function' ? c.toObject() : { ...c };
+  const pat = obj.patientRef && typeof obj.patientRef === 'object' ? obj.patientRef : null;
+  const doc = obj.doctorRef && typeof obj.doctorRef === 'object' ? obj.doctorRef : null;
+  return {
+    ...obj,
+    patientRef: pat ? pat._id : obj.patientRef || null,
+    doctorRef: doc ? doc._id : obj.doctorRef || null,
+    patientName: pat?.name || obj.patientName || '',
+    age: pat?.age || obj.age || '',
+    gender: pat?.gender || obj.gender || 'Male',
+    clinicName: doc?.clinicName || obj.clinicName || 'Dhyey Clinic & Nursing Home',
+    clinicAddress: doc?.address || obj.clinicAddress || 'Shop No. 1, Mahavir Heights, New Kosad Road, Amroli, Surat',
+    doctorName: doc?.name || obj.doctorName || 'Dr. Chirag Paghdal',
+    doctorRegNo: doc?.regNo || obj.doctorRegNo || 'G-9035',
+    doctorQualifications: doc?.specialization || obj.doctorQualifications || 'FAMILY PHYSICIAN (B.H.M.S.)',
+  };
+};
+
 // @desc    Issue a new Medical Certificate
 // @route   POST /api/certificates
 // @access  Private
@@ -258,11 +278,11 @@ export const issueCertificate = async (req, res) => {
       });
     }
 
-    // 2. Fetch doctor profile details for branding
-    const doctor = await Doctor.findOne();
-    const clinicName = doctor?.clinicName || 'Dhyey Clinic & Nursing Home';
-    const doctorName = doctor?.name || 'Dr. Chirag Paghdal';
-    const doctorQualifications = doctor?.specialization || 'FAMILY PHYSICIAN (B.H.M.S.)';
+    // 2. Fetch doctor profile & template ref
+    const [doctor, tmplDoc] = await Promise.all([
+      Doctor.findOne(),
+      templateId ? CertificateTemplate.findOne({ templateKey: templateId }).select('_id').lean() : Promise.resolve(null),
+    ]);
 
     // 3. Atomically generate unique Certificate ID (collision-safe)
     const currentYear = new Date().getFullYear();
@@ -282,13 +302,13 @@ export const issueCertificate = async (req, res) => {
       { upsert: true, returnDocument: 'after' }
     );
 
-    // 4. Create Certificate Record
+    // 4. Create Certificate Record using ObjectId refs (no duplicated patient/doctor snapshots)
     const certificate = await Certificate.create({
       certificateId,
       patientId: assignedPatientId,
-      patientName: patientName.trim(),
-      age: age || patientExists?.age || '',
-      gender: gender || patientExists?.gender || 'Male',
+      patientRef: patientExists?._id || null,
+      doctorRef: doctor?._id || null,
+      templateRef: tmplDoc?._id || null,
       templateId: templateId || 'fitness',
       templateName: templateName || 'Medical Fitness Certificate',
       medicalDiagnosis: medicalDiagnosis.trim(),
@@ -297,20 +317,20 @@ export const issueCertificate = async (req, res) => {
       joiningDate: joiningDate || '',
       restDays: Number(restDays) || 1,
       bodyText: bodyText.trim(),
-      clinicName,
-      clinicAddress: 'Shop No. 1, Mahavir Heights, New Kosad Road, Amroli, Surat',
-      doctorName,
-      doctorRegNo: 'G-14285',
-      doctorQualifications,
       digitalSignature: digitalSignature || '',
       issueDate: new Date().toISOString().split('T')[0],
       status: 'Issued',
     });
 
+    const populatedCert = await Certificate.findById(certificate._id)
+      .populate('patientRef', 'patientId name age gender')
+      .populate('doctorRef', 'name clinicName address specialization regNo')
+      .lean();
+
     return res.status(201).json({
       success: true,
       message: `Medical Certificate ${certificateId} issued successfully!`,
-      data: certificate,
+      data: formatCertificate(populatedCert || certificate),
     });
   } catch (error) {
     console.error('Issue certificate error:', error);
@@ -332,12 +352,14 @@ export const getCertificates = async (req, res) => {
 
     if (search && search.trim()) {
       const regex = new RegExp(search.trim(), 'i');
+      const matchedPats = await Patient.find({ name: regex }).select('_id').lean();
+      const matchedPatIds = matchedPats.map((p) => p._id);
       query.$or = [
         { certificateId: regex },
-        { patientName: regex },
         { patientId: regex },
         { medicalDiagnosis: regex },
         { templateName: regex },
+        ...(matchedPatIds.length > 0 ? [{ patientRef: { $in: matchedPatIds } }] : []),
       ];
     }
 
@@ -347,6 +369,8 @@ export const getCertificates = async (req, res) => {
 
     const total = await Certificate.countDocuments(query);
     const certificates = await Certificate.find(query)
+      .populate('patientRef', 'patientId name age gender')
+      .populate('doctorRef', 'name clinicName address specialization regNo')
       .sort({ createdAt: -1 })
       .skip(skip)
       .limit(limitNum)
@@ -354,7 +378,7 @@ export const getCertificates = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      data: certificates,
+      data: certificates.map(formatCertificate),
       pagination: {
         total,
         page: pageNum,
@@ -378,17 +402,22 @@ export const getCertificates = async (req, res) => {
 export const verifyCertificate = async (req, res) => {
   try {
     const { certId } = req.params;
-    const certificate = await Certificate.findOne({
+    const rawCert = await Certificate.findOne({
       certificateId: certId.trim().toUpperCase(),
-    }).lean();
+    })
+      .populate('patientRef', 'patientId name age gender')
+      .populate('doctorRef', 'name clinicName address specialization regNo')
+      .lean();
 
-    if (!certificate) {
+    if (!rawCert) {
       return res.status(404).json({
         success: false,
         isVerified: false,
         message: `Certificate ID "${certId}" was NOT found in the clinic records. Document is invalid or unverified.`,
       });
     }
+
+    const certificate = formatCertificate(rawCert);
 
     return res.status(200).json({
       success: true,

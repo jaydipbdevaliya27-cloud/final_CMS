@@ -103,6 +103,7 @@ export const addPatientMember = async (req, res) => {
     const newPatient = await Patient.create({
       patientId,
       familyId: familyId.trim(),
+      familyRef: family._id,
       name: toUpperTrim(name),
       relation: relation ? toUpperTrim(relation) : 'MEMBER',
       age: toUpperTrim(age),
@@ -413,6 +414,7 @@ export const updatePatient = async (req, res) => {
         });
       }
       updateData.familyId = targetFam.familyId;
+      updateData.familyRef = targetFam._id;
       updateData.isHead = String(targetFam.headPatientId || '') === String(patient._id);
       linkedFamily = targetFam;
     } else if (familyAction === 'create-head' && newFamilyHeadName && String(newFamilyHeadName).trim()) {
@@ -432,6 +434,7 @@ export const updatePatient = async (req, res) => {
           membersCount: 1,
         });
         updateData.familyId = nextFamId;
+        updateData.familyRef = createdFam._id;
         updateData.isHead = true;
         updateData.relation = 'SELF';
         linkedFamily = createdFam;
@@ -458,13 +461,16 @@ export const updatePatient = async (req, res) => {
           registrationDoneBy: 'Self (Head of Family)',
           membersCount: 2,
         });
+        await Patient.findByIdAndUpdate(headPat._id, { $set: { familyRef: createdFam._id } });
         updateData.familyId = nextFamId;
+        updateData.familyRef = createdFam._id;
         updateData.isHead = false;
         updateData.relation = updateData.relation || 'MEMBER';
         linkedFamily = createdFam;
       }
     } else if (familyAction === 'unlink') {
       updateData.familyId = '';
+      updateData.familyRef = null;
       updateData.isHead = false;
       updateData.relation = 'INDIVIDUAL';
     }
@@ -490,14 +496,9 @@ export const updatePatient = async (req, res) => {
       linkedFamily = await Family.findOne({ familyId: patient.familyId });
     }
 
-    // If patient name changed, sync across visit, lab report, certificate records and family
+    // If patient name changed and this patient is Family Head, sync headName on Family
     if (updateData.name && updateData.name.trim() !== oldName) {
       const newName = updateData.name.trim();
-      await Promise.all([
-        Visit.updateMany({ patientId: patient.patientId }, { $set: { patientName: newName } }),
-        LabReport.updateMany({ patientId: patient.patientId }, { $set: { patientName: newName } }),
-        Certificate.updateMany({ patientId: patient.patientId }, { $set: { patientName: newName } }),
-      ]);
       if (patient.isHead && patient.familyId) {
         linkedFamily = await Family.findOneAndUpdate(
           { familyId: patient.familyId },

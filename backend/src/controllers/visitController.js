@@ -12,14 +12,15 @@ import { toUpperTrim, toUpperArray } from '../utils/textUtils.js';
 // Helper to recalculate dues and deposits for patient & family concurrently using fast aggregation
 export const recalculateDues = async (patientId, familyId, additionalPatientUpdates = {}) => {
   try {
+    const famDoc = familyId ? await Family.findOne({ familyId }).select('_id').lean() : null;
     const [patientAgg, familyAgg] = await Promise.all([
       Visit.aggregate([
         { $match: { patientId } },
         { $group: { _id: null, totalCharge: { $sum: '$charge' }, totalReceived: { $sum: '$received' } } },
       ]),
-      familyId
+      famDoc?._id
         ? Visit.aggregate([
-            { $match: { familyId } },
+            { $match: { familyRef: famDoc._id } },
             { $group: { _id: null, totalCharge: { $sum: '$charge' }, totalReceived: { $sum: '$received' } } },
           ])
         : Promise.resolve([]),
@@ -204,6 +205,7 @@ export const recordVisit = async (req, res) => {
             await Patient.create({
               patientId: patId,
               familyId: finalFamilyId,
+              familyRef: existingFamily._id,
               name: cleanPatName,
               isHead: false,
               relation: 'MEMBER',
@@ -229,22 +231,20 @@ export const recordVisit = async (req, res) => {
           const nextFamId = await getNextFamilyIdValue();
           const isSameAsPatient = requestedHeadName.toUpperCase() === cleanPatName.toUpperCase();
 
-          await Family.create({
+          const createdFam = await Family.create({
             familyId: nextFamId,
             headName: requestedHeadName,
             phone: req.body.phone ? String(req.body.phone).trim() : '',
-            houseNo: toUpperTrim(req.body.houseNo),
             area: toUpperTrim(req.body.area),
-            age: isSameAsPatient && req.body.age ? toUpperTrim(req.body.age) : '',
-            gender: req.body.gender ? String(req.body.gender).trim() : '',
             membersCount: isSameAsPatient ? 1 : 2,
           });
 
           if (isSameAsPatient) {
             const patId = `P-${nextFamId}-1`;
-            await Patient.create({
+            const headPat = await Patient.create({
               patientId: patId,
               familyId: nextFamId,
+              familyRef: createdFam._id,
               name: cleanPatName,
               isHead: true,
               relation: 'SELF',
@@ -257,13 +257,15 @@ export const recordVisit = async (req, res) => {
               gender: req.body.gender ? String(req.body.gender).trim() : '',
               allergies: toUpperArray(allergies),
             });
+            await Family.findByIdAndUpdate(createdFam._id, { $set: { headPatientId: headPat._id } });
             finalPatientId = patId;
           } else {
             // Create the new Family Head first, then the patient as a member under that family
             const headPatId = `P-${nextFamId}-1`;
-            await Patient.create({
+            const headPat = await Patient.create({
               patientId: headPatId,
               familyId: nextFamId,
+              familyRef: createdFam._id,
               name: requestedHeadName,
               isHead: true,
               relation: 'SELF',
@@ -272,11 +274,13 @@ export const recordVisit = async (req, res) => {
               area: toUpperTrim(req.body.area),
               gender: '',
             });
+            await Family.findByIdAndUpdate(createdFam._id, { $set: { headPatientId: headPat._id } });
 
             const memberPatId = `P-${nextFamId}-2`;
             await Patient.create({
               patientId: memberPatId,
               familyId: nextFamId,
+              familyRef: createdFam._id,
               name: cleanPatName,
               isHead: false,
               relation: 'MEMBER',
@@ -370,6 +374,16 @@ export const recordVisit = async (req, res) => {
           }))
       : [];
 
+    const [patDocForRef, famDocForRef, docDocForRef] = await Promise.all([
+      Patient.findOne({ patientId: finalPatientId.trim() }).select('_id familyRef').lean(),
+      finalFamilyId && finalFamilyId.trim()
+        ? Family.findOne({ familyId: finalFamilyId.trim() }).select('_id').lean()
+        : Promise.resolve(null),
+      Doctor.findOne().select('_id').lean(),
+    ]);
+    const resolvedPatRef = patDocForRef?._id || null;
+    const resolvedFamRef = famDocForRef?._id || patDocForRef?.familyRef || null;
+
     // Optional: Save or link attached Lab Report if present
     let savedLabReport = null;
     if (labReport && typeof labReport === 'object' && Object.keys(labReport).length > 0) {
@@ -381,7 +395,9 @@ export const recordVisit = async (req, res) => {
             {
               ...labReport,
               patientId: finalPatientId.trim(),
-              familyId: finalFamilyId.trim(),
+              patientRef: resolvedPatRef,
+              familyRef: resolvedFamRef,
+              doctorRef: docDocForRef?._id || null,
               summary,
             },
             { new: true }
@@ -394,8 +410,9 @@ export const recordVisit = async (req, res) => {
               ...labReport,
               reportId,
               patientId: finalPatientId.trim(),
-              familyId: finalFamilyId.trim(),
-              patientName: labReport.patientName || patientName || 'Patient',
+              patientRef: resolvedPatRef,
+              familyRef: resolvedFamRef,
+              doctorRef: docDocForRef?._id || null,
               summary,
             },
             { upsert: true, new: true }
@@ -408,8 +425,8 @@ export const recordVisit = async (req, res) => {
 
     const visit = await Visit.create({
       patientId: finalPatientId.trim(),
-      familyId: finalFamilyId.trim(),
-      patientName: toUpperTrim(patientName) || 'PATIENT',
+      patientRef: resolvedPatRef,
+      familyRef: resolvedFamRef,
       visitDate: visitDate || new Date().toISOString().split('T')[0],
       bp: bp ? toUpperTrim(bp) : '',
       sugar: toUpperTrim(sugar),
@@ -488,9 +505,15 @@ export const getPatientVisits = async (req, res) => {
     } else if (patientId) {
       query.patientId = patientId.trim();
     }
-    if (familyId) query.familyId = familyId.trim();
+    if (familyId) {
+      const famDoc = await Family.findOne({ familyId: familyId.trim() }).select('_id').lean();
+      if (famDoc?._id) query.familyRef = famDoc._id;
+    }
 
-    let queryBuilder = Visit.find(query).sort({ visitDate: -1, createdAt: -1 });
+    let queryBuilder = Visit.find(query)
+      .populate('patientRef', 'patientId name allergies totalDue')
+      .populate('familyRef', 'familyId headName')
+      .sort({ visitDate: -1, createdAt: -1 });
     if (limit) {
       queryBuilder = queryBuilder.limit(parseInt(limit, 10));
     }
@@ -518,8 +541,14 @@ export const getPatientVisits = async (req, res) => {
       const idKey = String(v._id);
       if (seenIds.has(idKey)) continue;
       seenIds.add(idKey);
+      const patObj = v.patientRef && typeof v.patientRef === 'object' ? v.patientRef : null;
+      const famObj = v.familyRef && typeof v.familyRef === 'object' ? v.familyRef : null;
       uniqueVisits.push({
         ...v,
+        patientRef: patObj ? patObj._id : v.patientRef || null,
+        familyRef: famObj ? famObj._id : v.familyRef || null,
+        patientName: patObj?.name || 'Patient',
+        familyId: famObj?.familyId || '',
         complaint: (v.complaintList || []).filter(Boolean).join(', '),
         investigation: (v.investigationList || [])
           .map((i) => (typeof i === 'string' ? i : i?.reportType || ''))
@@ -673,12 +702,14 @@ export const updateVisit = async (req, res) => {
           try {
             const reportId = labReport.reportId || (await getNextReportId());
             const summary = labReport.summary || generateLabSummary(labReport);
+            const docDoc = await Doctor.findOne().select('_id').lean();
             const newRep = await LabReport.create({
               ...labReport,
               reportId,
               patientId: visit.patientId,
-              familyId: visit.familyId,
-              patientName: visit.patientName,
+              patientRef: visit.patientRef || null,
+              familyRef: visit.familyRef || null,
+              doctorRef: docDoc?._id || null,
               visitId: visit._id,
               summary,
             });
@@ -715,8 +746,9 @@ export const updateVisit = async (req, res) => {
     if (req.body.area !== undefined) patUpdates.area = req.body.area;
     if (Array.isArray(allergies)) patUpdates.allergies = allergies;
 
-    // Recalculate dues + update patient in ONE atomic parallel aggregation
-    const { patientDue, patientDeposit, famDue, famDeposit } = await recalculateDues(visit.patientId, visit.familyId, patUpdates);
+    // Resolve patient's familyId via Patient/Family ref for due recalculation
+    const patForDue = await Patient.findOne({ patientId: visit.patientId }).select('familyId').lean();
+    const { patientDue, patientDeposit, famDue, famDeposit } = await recalculateDues(visit.patientId, patForDue?.familyId || '', patUpdates);
 
     // Auto-save individual terms to Master Data in parallel before returning
     await dispatchAutoSaveMasterData(complaint, investigation, cleanPrescriptions, cleanTreatments, ipdDetails, dietary, req.body, allergies);
@@ -844,22 +876,23 @@ export const collectDue = async (req, res) => {
     const cleanNotes = notes ? notes.trim() : '';
     const refString = `DUE COLLECTION (${modeUpper})${cleanNotes ? ' - ' + cleanNotes : ''}`;
 
+    const famDoc = patient.familyId
+      ? await Family.findOne({ familyId: patient.familyId }).select('_id').lean()
+      : null;
+
     const visit = await Visit.create({
       patientId: patient.patientId,
-      familyId: patient.familyId,
-      patientName: patient.name,
+      patientRef: patient._id,
+      familyRef: famDoc?._id || patient.familyRef || null,
       visitDate,
       bp: '',
       sugar: '',
       other: '',
       reference: refString,
-      investigation: '',
-      complaint: '',
       treatments: [],
       prescriptions: [],
       dietary: '',
       ipdDetails: [],
-      allergies: [],
       charge: 0,
       received: numAmount,
       due: -numAmount,
@@ -936,18 +969,21 @@ export const getRecentVisits = async (req, res) => {
       query.visitDate = date;
     }
 
-    // Fast search: search directly on indexed Visit fields (patientName, patientId, complaint, reference)
+    // Fast search: resolve matching Patients by name, plus indexed Visit fields
     if (search && search.trim()) {
       const s = search.trim();
       const escaped = s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       const regex = new RegExp(escaped, 'i');
 
+      const matchedPats = await Patient.find({ name: regex }).select('_id').lean();
+      const matchedPatIds = matchedPats.map((p) => p._id);
+
       const searchConditions = [
-        { patientName: regex },
         { patientId: regex },
         { complaintList: regex },
         { reference: regex },
         { 'investigationList.reportType': regex },
+        ...(matchedPatIds.length > 0 ? [{ patientRef: { $in: matchedPatIds } }] : []),
       ];
 
       if (query.$or) {
@@ -966,17 +1002,18 @@ export const getRecentVisits = async (req, res) => {
     const [totalCount, visits] = await Promise.all([
       countPromise,
       Visit.find(query)
-        .select('patientId familyId patientName visitDate createdAt updatedAt isEdited editedAt complaintList ipdDetails treatments prescriptions bp sugar other reference charge received due investigationList labReportId dietary')
+        .select('patientId patientRef familyRef visitDate createdAt updatedAt isEdited editedAt complaintList ipdDetails treatments prescriptions bp sugar other reference charge received due investigationList labReportId dietary')
+        .populate('familyRef', 'familyId headName')
         .sort({ visitDate: -1, createdAt: -1 })
         .skip(skip)
         .limit(pageLimit)
         .lean(),
     ]);
 
-    // Attach latest patient allergies & current totalDue
+    // Attach latest patient name, allergies & current totalDue
     const patientIds = [...new Set(visits.map((v) => v.patientId).filter(Boolean))];
     const patients = await Patient.find({ patientId: { $in: patientIds } })
-      .select('patientId allergies totalDue')
+      .select('patientId familyId name allergies totalDue')
       .lean();
     const patMap = {};
     patients.forEach((p) => {
@@ -1007,6 +1044,7 @@ export const getRecentVisits = async (req, res) => {
 
     const enriched = visits.map((v) => {
       const pat = patMap[v.patientId];
+      const famObj = v.familyRef && typeof v.familyRef === 'object' ? v.familyRef : null;
       const combinedAllergies = (pat?.allergies && pat.allergies.length > 0)
         ? pat.allergies
         : [];
@@ -1020,6 +1058,9 @@ export const getRecentVisits = async (req, res) => {
 
       return {
         ...v,
+        familyRef: famObj ? famObj._id : v.familyRef || null,
+        patientName: pat?.name || 'Patient',
+        familyId: famObj?.familyId || pat?.familyId || '',
         complaint: derivedComplaint,
         investigation: derivedInvestigation,
         labReport: attachedReport,

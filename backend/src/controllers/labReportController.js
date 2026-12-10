@@ -1,5 +1,25 @@
 import LabReport from '../models/LabReport.js';
 import Counter from '../models/Counter.js';
+import Patient from '../models/Patient.js';
+import Family from '../models/Family.js';
+import Doctor from '../models/Doctor.js';
+
+const formatLabReport = (r) => {
+  if (!r) return r;
+  const obj = typeof r.toObject === 'function' ? r.toObject() : { ...r };
+  const pat = obj.patientRef && typeof obj.patientRef === 'object' ? obj.patientRef : null;
+  const fam = obj.familyRef && typeof obj.familyRef === 'object' ? obj.familyRef : null;
+  const doc = obj.doctorRef && typeof obj.doctorRef === 'object' ? obj.doctorRef : null;
+  return {
+    ...obj,
+    patientRef: pat ? pat._id : obj.patientRef || null,
+    familyRef: fam ? fam._id : obj.familyRef || null,
+    doctorRef: doc ? doc._id : obj.doctorRef || null,
+    patientName: pat?.name || obj.patientName || '',
+    familyId: fam?.familyId || obj.familyId || '',
+    doctorName: doc?.name || obj.doctorName || 'Dr. Chirag Paghdal',
+  };
+};
 
 // Helper: Generate next Lab Report ID (e.g. REP-2026-0001)
 export const getNextReportId = async () => {
@@ -80,10 +100,10 @@ export const createLabReport = async (req, res) => {
       visitId,
     } = req.body;
 
-    if (!patientId || !patientName) {
+    if (!patientId) {
       return res.status(400).json({
         success: false,
-        message: 'Patient ID and Name are required.',
+        message: 'Patient ID is required.',
       });
     }
 
@@ -91,13 +111,19 @@ export const createLabReport = async (req, res) => {
     const cleanValues = values && typeof values === 'object' ? values : {};
     const summary = generateLabSummary({ values: cleanValues, findings });
 
+    const [patDoc, famDoc, docDoc] = await Promise.all([
+      Patient.findOne({ patientId }).select('_id familyRef').lean(),
+      familyId ? Family.findOne({ familyId }).select('_id').lean() : Promise.resolve(null),
+      Doctor.findOne().select('_id').lean(),
+    ]);
+
     const report = await LabReport.create({
       reportId,
       patientId,
-      familyId: familyId || '',
-      patientName: patientName.trim(),
+      patientRef: patDoc?._id || null,
+      familyRef: famDoc?._id || patDoc?.familyRef || null,
+      doctorRef: docDoc?._id || null,
       labName: labName ? labName.trim() : 'Diagnostic Laboratory Name',
-      doctorName: doctorName ? doctorName.trim() : 'Dr. Chirag Paghdal',
       entryDate: entryDate || new Date().toISOString().split('T')[0],
       values: cleanValues,
       findings: findings || {},
@@ -105,10 +131,16 @@ export const createLabReport = async (req, res) => {
       visitId: visitId || null,
     });
 
+    const populated = await LabReport.findById(report._id)
+      .populate('patientRef', 'patientId name')
+      .populate('familyRef', 'familyId headName')
+      .populate('doctorRef', 'name')
+      .lean();
+
     return res.status(201).json({
       success: true,
       message: 'Lab report created successfully.',
-      data: report,
+      data: formatLabReport(populated || report),
     });
   } catch (error) {
     console.error('Error creating lab report:', error);
@@ -134,10 +166,13 @@ export const getLabReports = async (req, res) => {
 
     if (search && search.trim()) {
       const regex = new RegExp(search.trim(), 'i');
+      const matchedPats = await Patient.find({ name: regex }).select('_id').lean();
+      const matchedPatIds = matchedPats.map((p) => p._id);
       query.$or = [
         { reportId: regex },
-        { patientName: regex },
+        { patientId: regex },
         { summary: regex },
+        ...(matchedPatIds.length > 0 ? [{ patientRef: { $in: matchedPatIds } }] : []),
       ];
     }
 
@@ -147,12 +182,19 @@ export const getLabReports = async (req, res) => {
       if (endDate) query.entryDate.$lte = endDate;
     }
 
-    const reports = await LabReport.find(query).sort({ createdAt: -1 });
+    const reports = await LabReport.find(query)
+      .populate('patientRef', 'patientId name')
+      .populate('familyRef', 'familyId headName')
+      .populate('doctorRef', 'name')
+      .sort({ createdAt: -1 })
+      .lean();
+
+    const formatted = reports.map(formatLabReport);
 
     return res.status(200).json({
       success: true,
-      count: reports.length,
-      data: reports,
+      count: formatted.length,
+      data: formatted,
     });
   } catch (error) {
     console.error('Error fetching lab reports:', error);
@@ -173,10 +215,18 @@ export const getLabReportById = async (req, res) => {
     let report = null;
 
     if (id.match(/^[0-9a-fA-F]{24}$/)) {
-      report = await LabReport.findById(id);
+      report = await LabReport.findById(id)
+        .populate('patientRef', 'patientId name')
+        .populate('familyRef', 'familyId headName')
+        .populate('doctorRef', 'name')
+        .lean();
     }
     if (!report) {
-      report = await LabReport.findOne({ reportId: id });
+      report = await LabReport.findOne({ reportId: id })
+        .populate('patientRef', 'patientId name')
+        .populate('familyRef', 'familyId headName')
+        .populate('doctorRef', 'name')
+        .lean();
     }
 
     if (!report) {
@@ -188,7 +238,7 @@ export const getLabReportById = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      data: report,
+      data: formatLabReport(report),
     });
   } catch (error) {
     console.error('Error fetching lab report details:', error);
