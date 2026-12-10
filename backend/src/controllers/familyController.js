@@ -63,7 +63,6 @@ export const registerFamilyHead = async (req, res) => {
       gender,
       bloodGroup,
       allergies,
-      society,
       area,
       houseNo,
       registrationDoneBy,
@@ -115,7 +114,7 @@ export const registerFamilyHead = async (req, res) => {
 
     const patientAllergies = toUpperArray(allergies);
 
-    const normalizedArea = toUpperTrim(area || society);
+    const normalizedArea = toUpperTrim(area);
     const normalizedHouseNo = toUpperTrim(houseNo);
 
     const patient = await Patient.create({
@@ -313,7 +312,6 @@ export const updateFamily = async (req, res) => {
       gender,
       bloodGroup,
       allergies,
-      society,
       area,
       houseNo,
       registrationDoneBy,
@@ -343,8 +341,8 @@ export const updateFamily = async (req, res) => {
       }
       family.headName = normalizedHeadName;
     }
-    if (area !== undefined || society !== undefined) {
-      family.area = toUpperTrim(area !== undefined ? area : society);
+    if (area !== undefined) {
+      family.area = toUpperTrim(area);
     }
     if (houseNo !== undefined) family.houseNo = toUpperTrim(houseNo);
     if (phone !== undefined) family.phone = phone.trim();

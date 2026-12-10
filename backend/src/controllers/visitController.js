@@ -104,9 +104,7 @@ const dispatchAutoSaveMasterData = async (complaint, investigation, cleanPrescri
     if (dietary && typeof dietary === 'string') {
       dietary.split(',').forEach((d) => { if (d.trim()) tasks.push(autoSaveMasterItem('dietary', d.trim())); });
     }
-    const areaToSave = (reqBody.area && typeof reqBody.area === 'string' && reqBody.area.trim())
-      || (reqBody.society && typeof reqBody.society === 'string' && reqBody.society.trim())
-      || '';
+    const areaToSave = (reqBody.area && typeof reqBody.area === 'string' && reqBody.area.trim()) || '';
     if (areaToSave) {
       tasks.push(autoSaveMasterItem('area', areaToSave));
     }
@@ -180,7 +178,7 @@ export const recordVisit = async (req, res) => {
             relation: 'INDIVIDUAL',
             phone: req.body.phone ? String(req.body.phone).trim() : '',
             houseNo: toUpperTrim(req.body.houseNo),
-            area: toUpperTrim(req.body.area || req.body.society),
+            area: toUpperTrim(req.body.area),
             age: toUpperTrim(req.body.age),
             dob: req.body.dob || '',
             ageRecordedAt: req.body.age ? new Date() : null,
@@ -211,7 +209,7 @@ export const recordVisit = async (req, res) => {
               relation: 'MEMBER',
               phone: req.body.phone ? String(req.body.phone).trim() : (existingFamily.phone || ''),
               houseNo: toUpperTrim(req.body.houseNo) || toUpperTrim(existingFamily.houseNo),
-              area: toUpperTrim(req.body.area || req.body.society) || toUpperTrim(existingFamily.area),
+              area: toUpperTrim(req.body.area) || toUpperTrim(existingFamily.area),
               age: toUpperTrim(req.body.age),
               dob: req.body.dob || '',
               ageRecordedAt: req.body.age ? new Date() : null,
@@ -236,7 +234,7 @@ export const recordVisit = async (req, res) => {
             headName: requestedHeadName,
             phone: req.body.phone ? String(req.body.phone).trim() : '',
             houseNo: toUpperTrim(req.body.houseNo),
-            area: toUpperTrim(req.body.area || req.body.society),
+            area: toUpperTrim(req.body.area),
             age: isSameAsPatient && req.body.age ? toUpperTrim(req.body.age) : '',
             gender: req.body.gender ? String(req.body.gender).trim() : '',
             membersCount: isSameAsPatient ? 1 : 2,
@@ -252,7 +250,7 @@ export const recordVisit = async (req, res) => {
               relation: 'SELF',
               phone: req.body.phone ? String(req.body.phone).trim() : '',
               houseNo: toUpperTrim(req.body.houseNo),
-              area: toUpperTrim(req.body.area || req.body.society),
+              area: toUpperTrim(req.body.area),
               age: toUpperTrim(req.body.age),
               dob: req.body.dob || '',
               ageRecordedAt: req.body.age ? new Date() : null,
@@ -271,7 +269,7 @@ export const recordVisit = async (req, res) => {
               relation: 'SELF',
               phone: req.body.phone ? String(req.body.phone).trim() : '',
               houseNo: toUpperTrim(req.body.houseNo),
-              area: toUpperTrim(req.body.area || req.body.society),
+              area: toUpperTrim(req.body.area),
               gender: '',
             });
 
@@ -284,7 +282,7 @@ export const recordVisit = async (req, res) => {
               relation: 'MEMBER',
               phone: req.body.phone ? String(req.body.phone).trim() : '',
               houseNo: toUpperTrim(req.body.houseNo),
-              area: toUpperTrim(req.body.area || req.body.society),
+              area: toUpperTrim(req.body.area),
               age: toUpperTrim(req.body.age),
               dob: req.body.dob || '',
               ageRecordedAt: req.body.age ? new Date() : null,
@@ -434,7 +432,7 @@ export const recordVisit = async (req, res) => {
       await savedLabReport.save();
     }
 
-    // Sync patient demographic updates (dob, age, ageRecordedAt, phone, society, area, allergies)
+    // Sync patient demographic updates (dob, age, ageRecordedAt, phone, area, allergies)
     const patUpdates = {};
     if (req.body.phone !== undefined) patUpdates.phone = req.body.phone;
     if (req.body.age !== undefined) patUpdates.age = req.body.age;
@@ -446,9 +444,7 @@ export const recordVisit = async (req, res) => {
       patUpdates.ageRecordedAt = req.body.ageRecordedAt;
     }
     if (req.body.houseNo !== undefined) patUpdates.houseNo = req.body.houseNo;
-    if (req.body.area !== undefined || req.body.society !== undefined) {
-      patUpdates.area = req.body.area !== undefined ? req.body.area : req.body.society;
-    }
+    if (req.body.area !== undefined) patUpdates.area = req.body.area;
     if (Array.isArray(allergies)) patUpdates.allergies = allergies;
 
     // Recalculate dues & deposits + update patient in ONE atomic parallel aggregation
@@ -704,7 +700,7 @@ export const updateVisit = async (req, res) => {
     visit.updatedAt = new Date();
     await visit.save();
 
-    // Sync patient demographic updates (dob, age, ageRecordedAt, phone, society, area, allergies)
+    // Sync patient demographic updates (dob, age, ageRecordedAt, phone, area, allergies)
     const patUpdates = {};
     if (req.body.phone !== undefined) patUpdates.phone = req.body.phone;
     if (req.body.age !== undefined) patUpdates.age = req.body.age;
@@ -716,9 +712,7 @@ export const updateVisit = async (req, res) => {
       patUpdates.ageRecordedAt = req.body.ageRecordedAt;
     }
     if (req.body.houseNo !== undefined) patUpdates.houseNo = req.body.houseNo;
-    if (req.body.area !== undefined || req.body.society !== undefined) {
-      patUpdates.area = req.body.area !== undefined ? req.body.area : req.body.society;
-    }
+    if (req.body.area !== undefined) patUpdates.area = req.body.area;
     if (Array.isArray(allergies)) patUpdates.allergies = allergies;
 
     // Recalculate dues + update patient in ONE atomic parallel aggregation

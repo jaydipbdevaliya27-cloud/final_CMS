@@ -106,7 +106,6 @@ export const FamilyHeadRegistration = ({ onNavigateToAddMember, onNavigateToPati
     bloodGroup: '',
     allergy: '',
     houseNo: '',
-    society: '',
     area: '',
     registrationDoneBy: 'Self (Head of Family)',
     phone: '',
@@ -183,7 +182,7 @@ export const FamilyHeadRegistration = ({ onNavigateToAddMember, onNavigateToPati
           ? fam.headPatientId.allergies.join(', ')
           : '',
       houseNo: fam.houseNo || fam.headPatientId?.houseNo || '',
-      area: fam.area || fam.society || '',
+      area: fam.area || '',
       registrationDoneBy: fam.registrationDoneBy || 'Self (Head of Family)',
       phone: fam.phone || '',
     });
@@ -204,7 +203,6 @@ export const FamilyHeadRegistration = ({ onNavigateToAddMember, onNavigateToPati
       bloodGroup: '',
       allergy: '',
       houseNo: '',
-      society: '',
       area: '',
       registrationDoneBy: 'Self (Head of Family)',
       phone: '',
@@ -313,7 +311,6 @@ export const FamilyHeadRegistration = ({ onNavigateToAddMember, onNavigateToPati
             bloodGroup: '',
             allergy: '',
             houseNo: '',
-            society: '',
             area: '',
             registrationDoneBy: 'Self (Head of Family)',
             phone: '',

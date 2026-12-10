@@ -60,7 +60,6 @@ export const AddMember = ({ initialFamilyId, onProceedToCaseEntry, onNavigateToF
     bloodGroup: '',
     allergy: '',
     houseNo: '',
-    society: '',
     area: '',
     phone: '',
   });
@@ -122,7 +121,7 @@ export const AddMember = ({ initialFamilyId, onProceedToCaseEntry, onNavigateToF
     setFormData((prev) => ({
       ...prev,
       houseNo: fam.houseNo || fam.headPatientId?.houseNo || '',
-      area: fam.area || fam.society || '',
+      area: fam.area || '',
       phone: fam.phone || '',
     }));
   };
@@ -143,7 +142,7 @@ export const AddMember = ({ initialFamilyId, onProceedToCaseEntry, onNavigateToF
       bloodGroup: '',
       allergy: '',
       houseNo: selectedFamily?.houseNo || selectedFamily?.headPatientId?.houseNo || '',
-      area: selectedFamily?.area || selectedFamily?.society || '',
+      area: selectedFamily?.area || '',
       phone: selectedFamily?.phone || '',
     });
     setErrorMessage('');
@@ -352,10 +351,10 @@ export const AddMember = ({ initialFamilyId, onProceedToCaseEntry, onNavigateToF
                               <span style={styles.phoneMeta}>📞 {fam.phone}</span>
                             </>
                           )}
-                          {(fam.area || fam.society) && (
+                          {fam.area && (
                             <>
                               <span>&bull;</span>
-                              <span>{fam.area || fam.society}</span>
+                              <span>{fam.area}</span>
                             </>
                           )}
                         </div>
@@ -401,7 +400,7 @@ export const AddMember = ({ initialFamilyId, onProceedToCaseEntry, onNavigateToF
                 <span style={styles.selectedHeadLabel}>Selected Family Head:</span>
                 <strong style={styles.selectedHeadName}>{selectedFamily.headName}</strong>
                 <span style={styles.selectedHeadLocation}>
-                  {selectedFamily.area || selectedFamily.society || ''}
+                  {selectedFamily.area || ''}
                   {selectedFamily.phone ? ` • 📞 ${selectedFamily.phone}` : ''}
                 </span>
               </div>

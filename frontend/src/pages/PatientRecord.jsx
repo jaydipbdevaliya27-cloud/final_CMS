@@ -1018,7 +1018,6 @@ export const PatientRecord = ({
         bloodGroup: patient.bloodGroup,
         phone: patient.phone,
         area: patient.area || patient.family?.area || '',
-        society: patient.society || patient.family?.society || '',
         allergies: patient.allergies,
         familyId: patient.familyId,
         family: patient.family,
@@ -1288,7 +1287,6 @@ export const PatientRecord = ({
           const mapped = res.data.slice(0, 20).map((f) => ({
             familyId: f.familyId,
             headName: f.headName || 'Family Head',
-            society: f.society || '',
             area: f.area || '',
             houseNo: f.houseNo || '',
             phone: f.phone || '',
@@ -2940,7 +2938,7 @@ export const PatientRecord = ({
                             const dispAge = getPatientDisplayAge(p);
                             if (dispAge) demoItems.push(`Age ${dispAge}`);
                             if (p.phone && String(p.phone).trim() && String(p.phone).trim() !== '-') demoItems.push(String(p.phone).trim());
-                            const areaStr = p.area || p.family?.area || p.society || '';
+                            const areaStr = p.area || p.family?.area || '';
                             if (areaStr && areaStr.trim() && areaStr.trim() !== '-') demoItems.push(areaStr.trim());
 
                             // Real allergies (ignore NONE, NIL, NO)
@@ -3398,7 +3396,7 @@ export const PatientRecord = ({
                                     {fam.headName} <span style={{ fontSize: '10.5px', fontWeight: 700, color: '#1D4ED8' }}>(FAM-{fam.familyId})</span>
                                   </div>
                                   <div style={{ fontSize: '10.5px', color: '#64748B' }}>
-                                    {[fam.area || fam.society, fam.phone].filter(Boolean).join(' • ') || 'Existing Family'}
+                                    {[fam.area, fam.phone].filter(Boolean).join(' • ') || 'Existing Family'}
                                   </div>
                                 </div>
                                 {Number(fam.familyDue || 0) > 0 && (
@@ -5201,20 +5199,6 @@ export const PatientRecord = ({
                         labEntryItems.push(`${cleanLabel}: ${nStr}`);
                       }
                     });
-                    if (Array.isArray(visit.labReport.specialFindings)) {
-                      const seenSf = new Set();
-                      visit.labReport.specialFindings.forEach((sf) => {
-                        if (!sf || !sf.notes || !String(sf.notes).trim()) return;
-                        const sfKey = String(sf.key || '').trim().toLowerCase();
-                        const sfTitle = String(sf.title || '').replace(/:$/, '').trim().toLowerCase();
-                        if (handledLabKeys.has(sfKey) || handledLabKeys.has(sfTitle)) return;
-                        const dedupId = sfKey || sfTitle;
-                        if (seenSf.has(dedupId)) return;
-                        seenSf.add(dedupId);
-                        const title = (sf.title || sf.key || 'Finding').replace(/:$/, '').trim().toUpperCase();
-                        labEntryItems.push(`${title}: ${String(sf.notes).trim()}`);
-                      });
-                    }
                   }
                   const hasVitals = Boolean(visit.bp || visit.sugar || visit.other);
                   const isDueCollection = Boolean(

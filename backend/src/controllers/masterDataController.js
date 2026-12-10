@@ -163,8 +163,7 @@ const cascadeMasterChange = async ({ resolvedType, oldValue, newValue = '', isDe
 // so composite strings are never stored into Master Data
 export const autoSaveMasterItem = async (type, value, shortcut = '', category = '') => {
   if (!value || typeof value !== 'string') return;
-  // Dietary items and deprecated society category are not auto-saved to Master Data
-  if (!type || type === 'dietary' || type === 'society') return;
+  if (!type || type === 'dietary') return;
   const trimmed = value.trim();
   if (!trimmed) return;
 

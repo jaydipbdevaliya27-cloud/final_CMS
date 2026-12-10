@@ -12,7 +12,7 @@ const indexPatient = (p) => {
   const digits = pid.replace(/\D/g, '');
   const phone = String(p.phone || '').trim().toUpperCase();
   const famId = String(p.familyId || p.family?.familyId || '').trim().toUpperCase();
-  const area = String(p.area || p.family?.area || p.society || '').trim().toUpperCase();
+  const area = String(p.area || p.family?.area || '').trim().toUpperCase();
 
   // ONLY index patient's OWN searchable properties: name, patientId, phone
   // Exclude family headName so other family members are NEVER matched when searching by patient name!
@@ -71,7 +71,7 @@ const persistCacheToStorage = (list) => {
         houseNo: p.houseNo || p.family?.houseNo || '',
         gender: p.gender,
         phone: p.phone,
-        area: p.area || p.society || '',
+        area: p.area || '',
         bloodGroup: p.bloodGroup,
         allergies: p.allergies,
         relation: p.relation,
@@ -81,7 +81,7 @@ const persistCacheToStorage = (list) => {
         family: p.family ? {
           familyId: p.family.familyId,
           headName: p.family.headName,
-          area: p.family.area || p.family.society || '',
+          area: p.family.area || '',
           phone: p.family.phone,
           familyDue: p.family.familyDue,
           familyDeposit: p.family.familyDeposit,
@@ -286,7 +286,7 @@ export const searchFamiliesInMemory = (rawQuery = '', maxResults = 25) => {
       famMap.set(famId, {
         familyId: famId,
         headName: headName || p.name || 'Family Head',
-        area: p.family?.area || p.area || p.family?.society || p.society || '',
+        area: p.family?.area || p.area || '',
         houseNo: p.family?.houseNo || p.houseNo || '',
         phone: p.family?.phone || p.phone || '',
         familyDue: p.family?.familyDue ?? p.totalDue ?? 0,

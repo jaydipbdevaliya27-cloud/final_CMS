@@ -22,7 +22,6 @@ export const addPatientMember = async (req, res) => {
       ageRecordedAt,
       bloodGroup,
       allergies,
-      society,
       area,
       houseNo,
       phone,
@@ -60,7 +59,7 @@ export const addPatientMember = async (req, res) => {
         gender: gender ? String(gender).trim() : '',
         bloodGroup: toUpperTrim(bloodGroup),
         allergies: patientAllergies,
-        area: toUpperTrim(area || society),
+        area: toUpperTrim(area),
         houseNo: toUpperTrim(houseNo),
         phone: phone ? phone.trim() : '',
         isHead: false,
@@ -112,7 +111,7 @@ export const addPatientMember = async (req, res) => {
       gender: gender ? String(gender).trim() : '',
       bloodGroup: toUpperTrim(bloodGroup),
       allergies: patientAllergies,
-      area: (area || society) ? toUpperTrim(area || society) : toUpperTrim(family.area),
+      area: area ? toUpperTrim(area) : toUpperTrim(family.area),
       houseNo: houseNo ? toUpperTrim(houseNo) : toUpperTrim(family.houseNo),
       phone: phone ? phone.trim() : family.phone || '',
       isHead: false,
@@ -392,10 +391,6 @@ export const updatePatient = async (req, res) => {
     if (updateData.relation !== undefined) updateData.relation = toUpperTrim(updateData.relation);
     if (updateData.age !== undefined) updateData.age = toUpperTrim(updateData.age);
     if (updateData.bloodGroup !== undefined) updateData.bloodGroup = toUpperTrim(updateData.bloodGroup);
-    if (updateData.area !== undefined || updateData.society !== undefined) {
-      updateData.area = toUpperTrim(updateData.area !== undefined ? updateData.area : updateData.society);
-      delete updateData.society;
-    }
     if (updateData.area !== undefined) updateData.area = toUpperTrim(updateData.area);
     if (updateData.houseNo !== undefined) updateData.houseNo = toUpperTrim(updateData.houseNo);
     if (updateData.allergies !== undefined) {
