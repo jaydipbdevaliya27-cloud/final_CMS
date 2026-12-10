@@ -39,17 +39,17 @@ const visitSchema = new mongoose.Schema(
       index: true,
       trim: true,
     },
-    familyId: {
-      type: String,
-      required: false,
-      default: '',
+    patientRef: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Patient',
+      default: null,
       index: true,
-      trim: true,
     },
-    patientName: {
-      type: String,
-      required: true,
-      trim: true,
+    familyRef: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Family',
+      default: null,
+      index: true,
     },
     visitDate: {
       type: String,
@@ -75,19 +75,9 @@ const visitSchema = new mongoose.Schema(
       trim: true,
       default: '',
     },
-    investigation: {
-      type: String,
-      trim: true,
-      default: '',
-    },
     investigationList: {
       type: [investigationItemSchema],
       default: [],
-    },
-    complaint: {
-      type: String,
-      trim: true,
-      default: '',
     },
     complaintList: {
       type: [String],
@@ -110,10 +100,6 @@ const visitSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.Mixed,
       default: [],
     },
-    allergies: {
-      type: [String],
-      default: [],
-    },
     charge: {
       type: Number,
       default: 0,
@@ -125,10 +111,6 @@ const visitSchema = new mongoose.Schema(
     due: {
       type: Number,
       default: 0,
-    },
-    labReport: {
-      type: mongoose.Schema.Types.Mixed,
-      default: null,
     },
     labReportId: {
       type: mongoose.Schema.Types.ObjectId,
@@ -153,8 +135,9 @@ const visitSchema = new mongoose.Schema(
 visitSchema.index({ createdAt: -1 });
 visitSchema.index({ updatedAt: -1 });
 visitSchema.index({ visitDate: -1, createdAt: -1 });
-visitSchema.index({ patientName: 1 });
 visitSchema.index({ patientId: 1, createdAt: -1 });
+visitSchema.index({ patientRef: 1, createdAt: -1 });
+visitSchema.index({ familyRef: 1, createdAt: -1 });
 
 const Visit = mongoose.model('Visit', visitSchema);
 

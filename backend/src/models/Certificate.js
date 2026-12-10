@@ -15,18 +15,21 @@ const certificateSchema = new mongoose.Schema(
       trim: true,
       index: true,
     },
-    patientName: {
-      type: String,
-      required: true,
-      trim: true,
+    patientRef: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Patient',
+      default: null,
+      index: true,
     },
-    age: {
-      type: String,
-      default: '',
+    doctorRef: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Doctor',
+      default: null,
     },
-    gender: {
-      type: String,
-      default: 'Male',
+    templateRef: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'CertificateTemplate',
+      default: null,
     },
     templateId: {
       type: String,
@@ -57,33 +60,9 @@ const certificateSchema = new mongoose.Schema(
       type: Number,
       default: 1,
     },
-    issuePlace: {
-      type: String,
-      default: 'Ahmedabad',
-    },
     bodyText: {
       type: String,
       required: true,
-    },
-    clinicName: {
-      type: String,
-      default: 'Dhyey Clinic & Nursing Home',
-    },
-    clinicAddress: {
-      type: String,
-      default: 'Shop No. 1, Mahavir Heights, New Kosad Road, Amroli, Surat',
-    },
-    doctorName: {
-      type: String,
-      default: 'Dr. Chirag Paghdal',
-    },
-    doctorRegNo: {
-      type: String,
-      default: 'G-9035',
-    },
-    doctorQualifications: {
-      type: String,
-      default: 'FAMILY PHYSICIAN (B.H.M.S.)',
     },
     digitalSignature: {
       type: String,
@@ -97,14 +76,6 @@ const certificateSchema = new mongoose.Schema(
       type: String,
       enum: ['Issued', 'Cancelled', 'Expired'],
       default: 'Issued',
-    },
-    isVerifiable: {
-      type: Boolean,
-      default: true,
-    },
-    verificationCode: {
-      type: String,
-      default: () => Math.random().toString(36).substring(2, 10).toUpperCase(),
     },
   },
   {

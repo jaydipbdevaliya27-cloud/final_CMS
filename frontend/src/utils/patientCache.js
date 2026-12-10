@@ -5,14 +5,14 @@ const LOCAL_STORAGE_CACHE_KEY = 'cms_patient_cache_v8';
 // Index patient for sub-millisecond prefix & multi-token search
 const indexPatient = (p) => {
   if (!p) return null;
-  const name = String(p.name || p.fullName || '').trim();
+  const name = String(p.name || '').trim();
   const nameUpper = name.toUpperCase();
   const nameWords = nameUpper.split(/\s+/).filter(Boolean);
   const pid = String(p.patientId || p._id || '').trim().toUpperCase();
   const digits = pid.replace(/\D/g, '');
   const phone = String(p.phone || '').trim().toUpperCase();
   const famId = String(p.familyId || p.family?.familyId || '').trim().toUpperCase();
-  const area = String(p.area || p.family?.area || p.society || '').trim().toUpperCase();
+  const area = String(p.area || p.family?.area || '').trim().toUpperCase();
 
   // ONLY index patient's OWN searchable properties: name, patientId, phone
   // Exclude family headName so other family members are NEVER matched when searching by patient name!
@@ -71,8 +71,7 @@ const persistCacheToStorage = (list) => {
         houseNo: p.houseNo || p.family?.houseNo || '',
         gender: p.gender,
         phone: p.phone,
-        society: p.society,
-        area: p.area,
+        area: p.area || '',
         bloodGroup: p.bloodGroup,
         allergies: p.allergies,
         relation: p.relation,
@@ -82,8 +81,7 @@ const persistCacheToStorage = (list) => {
         family: p.family ? {
           familyId: p.family.familyId,
           headName: p.family.headName,
-          society: p.family.society,
-          area: p.family.area,
+          area: p.family.area || '',
           phone: p.family.phone,
           familyDue: p.family.familyDue,
           familyDeposit: p.family.familyDeposit,
@@ -288,7 +286,6 @@ export const searchFamiliesInMemory = (rawQuery = '', maxResults = 25) => {
       famMap.set(famId, {
         familyId: famId,
         headName: headName || p.name || 'Family Head',
-        society: p.family?.society || p.society || '',
         area: p.family?.area || p.area || '',
         houseNo: p.family?.houseNo || p.houseNo || '',
         phone: p.family?.phone || p.phone || '',
@@ -308,7 +305,7 @@ export const searchFamiliesInMemory = (rawQuery = '', maxResults = 25) => {
   }
 
   const matches = allFamilies.filter((fam) => {
-    const hay = `${fam.headName} FAM-${fam.familyId} ${fam.familyId} ${fam.phone} ${fam.area} ${fam.society}`.toUpperCase();
+    const hay = `${fam.headName} FAM-${fam.familyId} ${fam.familyId} ${fam.phone} ${fam.area}`.toUpperCase();
     return tokens.every((t) => hay.includes(t));
   });
 

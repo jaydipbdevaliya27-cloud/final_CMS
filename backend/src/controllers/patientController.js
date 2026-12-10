@@ -22,7 +22,6 @@ export const addPatientMember = async (req, res) => {
       ageRecordedAt,
       bloodGroup,
       allergies,
-      society,
       area,
       houseNo,
       phone,
@@ -60,7 +59,6 @@ export const addPatientMember = async (req, res) => {
         gender: gender ? String(gender).trim() : '',
         bloodGroup: toUpperTrim(bloodGroup),
         allergies: patientAllergies,
-        society: toUpperTrim(society),
         area: toUpperTrim(area),
         houseNo: toUpperTrim(houseNo),
         phone: phone ? phone.trim() : '',
@@ -68,7 +66,7 @@ export const addPatientMember = async (req, res) => {
         registrationDoneBy: 'Individual Patient',
       });
 
-      if (newPatient.area || newPatient.society) await autoSaveMasterItem('area', newPatient.area || newPatient.society);
+      if (newPatient.area) await autoSaveMasterItem('area', newPatient.area);
       if (patientAllergies.length > 0) {
         for (const al of patientAllergies) {
           await autoSaveMasterItem('allergy', al);
@@ -105,6 +103,7 @@ export const addPatientMember = async (req, res) => {
     const newPatient = await Patient.create({
       patientId,
       familyId: familyId.trim(),
+      familyRef: family._id,
       name: toUpperTrim(name),
       relation: relation ? toUpperTrim(relation) : 'MEMBER',
       age: toUpperTrim(age),
@@ -113,7 +112,6 @@ export const addPatientMember = async (req, res) => {
       gender: gender ? String(gender).trim() : '',
       bloodGroup: toUpperTrim(bloodGroup),
       allergies: patientAllergies,
-      society: society ? toUpperTrim(society) : toUpperTrim(family.society),
       area: area ? toUpperTrim(area) : toUpperTrim(family.area),
       houseNo: houseNo ? toUpperTrim(houseNo) : toUpperTrim(family.houseNo),
       phone: phone ? phone.trim() : family.phone || '',
@@ -126,7 +124,7 @@ export const addPatientMember = async (req, res) => {
     await family.save();
 
     // Auto-save any new area or allergies to Master Data
-    if (newPatient.area || newPatient.society) await autoSaveMasterItem('area', newPatient.area || newPatient.society);
+    if (newPatient.area) await autoSaveMasterItem('area', newPatient.area);
     if (patientAllergies.length > 0) {
       for (const al of patientAllergies) {
         await autoSaveMasterItem('allergy', al);
@@ -215,7 +213,7 @@ export const getPatients = async (req, res) => {
     const maxLimit = reqLimit ? parseInt(reqLimit, 10) : (search && search.trim() ? 50 : 10000);
 
     let patients = await Patient.find(query)
-      .select('patientId familyId name age dob ageRecordedAt houseNo gender bloodGroup allergies society area phone relation isHead totalDue deposit createdAt updatedAt')
+      .select('patientId familyId name age dob ageRecordedAt houseNo gender bloodGroup allergies area phone relation isHead totalDue deposit createdAt updatedAt')
       .limit(maxLimit)
       .lean();
 
@@ -247,7 +245,7 @@ export const getPatients = async (req, res) => {
     // Enrich with family info (headName, familyDue, area, etc.)
     const familyIds = [...new Set(patients.map((p) => p.familyId).filter(Boolean))];
     const families = await Family.find({ familyId: { $in: familyIds } })
-      .select('familyId headName society area phone familyDue familyDeposit')
+      .select('familyId headName area phone familyDue familyDeposit')
       .lean();
     const familyMap = {};
     families.forEach((f) => {
@@ -394,7 +392,6 @@ export const updatePatient = async (req, res) => {
     if (updateData.relation !== undefined) updateData.relation = toUpperTrim(updateData.relation);
     if (updateData.age !== undefined) updateData.age = toUpperTrim(updateData.age);
     if (updateData.bloodGroup !== undefined) updateData.bloodGroup = toUpperTrim(updateData.bloodGroup);
-    if (updateData.society !== undefined) updateData.society = toUpperTrim(updateData.society);
     if (updateData.area !== undefined) updateData.area = toUpperTrim(updateData.area);
     if (updateData.houseNo !== undefined) updateData.houseNo = toUpperTrim(updateData.houseNo);
     if (updateData.allergies !== undefined) {
@@ -417,6 +414,7 @@ export const updatePatient = async (req, res) => {
         });
       }
       updateData.familyId = targetFam.familyId;
+      updateData.familyRef = targetFam._id;
       updateData.isHead = String(targetFam.headPatientId || '') === String(patient._id);
       const headPat = targetFam.headPatientId
         ? await Patient.findById(targetFam.headPatientId).select('phone houseNo area').lean()
@@ -441,7 +439,6 @@ export const updatePatient = async (req, res) => {
           familyId: nextFamId,
           headName: cleanHead,
           headPatientId: patient._id,
-          society: updateData.society ?? patient.society ?? '',
           area: updateData.area ?? patient.area ?? '',
           houseNo: updateData.houseNo ?? patient.houseNo ?? '',
           phone: updateData.phone ?? patient.phone ?? '',
@@ -449,6 +446,7 @@ export const updatePatient = async (req, res) => {
           membersCount: 1,
         });
         updateData.familyId = nextFamId;
+        updateData.familyRef = createdFam._id;
         updateData.isHead = true;
         updateData.relation = 'SELF';
         linkedFamily = createdFam;
@@ -460,7 +458,6 @@ export const updatePatient = async (req, res) => {
           name: cleanHead,
           isHead: true,
           relation: 'SELF',
-          society: updateData.society ?? patient.society ?? '',
           area: updateData.area ?? patient.area ?? '',
           houseNo: updateData.houseNo ?? patient.houseNo ?? '',
           phone: updateData.phone ?? patient.phone ?? '',
@@ -470,20 +467,22 @@ export const updatePatient = async (req, res) => {
           familyId: nextFamId,
           headName: cleanHead,
           headPatientId: headPat._id,
-          society: updateData.society ?? patient.society ?? '',
           area: updateData.area ?? patient.area ?? '',
           houseNo: updateData.houseNo ?? patient.houseNo ?? '',
           phone: updateData.phone ?? patient.phone ?? '',
           registrationDoneBy: 'Self (Head of Family)',
           membersCount: 2,
         });
+        await Patient.findByIdAndUpdate(headPat._id, { $set: { familyRef: createdFam._id } });
         updateData.familyId = nextFamId;
+        updateData.familyRef = createdFam._id;
         updateData.isHead = false;
         updateData.relation = updateData.relation || 'MEMBER';
         linkedFamily = createdFam;
       }
     } else if (familyAction === 'unlink') {
       updateData.familyId = '';
+      updateData.familyRef = null;
       updateData.isHead = false;
       updateData.relation = 'INDIVIDUAL';
     }
@@ -509,14 +508,9 @@ export const updatePatient = async (req, res) => {
       linkedFamily = await Family.findOne({ familyId: patient.familyId });
     }
 
-    // If patient name changed, sync across visit, lab report, certificate records and family
+    // If patient name changed and this patient is Family Head, sync headName on Family
     if (updateData.name && updateData.name.trim() !== oldName) {
       const newName = updateData.name.trim();
-      await Promise.all([
-        Visit.updateMany({ patientId: patient.patientId }, { $set: { patientName: newName } }),
-        LabReport.updateMany({ patientId: patient.patientId }, { $set: { patientName: newName } }),
-        Certificate.updateMany({ patientId: patient.patientId }, { $set: { patientName: newName } }),
-      ]);
       if (patient.isHead && patient.familyId) {
         linkedFamily = await Family.findOneAndUpdate(
           { familyId: patient.familyId },
@@ -531,7 +525,6 @@ export const updatePatient = async (req, res) => {
       const famSync = {};
       if (updateData.houseNo !== undefined) famSync.houseNo = patient.houseNo || '';
       if (updateData.area !== undefined) famSync.area = patient.area || '';
-      if (updateData.society !== undefined) famSync.society = patient.society || '';
       if (updateData.phone !== undefined) famSync.phone = patient.phone || '';
       if (Object.keys(famSync).length > 0) {
         linkedFamily = await Family.findOneAndUpdate(

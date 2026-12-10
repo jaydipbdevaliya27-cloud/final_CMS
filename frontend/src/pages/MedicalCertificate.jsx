@@ -73,7 +73,6 @@ export const MedicalCertificate = () => {
   const [toDate, setToDate] = useState(todayStr);
   const [joiningDate, setJoiningDate] = useState(todayStr);
   const [restDays, setRestDays] = useState(1);
-  const [issuePlace, setIssuePlace] = useState('Ahmedabad');
   const [showDatesSummaryBox, setShowDatesSummaryBox] = useState(true);
   const [bodyText, setBodyText] = useState('');
 
@@ -382,7 +381,6 @@ export const MedicalCertificate = () => {
         toDate,
         joiningDate,
         restDays,
-        issuePlace: issuePlace.trim() || 'Ahmedabad',
         showDatesSummaryBox,
         bodyText: currentFormattedBody,
         digitalSignature,
@@ -583,7 +581,6 @@ export const MedicalCertificate = () => {
     toDate,
     joiningDate,
     restDays,
-    issuePlace: issuePlace || 'Ahmedabad',
     showDatesSummaryBox,
     bodyText: currentFormattedBody,
     clinicName: doctor?.clinicName || 'Dhyey Clinic & Nursing Home',

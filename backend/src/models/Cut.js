@@ -13,11 +13,6 @@ const cutSchema = new mongoose.Schema(
       trim: true,
       index: true,
     },
-    patientName: {
-      type: String,
-      trim: true,
-      default: '',
-    },
     category: {
       type: String,
       trim: true,
@@ -35,17 +30,7 @@ const cutSchema = new mongoose.Schema(
       default: 'Paid',
       index: true,
     },
-    paymentMode: {
-      type: String,
-      default: 'Cash',
-      trim: true,
-    },
     reference: {
-      type: String,
-      trim: true,
-      default: '',
-    },
-    notes: {
       type: String,
       trim: true,
       default: '',

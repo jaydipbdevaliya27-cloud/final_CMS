@@ -58,12 +58,7 @@ export const getExpenses = async (req, res) => {
     if (companyName && companyName.trim() && !companyName.toUpperCase().includes('ALL')) {
       const escapedComp = companyName.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       const compRegex = new RegExp(escapedComp, 'i');
-      andConditions.push({
-        $or: [
-          { companyName: compRegex },
-          { paidTo: compRegex },
-        ],
-      });
+      andConditions.push({ companyName: compRegex });
     }
 
     if (category && category.trim() && !category.toUpperCase().includes('ALL')) {
@@ -83,9 +78,7 @@ export const getExpenses = async (req, res) => {
         $or: [
           { companyName: regex },
           { category: regex },
-          { paidTo: regex },
           { description: regex },
-          { paymentMode: regex },
         ],
       });
     }
@@ -148,8 +141,6 @@ export const createExpense = async (req, res) => {
       category,
       amount,
       status = 'Unpaid',
-      paymentMode = 'Cash',
-      paidTo = '',
       description = '',
     } = req.body;
 
@@ -169,7 +160,7 @@ export const createExpense = async (req, res) => {
     }
 
     const cleanCategory = category.trim().toUpperCase();
-    const cleanCompany = (companyName || paidTo || '').trim().toUpperCase();
+    const cleanCompany = (companyName || '').trim().toUpperCase();
     const cleanStatus = status === 'Paid' ? 'Paid' : 'Unpaid';
     const todayStr = new Date().toISOString().split('T')[0];
 
@@ -179,8 +170,6 @@ export const createExpense = async (req, res) => {
       category: cleanCategory,
       amount: numAmount,
       status: cleanStatus,
-      paymentMode: (paymentMode || 'Cash').toUpperCase(),
-      paidTo: cleanCompany || paidTo.trim(),
       description: description.trim(),
     });
 
@@ -216,8 +205,6 @@ export const updateExpense = async (req, res) => {
       category,
       amount,
       status,
-      paymentMode,
-      paidTo,
       description,
     } = req.body;
 
@@ -247,8 +234,6 @@ export const updateExpense = async (req, res) => {
     if (status !== undefined) {
       expense.status = status === 'Paid' ? 'Paid' : 'Unpaid';
     }
-    if (paymentMode !== undefined) expense.paymentMode = (paymentMode || 'Cash').toUpperCase();
-    if (paidTo !== undefined) expense.paidTo = paidTo.trim();
     if (description !== undefined) expense.description = description.trim();
 
     await expense.save();

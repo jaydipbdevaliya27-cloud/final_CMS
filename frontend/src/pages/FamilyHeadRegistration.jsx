@@ -106,7 +106,6 @@ export const FamilyHeadRegistration = ({ onNavigateToAddMember, onNavigateToPati
     bloodGroup: '',
     allergy: '',
     houseNo: '',
-    society: '',
     area: '',
     registrationDoneBy: 'Self (Head of Family)',
     phone: '',
@@ -183,8 +182,7 @@ export const FamilyHeadRegistration = ({ onNavigateToAddMember, onNavigateToPati
           ? fam.headPatientId.allergies.join(', ')
           : '',
       houseNo: fam.houseNo || fam.headPatientId?.houseNo || '',
-      society: fam.society || fam.area || '',
-      area: fam.area || fam.society || '',
+      area: fam.area || '',
       registrationDoneBy: fam.registrationDoneBy || 'Self (Head of Family)',
       phone: fam.phone || '',
     });
@@ -205,7 +203,6 @@ export const FamilyHeadRegistration = ({ onNavigateToAddMember, onNavigateToPati
       bloodGroup: '',
       allergy: '',
       houseNo: '',
-      society: '',
       area: '',
       registrationDoneBy: 'Self (Head of Family)',
       phone: '',
@@ -278,7 +275,6 @@ export const FamilyHeadRegistration = ({ onNavigateToAddMember, onNavigateToPati
         bloodGroup: formData.bloodGroup === '-- Select --' ? '' : formData.bloodGroup,
         allergies: allergiesList,
         houseNo: formData.houseNo.trim(),
-        society: formData.area.trim() || formData.society.trim(),
         area: formData.area.trim(),
         registrationDoneBy: formData.registrationDoneBy,
         phone: formData.phone.trim(),
@@ -315,7 +311,6 @@ export const FamilyHeadRegistration = ({ onNavigateToAddMember, onNavigateToPati
             bloodGroup: '',
             allergy: '',
             houseNo: '',
-            society: '',
             area: '',
             registrationDoneBy: 'Self (Head of Family)',
             phone: '',
@@ -848,7 +843,7 @@ export const FamilyHeadRegistration = ({ onNavigateToAddMember, onNavigateToPati
                                 <div style={styles.memberInfoLeft}>
                                   <div style={styles.memberNameLine}>
                                     <span style={styles.memberBoldName}>
-                                      {m.name || m.fullName || fam.headName}
+                                      {m.name || fam.headName}
                                     </span>
                                     <span style={styles.memberRelationTag}>
                                       ({relationLabel})
@@ -868,7 +863,7 @@ export const FamilyHeadRegistration = ({ onNavigateToAddMember, onNavigateToPati
                                     }
                                   }}
                                   style={styles.memberRedirectBtn}
-                                  title={`Open Patient Record for ${m.name || m.fullName || fam.headName}`}
+                                  title={`Open Patient Record for ${m.name || fam.headName}`}
                                 >
                                   <span>{displayPid} &rarr;</span>
                                 </button>

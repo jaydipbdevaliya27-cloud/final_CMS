@@ -30,16 +30,6 @@ const expenseSchema = new mongoose.Schema(
       default: 'Unpaid',
       index: true,
     },
-    paymentMode: {
-      type: String,
-      default: 'Cash',
-      trim: true,
-    },
-    paidTo: {
-      type: String,
-      trim: true,
-      default: '',
-    },
     description: {
       type: String,
       trim: true,

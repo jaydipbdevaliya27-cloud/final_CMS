@@ -131,22 +131,6 @@ export const extractFlatLabValues = (report) => {
       val = report.values[test.key];
     } else if (lowerValuesMap[test.key.toLowerCase()] !== undefined) {
       val = lowerValuesMap[test.key.toLowerCase()];
-    } else if (test.legacySection && test.legacyKey && report[test.legacySection]) {
-      val = report[test.legacySection][test.legacyKey] || '';
-    }
-    if (!val && Array.isArray(report.specialFindings)) {
-      const testKeys = [test.key, test.legacyKey, test.label]
-        .filter(Boolean)
-        .map((k) => k.toLowerCase());
-      const sfMatch = report.specialFindings.find(
-        (s) =>
-          s &&
-          s.notes &&
-          String(s.notes).trim() !== '' &&
-          (testKeys.includes(String(s.key || '').toLowerCase()) ||
-            testKeys.includes(String(s.title || '').toLowerCase()))
-      );
-      if (sfMatch) val = sfMatch.notes;
     }
     flat[test.key] = val !== undefined && val !== null ? String(val) : '';
   }
@@ -154,7 +138,7 @@ export const extractFlatLabValues = (report) => {
 };
 
 /**
- * Normalize either new `report.findings` or legacy `report.specialFindings` into flat findings map.
+ * Normalize `report.findings` into flat findings map.
  */
 export const extractFlatLabFindings = (report) => {
   const flat = {};
@@ -181,15 +165,6 @@ export const extractFlatLabFindings = (report) => {
           notes = lowerFindingsMap[ck];
           break;
         }
-      }
-    }
-
-    if (!notes && Array.isArray(report?.specialFindings)) {
-      const matchedNotes = report.specialFindings
-        .filter((s) => s && s.notes && String(s.notes).trim() !== '' && candidateKeys.includes(String(s.key || '').toLowerCase()))
-        .map((s) => String(s.notes).trim());
-      if (matchedNotes.length > 0) {
-        notes = matchedNotes.join(', ');
       }
     }
 

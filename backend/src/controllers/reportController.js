@@ -89,7 +89,7 @@ export const getAreaWiseReport = async (req, res) => {
 
       areaStats[pArea].visits.push({
         ...v,
-        society: p?.society || '',
+        area: p?.area || '',
         phone: p?.phone || '',
       });
     });
@@ -234,16 +234,22 @@ export const getPatientHistoryReport = async (req, res) => {
 
     if (search && search.trim()) {
       const regex = new RegExp(search.trim(), 'i');
+      const [matchedPats, matchedFams] = await Promise.all([
+        Patient.find({ name: regex }).select('_id').lean(),
+        Family.find({ familyId: regex }).select('_id').lean(),
+      ]);
+      const matchedPatIds = matchedPats.map((p) => p._id);
+      const matchedFamIds = matchedFams.map((f) => f._id);
       query.$or = [
-        { patientName: regex },
         { patientId: regex },
-        { familyId: regex },
-        { complaint: regex },
+        { complaintList: regex },
+        ...(matchedPatIds.length > 0 ? [{ patientRef: { $in: matchedPatIds } }] : []),
+        ...(matchedFamIds.length > 0 ? [{ familyRef: { $in: matchedFamIds } }] : []),
       ];
     }
 
     if (complaint && complaint.trim()) {
-      query.complaint = new RegExp(complaint.trim(), 'i');
+      query.complaintList = new RegExp(complaint.trim(), 'i');
     }
 
     if (startDate && endDate) {
@@ -279,11 +285,14 @@ export const getPatientHistoryReport = async (req, res) => {
       const pat = patientMap[v.patientId];
       return {
         ...v,
+        patientName: pat?.name || 'Patient',
+        familyId: pat?.familyId || '',
+        complaint: (v.complaintList || []).filter(Boolean).join(', '),
+        investigation: (v.investigationList || []).map((i) => (typeof i === 'string' ? i : i?.reportType || '')).filter(Boolean).join(', '),
         patientAge: pat?.age || '',
         patientGender: pat?.gender || '',
         bloodGroup: pat?.bloodGroup || '',
         area: pat?.area || '',
-        society: pat?.society || '',
         phone: pat?.phone || '',
       };
     });

@@ -49,7 +49,7 @@ const mapTiming = (mealStr, doseStr) => {
   if (m === 'WITH FOOD' || m === 'WF') return { timing: 'WF', sosInstruction: '' };
   if (m) return { timing: 'SOS', sosInstruction: m };
   if (String(doseStr || '').trim() === '0-0-0-0') return { timing: 'SOS', sosInstruction: '' };
-  return { timing: 'AF', sosInstruction: '' };
+  return { timing: '', sosInstruction: '' };
 };
 
 const toVisitDate = (ts) => {
@@ -65,35 +65,31 @@ const toDateObj = (ts) => {
 };
 
 const buildLabReportData = (labObj) => {
-  const hematology = { hb: '', rbc: '', wbc: '', platelet: '', esr: '' };
-  const bloodGlucoseRenal = { rbs: '', fbs: '', ppbs: '', screatinin: '', vitb12: '' };
-  const differentialWbc = { bandCell: '', neutrophils: '', lymphocytes: '', eosinophils: '', monocytes: '', basophils: '', parasites: '' };
-  const thyroid = { t3: '', t4: '', tsh: '' };
   const values = {};
-  const specialFindings = [];
+  const findings = {};
   const summaryParts = [];
+  const knownKeys = new Set([
+    'hb', 'rbc', 'wbc', 'platelet', 'esr',
+    'rbs', 'fbs', 'ppbs', 'pp2bs', 'screatinin', 'vitb12',
+    'bandcell', 'neutrophils', 'lymphocytes', 'eosinophils', 'monocytes', 'basophils', 'parasites',
+    't3', 't4', 'tsh',
+  ]);
 
   for (const [rawKey, rawVal] of Object.entries(labObj || {})) {
     const val = String(rawVal ?? '').trim();
     if (!val) continue;
     const k = rawKey.trim().toLowerCase();
-    values[k] = val;
+    if (knownKeys.has(k)) {
+      values[k] = val;
+    } else {
+      findings[k] = val;
+    }
     summaryParts.push(`${k.toUpperCase()}: ${val}`);
-
-    if (k in hematology) hematology[k] = val;
-    else if (k in bloodGlucoseRenal) bloodGlucoseRenal[k] = val;
-    else if (k in differentialWbc) differentialWbc[k] = val;
-    else if (k in thyroid) thyroid[k] = val;
-    else specialFindings.push({ key: k, title: k.toUpperCase(), notes: val });
   }
 
   return {
-    hematology,
-    bloodGlucoseRenal,
-    differentialWbc,
-    thyroid,
-    specialFindings,
     values,
+    findings,
     summary: summaryParts.join(', '),
   };
 };
@@ -223,7 +219,6 @@ async function run() {
       headName,
       houseNo: meta.houseNo || '',
       area: meta.area || '',
-      society: meta.area || '',
       phone: meta.phone || '',
       membersCount: 0,
       familyDue: 0,
@@ -329,7 +324,6 @@ async function run() {
       phone: info.phone,
       houseNo: info.houseNo,
       area: info.area,
-      society: info.area,
       allergies: Array.from(info.allergies),
       isHead,
       relation: info.familyId ? (isHead ? 'SELF' : 'MEMBER') : 'INDIVIDUAL',
@@ -367,7 +361,6 @@ async function run() {
 
     const compList = safeJsonParse(row.complaints, []).map(upper).filter(Boolean);
     const ipdList = safeJsonParse(row.ipd_details, []).map(upper).filter(Boolean);
-    const allergyList = safeJsonParse(row.allergy, []).map(upper).filter(Boolean);
 
     const rawLabs = safeJsonParse(row.labs, []);
     const invList = (Array.isArray(rawLabs) ? rawLabs : [])
@@ -451,19 +444,15 @@ async function run() {
       sugar: upper(row.sugar),
       other: upper(row.others),
       reference: `SQLITE-${row.id}`,
-      investigation: invList.map((i) => i.reportType).join(', '),
       investigationList: invList,
-      complaint: compList.join(', '),
       complaintList: compList,
       treatments,
       prescriptions,
       dietary: upper(row.advice),
       ipdDetails: ipdList,
-      allergies: allergyList,
       charge,
       received,
       due,
-      labReport: labReportDoc,
       labReportId,
       createdAt,
       updatedAt: createdAt,
@@ -501,7 +490,6 @@ async function run() {
       category: 'EXTRA INCOME',
       amount: Math.max(0, Number(c.amount) || 0),
       status: 'Paid',
-      paymentMode: 'Cash',
       reference: `SQLITE-CUT-${c.id}`,
       createdAt: toDateObj(c.date_created),
       updatedAt: toDateObj(c.date_created),
@@ -519,7 +507,6 @@ async function run() {
       category: upper(e.category || 'BILL'),
       amount: Math.max(0, Number(e.amount) || 0),
       status: Number(e.is_paid) === 1 ? 'Paid' : 'Unpaid',
-      paymentMode: 'Cash',
       description: `SQLITE-EXP-${e.id}`,
       createdAt: toDateObj(e.date_created),
       updatedAt: toDateObj(e.date_created),

@@ -701,23 +701,6 @@ export const RecentHistory = ({
           variant: 'orange',
         });
       }
-
-      // Any extra legacy specialFindings not covered by ALL_LAB_TESTS or LAB_FINDING_BOXES
-      if (Array.isArray(rep.specialFindings)) {
-        const seenExtraSf = new Set();
-        rep.specialFindings.forEach((sf) => {
-          if (!sf || !sf.notes || String(sf.notes).trim() === '') return;
-          const sfKey = String(sf.key || '').trim().toLowerCase();
-          const sfTitle = String(sf.title || '').replace(/:$/, '').trim().toLowerCase();
-          if (handledKeys.has(sfKey) || handledKeys.has(sfTitle)) return;
-          const dedupId = sfKey || sfTitle;
-          if (seenExtraSf.has(dedupId)) return;
-          seenExtraSf.add(dedupId);
-          const nStr = String(sf.notes).trim();
-          const title = (sf.title || sf.key || 'Finding').replace(/:$/, '').trim().toUpperCase();
-          alerts.push({ type: 'lab', text: `${title} : ${nStr}`, variant: 'orange' });
-        });
-      }
     }
 
     return alerts;

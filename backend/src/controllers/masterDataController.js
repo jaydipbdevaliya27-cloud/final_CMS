@@ -85,31 +85,23 @@ const cascadeMasterChange = async ({ resolvedType, oldValue, newValue = '', isDe
     }
   } else if (resolvedType === 'complaint') {
     if (isDelete) {
-      const [listRes, strCount] = await Promise.all([
-        Visit.updateMany({ complaintList: { $regex: exactRegex } }, { $pull: { complaintList: { $regex: exactRegex } } }),
-        syncDelimitedField(Visit, 'complaint', exactRegex, partialRegex, '', true),
-      ]);
-      affected += (listRes.modifiedCount || 0) + strCount;
+      const listRes = await Visit.updateMany({ complaintList: { $regex: exactRegex } }, { $pull: { complaintList: { $regex: exactRegex } } });
+      affected += listRes.modifiedCount || 0;
     } else {
-      const [listRes, strCount] = await Promise.all([
-        Visit.updateMany(
-          { complaintList: { $regex: exactRegex } },
-          { $set: { 'complaintList.$[c]': newValue } },
-          { arrayFilters: [{ c: { $regex: exactRegex } }] }
-        ),
-        syncDelimitedField(Visit, 'complaint', exactRegex, partialRegex, newValue, false),
-      ]);
-      affected += (listRes.modifiedCount || 0) + strCount;
+      const listRes = await Visit.updateMany(
+        { complaintList: { $regex: exactRegex } },
+        { $set: { 'complaintList.$[c]': newValue } },
+        { arrayFilters: [{ c: { $regex: exactRegex } }] }
+      );
+      affected += listRes.modifiedCount || 0;
     }
   } else if (resolvedType === 'area') {
     const nextVal = isDelete ? '' : newValue;
-    const [pAreaRes, pSocRes, fAreaRes, fSocRes] = await Promise.all([
+    const [pAreaRes, fAreaRes] = await Promise.all([
       Patient.updateMany({ area: { $regex: exactRegex } }, { $set: { area: nextVal } }),
-      Patient.updateMany({ society: { $regex: exactRegex } }, { $set: { society: nextVal } }),
       Family.updateMany({ area: { $regex: exactRegex } }, { $set: { area: nextVal } }),
-      Family.updateMany({ society: { $regex: exactRegex } }, { $set: { society: nextVal } }),
     ]);
-    affected += (pAreaRes.modifiedCount || 0) + (pSocRes.modifiedCount || 0) + (fAreaRes.modifiedCount || 0) + (fSocRes.modifiedCount || 0);
+    affected += (pAreaRes.modifiedCount || 0) + (fAreaRes.modifiedCount || 0);
   } else if (resolvedType === 'ipd') {
     const res = isDelete
       ? await Visit.updateMany({ ipdDetails: { $regex: exactRegex } }, { $pull: { ipdDetails: { $regex: exactRegex } } })
@@ -121,21 +113,15 @@ const cascadeMasterChange = async ({ resolvedType, oldValue, newValue = '', isDe
     affected += res.modifiedCount || 0;
   } else if (resolvedType === 'investigation') {
     if (isDelete) {
-      const [listRes, strCount] = await Promise.all([
-        Visit.updateMany({ 'investigationList.reportType': { $regex: exactRegex } }, { $pull: { investigationList: { reportType: { $regex: exactRegex } } } }),
-        syncDelimitedField(Visit, 'investigation', exactRegex, partialRegex, '', true),
-      ]);
-      affected += (listRes.modifiedCount || 0) + strCount;
+      const listRes = await Visit.updateMany({ 'investigationList.reportType': { $regex: exactRegex } }, { $pull: { investigationList: { reportType: { $regex: exactRegex } } } });
+      affected += listRes.modifiedCount || 0;
     } else {
-      const [listRes, strCount] = await Promise.all([
-        Visit.updateMany(
-          { 'investigationList.reportType': { $regex: exactRegex } },
-          { $set: { 'investigationList.$[inv].reportType': newValue } },
-          { arrayFilters: [{ 'inv.reportType': { $regex: exactRegex } }] }
-        ),
-        syncDelimitedField(Visit, 'investigation', exactRegex, partialRegex, newValue, false),
-      ]);
-      affected += (listRes.modifiedCount || 0) + strCount;
+      const listRes = await Visit.updateMany(
+        { 'investigationList.reportType': { $regex: exactRegex } },
+        { $set: { 'investigationList.$[inv].reportType': newValue } },
+        { arrayFilters: [{ 'inv.reportType': { $regex: exactRegex } }] }
+      );
+      affected += listRes.modifiedCount || 0;
     }
   } else if (resolvedType === 'lab_name') {
     const nextVal = isDelete ? '' : newValue;
@@ -147,25 +133,15 @@ const cascadeMasterChange = async ({ resolvedType, oldValue, newValue = '', isDe
     affected += res.modifiedCount || 0;
   } else if (resolvedType === 'allergy') {
     if (isDelete) {
-      const [pRes, vRes] = await Promise.all([
-        Patient.updateMany({ allergies: { $regex: exactRegex } }, { $pull: { allergies: { $regex: exactRegex } } }),
-        Visit.updateMany({ allergies: { $regex: exactRegex } }, { $pull: { allergies: { $regex: exactRegex } } }),
-      ]);
-      affected += (pRes.modifiedCount || 0) + (vRes.modifiedCount || 0);
+      const pRes = await Patient.updateMany({ allergies: { $regex: exactRegex } }, { $pull: { allergies: { $regex: exactRegex } } });
+      affected += pRes.modifiedCount || 0;
     } else {
-      const [pRes, vRes] = await Promise.all([
-        Patient.updateMany(
-          { allergies: { $regex: exactRegex } },
-          { $set: { 'allergies.$[a]': newValue } },
-          { arrayFilters: [{ a: { $regex: exactRegex } }] }
-        ),
-        Visit.updateMany(
-          { allergies: { $regex: exactRegex } },
-          { $set: { 'allergies.$[a]': newValue } },
-          { arrayFilters: [{ a: { $regex: exactRegex } }] }
-        ),
-      ]);
-      affected += (pRes.modifiedCount || 0) + (vRes.modifiedCount || 0);
+      const pRes = await Patient.updateMany(
+        { allergies: { $regex: exactRegex } },
+        { $set: { 'allergies.$[a]': newValue } },
+        { arrayFilters: [{ a: { $regex: exactRegex } }] }
+      );
+      affected += pRes.modifiedCount || 0;
     }
   } else if (resolvedType === 'sos') {
     const nextVal = isDelete ? '' : newValue;
@@ -187,8 +163,7 @@ const cascadeMasterChange = async ({ resolvedType, oldValue, newValue = '', isDe
 // so composite strings are never stored into Master Data
 export const autoSaveMasterItem = async (type, value, shortcut = '', category = '') => {
   if (!value || typeof value !== 'string') return;
-  // Dietary items and deprecated society category are not auto-saved to Master Data
-  if (!type || type === 'dietary' || type === 'society') return;
+  if (!type || type === 'dietary') return;
   const trimmed = value.trim();
   if (!trimmed) return;
 

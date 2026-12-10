@@ -1,5 +1,25 @@
 import LabReport from '../models/LabReport.js';
 import Counter from '../models/Counter.js';
+import Patient from '../models/Patient.js';
+import Family from '../models/Family.js';
+import Doctor from '../models/Doctor.js';
+
+const formatLabReport = (r) => {
+  if (!r) return r;
+  const obj = typeof r.toObject === 'function' ? r.toObject() : { ...r };
+  const pat = obj.patientRef && typeof obj.patientRef === 'object' ? obj.patientRef : null;
+  const fam = obj.familyRef && typeof obj.familyRef === 'object' ? obj.familyRef : null;
+  const doc = obj.doctorRef && typeof obj.doctorRef === 'object' ? obj.doctorRef : null;
+  return {
+    ...obj,
+    patientRef: pat ? pat._id : obj.patientRef || null,
+    familyRef: fam ? fam._id : obj.familyRef || null,
+    doctorRef: doc ? doc._id : obj.doctorRef || null,
+    patientName: pat?.name || obj.patientName || '',
+    familyId: fam?.familyId || obj.familyId || '',
+    doctorName: doc?.name || obj.doctorName || 'Dr. Chirag Paghdal',
+  };
+};
 
 // Helper: Generate next Lab Report ID (e.g. REP-2026-0001)
 export const getNextReportId = async () => {
@@ -21,43 +41,42 @@ export const getNextReportId = async () => {
 // Helper: Compile short summary of non-empty findings for case sheet
 export const generateLabSummary = (data) => {
   const parts = [];
+  const v = data.values && typeof data.values === 'object' ? data.values : {};
 
-  const h = data.hematology || {};
   const cbcParts = [];
-  if (h.hb) cbcParts.push(`Hb ${h.hb}`);
-  if (h.wbc) cbcParts.push(`WBC ${h.wbc}`);
-  if (h.platelet) cbcParts.push(`Plat ${h.platelet}`);
-  if (h.esr) cbcParts.push(`ESR ${h.esr}`);
+  if (v.hb) cbcParts.push(`Hb ${v.hb}`);
+  if (v.wbc) cbcParts.push(`WBC ${v.wbc}`);
+  if (v.platelet) cbcParts.push(`Plat ${v.platelet}`);
+  if (v.esr) cbcParts.push(`ESR ${v.esr}`);
   if (cbcParts.length) parts.push(`CBC: ${cbcParts.join(', ')}`);
 
-  const g = data.bloodGlucoseRenal || {};
   const gParts = [];
-  if (g.rbs) gParts.push(`RBS ${g.rbs}`);
-  if (g.fbs) gParts.push(`FBS ${g.fbs}`);
-  if (g.ppbs) gParts.push(`PPBS ${g.ppbs}`);
-  if (g.screatinin) gParts.push(`S.Creat ${g.screatinin}`);
-  if (g.vitb12) gParts.push(`Vit B12 ${g.vitb12}`);
+  if (v.rbs) gParts.push(`RBS ${v.rbs}`);
+  if (v.fbs) gParts.push(`FBS ${v.fbs}`);
+  if (v.pp2bs || v.ppbs) gParts.push(`PPBS ${v.pp2bs || v.ppbs}`);
+  if (v.screatinin) gParts.push(`S.Creat ${v.screatinin}`);
+  if (v.vitb12) gParts.push(`Vit B12 ${v.vitb12}`);
   if (gParts.length) parts.push(`Renal/Sugar: ${gParts.join(', ')}`);
 
-  const t = data.thyroid || {};
   const tParts = [];
-  if (t.t3) tParts.push(`T3 ${t.t3}`);
-  if (t.t4) tParts.push(`T4 ${t.t4}`);
-  if (t.tsh) tParts.push(`TSH ${t.tsh}`);
+  if (v.t3) tParts.push(`T3 ${v.t3}`);
+  if (v.t4) tParts.push(`T4 ${v.t4}`);
+  if (v.tsh) tParts.push(`TSH ${v.tsh}`);
   if (tParts.length) parts.push(`Thyroid: ${tParts.join(', ')}`);
 
-  const s = data.specialFindings || [];
-  for (const item of s) {
-    if (item.notes && item.notes.trim()) {
-      parts.push(`${item.title}: ${item.notes.trim().slice(0, 40)}${item.notes.trim().length > 40 ? '...' : ''}`);
+  const f = data.findings && typeof data.findings === 'object' ? data.findings : {};
+  for (const [fk, fv] of Object.entries(f)) {
+    if (fv && String(fv).trim()) {
+      const txt = String(fv).trim();
+      parts.push(`${fk.toUpperCase()}: ${txt.slice(0, 40)}${txt.length > 40 ? '...' : ''}`);
     }
   }
 
-  if (parts.length === 0 && data.values && typeof data.values === 'object') {
-    const filled = Object.entries(data.values)
-      .filter(([, v]) => v !== undefined && v !== null && String(v).trim() !== '')
+  if (parts.length === 0 && Object.keys(v).length > 0) {
+    const filled = Object.entries(v)
+      .filter(([, val]) => val !== undefined && val !== null && String(val).trim() !== '')
       .slice(0, 6)
-      .map(([k, v]) => `${k.toUpperCase()} ${String(v).trim()}`);
+      .map(([k, val]) => `${k.toUpperCase()} ${String(val).trim()}`);
     if (filled.length) parts.push(filled.join(', '));
   }
 
@@ -73,56 +92,55 @@ export const createLabReport = async (req, res) => {
       patientId,
       familyId,
       patientName,
-      familyName,
       labName,
       doctorName,
-      caseNo,
       entryDate,
-      hematology,
-      bloodGlucoseRenal,
-      differentialWbc,
-      thyroid,
-      specialFindings,
       values,
       findings,
       visitId,
     } = req.body;
 
-    if (!patientId || !patientName) {
+    if (!patientId) {
       return res.status(400).json({
         success: false,
-        message: 'Patient ID and Name are required.',
+        message: 'Patient ID is required.',
       });
     }
 
     const reportId = await getNextReportId();
-    const summary = generateLabSummary(req.body);
+    const cleanValues = values && typeof values === 'object' ? values : {};
+    const summary = generateLabSummary({ values: cleanValues, findings });
+
+    const [patDoc, famDoc, docDoc] = await Promise.all([
+      Patient.findOne({ patientId }).select('_id familyRef').lean(),
+      familyId ? Family.findOne({ familyId }).select('_id').lean() : Promise.resolve(null),
+      Doctor.findOne().select('_id').lean(),
+    ]);
 
     const report = await LabReport.create({
       reportId,
       patientId,
-      familyId: familyId || '',
-      patientName: patientName.trim(),
-      familyName: familyName ? familyName.trim() : patientName.trim(),
+      patientRef: patDoc?._id || null,
+      familyRef: famDoc?._id || patDoc?.familyRef || null,
+      doctorRef: docDoc?._id || null,
       labName: labName ? labName.trim() : 'Diagnostic Laboratory Name',
-      doctorName: doctorName ? doctorName.trim() : 'Dr. Chirag Paghdal',
-      caseNo: caseNo ? caseNo.trim() : String(Date.now()).slice(-6),
       entryDate: entryDate || new Date().toISOString().split('T')[0],
-      hematology: hematology || {},
-      bloodGlucoseRenal: bloodGlucoseRenal || {},
-      differentialWbc: differentialWbc || {},
-      thyroid: thyroid || {},
-      specialFindings: specialFindings || [],
-      values: values || {},
+      values: cleanValues,
       findings: findings || {},
       summary,
       visitId: visitId || null,
     });
 
+    const populated = await LabReport.findById(report._id)
+      .populate('patientRef', 'patientId name')
+      .populate('familyRef', 'familyId headName')
+      .populate('doctorRef', 'name')
+      .lean();
+
     return res.status(201).json({
       success: true,
       message: 'Lab report created successfully.',
-      data: report,
+      data: formatLabReport(populated || report),
     });
   } catch (error) {
     console.error('Error creating lab report:', error);
@@ -148,12 +166,13 @@ export const getLabReports = async (req, res) => {
 
     if (search && search.trim()) {
       const regex = new RegExp(search.trim(), 'i');
+      const matchedPats = await Patient.find({ name: regex }).select('_id').lean();
+      const matchedPatIds = matchedPats.map((p) => p._id);
       query.$or = [
         { reportId: regex },
-        { patientName: regex },
-        { familyName: regex },
-        { caseNo: regex },
+        { patientId: regex },
         { summary: regex },
+        ...(matchedPatIds.length > 0 ? [{ patientRef: { $in: matchedPatIds } }] : []),
       ];
     }
 
@@ -163,12 +182,19 @@ export const getLabReports = async (req, res) => {
       if (endDate) query.entryDate.$lte = endDate;
     }
 
-    const reports = await LabReport.find(query).sort({ createdAt: -1 });
+    const reports = await LabReport.find(query)
+      .populate('patientRef', 'patientId name')
+      .populate('familyRef', 'familyId headName')
+      .populate('doctorRef', 'name')
+      .sort({ createdAt: -1 })
+      .lean();
+
+    const formatted = reports.map(formatLabReport);
 
     return res.status(200).json({
       success: true,
-      count: reports.length,
-      data: reports,
+      count: formatted.length,
+      data: formatted,
     });
   } catch (error) {
     console.error('Error fetching lab reports:', error);
@@ -189,10 +215,18 @@ export const getLabReportById = async (req, res) => {
     let report = null;
 
     if (id.match(/^[0-9a-fA-F]{24}$/)) {
-      report = await LabReport.findById(id);
+      report = await LabReport.findById(id)
+        .populate('patientRef', 'patientId name')
+        .populate('familyRef', 'familyId headName')
+        .populate('doctorRef', 'name')
+        .lean();
     }
     if (!report) {
-      report = await LabReport.findOne({ reportId: id });
+      report = await LabReport.findOne({ reportId: id })
+        .populate('patientRef', 'patientId name')
+        .populate('familyRef', 'familyId headName')
+        .populate('doctorRef', 'name')
+        .lean();
     }
 
     if (!report) {
@@ -204,7 +238,7 @@ export const getLabReportById = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      data: report,
+      data: formatLabReport(report),
     });
   } catch (error) {
     console.error('Error fetching lab report details:', error);

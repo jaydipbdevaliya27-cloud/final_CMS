@@ -18,11 +18,6 @@ const familySchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Patient',
     },
-    society: {
-      type: String,
-      trim: true,
-      default: '',
-    },
     area: {
       type: String,
       trim: true,
