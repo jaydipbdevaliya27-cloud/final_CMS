@@ -1415,14 +1415,15 @@ export const MedicalCertificate = () => {
             </span>
           </div>
 
-          {/* Body Paragraph — 1-line gap below Certificate ID row */}
+          {/* Body Paragraph — balanced left/right margin, larger serif font & comfortable line spacing */}
           <div style={{
             width: '100%',
-            marginTop: '8px',
-            padding: '2px 4px',
+            boxSizing: 'border-box',
+            marginTop: '14px',
+            padding: '8px 18px',
             fontFamily: 'Georgia, "Times New Roman", serif',
-            fontSize: '12px',
-            lineHeight: 1.75,
+            fontSize: '14.5px',
+            lineHeight: 2.05,
             color: '#000000',
             textAlign: 'justify',
             textJustify: 'inter-word',
