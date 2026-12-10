@@ -1418,11 +1418,11 @@ export const MedicalCertificate = () => {
             </span>
           </div>
 
-          {/* Body Paragraph — 2-line gap below Certificate ID row */}
+          {/* Body Paragraph — 1-line gap below Certificate ID row */}
           <div style={{
             width: '100%',
-            marginTop: '24px',
-            padding: '4px 4px',
+            marginTop: '8px',
+            padding: '2px 4px',
             fontFamily: 'Georgia, "Times New Roman", serif',
             fontSize: '12px',
             lineHeight: 1.75,
