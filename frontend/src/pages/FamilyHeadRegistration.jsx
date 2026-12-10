@@ -843,7 +843,7 @@ export const FamilyHeadRegistration = ({ onNavigateToAddMember, onNavigateToPati
                                 <div style={styles.memberInfoLeft}>
                                   <div style={styles.memberNameLine}>
                                     <span style={styles.memberBoldName}>
-                                      {m.name || m.fullName || fam.headName}
+                                      {m.name || fam.headName}
                                     </span>
                                     <span style={styles.memberRelationTag}>
                                       ({relationLabel})
@@ -863,7 +863,7 @@ export const FamilyHeadRegistration = ({ onNavigateToAddMember, onNavigateToPati
                                     }
                                   }}
                                   style={styles.memberRedirectBtn}
-                                  title={`Open Patient Record for ${m.name || m.fullName || fam.headName}`}
+                                  title={`Open Patient Record for ${m.name || fam.headName}`}
                                 >
                                   <span>{displayPid} &rarr;</span>
                                 </button>

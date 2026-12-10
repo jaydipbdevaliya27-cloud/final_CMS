@@ -235,7 +235,7 @@ export const getFamilies = async (req, res) => {
 
     const familyIds = families.map((f) => f.familyId);
     const members = await Patient.find({ familyId: { $in: familyIds } })
-      .select('patientId familyId name fullName relation isHead allergies age dob ageRecordedAt gender phone houseNo area')
+      .select('patientId familyId name relation isHead allergies age dob ageRecordedAt gender phone houseNo area')
       .sort({ isHead: -1, createdAt: 1 });
 
     const membersByFamId = {};

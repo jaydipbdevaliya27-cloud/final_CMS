@@ -5,7 +5,7 @@ const LOCAL_STORAGE_CACHE_KEY = 'cms_patient_cache_v8';
 // Index patient for sub-millisecond prefix & multi-token search
 const indexPatient = (p) => {
   if (!p) return null;
-  const name = String(p.name || p.fullName || '').trim();
+  const name = String(p.name || '').trim();
   const nameUpper = name.toUpperCase();
   const nameWords = nameUpper.split(/\s+/).filter(Boolean);
   const pid = String(p.patientId || p._id || '').trim().toUpperCase();

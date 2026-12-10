@@ -96,7 +96,7 @@ export const InvestigationReportModal = ({
     return {
       patientId: patient?.patientId || initialReport?.patientId || 'TEMP-PID',
       familyId: patient?.familyId || initialReport?.familyId || '',
-      patientName: initialReport?.patientName || patient?.name || patient?.fullName || 'Patient',
+      patientName: initialReport?.patientName || patient?.name || 'Patient',
       labName: initialReport?.labName || 'Clinic Lab Investigation',
       doctorName: initialReport?.doctorName || doctor?.name || 'Dr. Chirag Paghdal',
       entryDate: initialReport?.entryDate || todayStr(),

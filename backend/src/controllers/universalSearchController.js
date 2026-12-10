@@ -76,7 +76,7 @@ export const universalSearch = async (req, res) => {
 
       // Fetch ALL members belonging to these matched family IDs
       const members = await Patient.find({ familyId: { $in: matchedFamilyIds } })
-        .select('patientId familyId name fullName relation isHead age gender bloodGroup allergies area phone totalDue createdAt')
+        .select('patientId familyId name relation isHead age gender bloodGroup allergies area phone totalDue createdAt')
         .sort({ isHead: -1, createdAt: 1 })
         .limit(30)
         .lean();
@@ -106,7 +106,7 @@ export const universalSearch = async (req, res) => {
       }
 
       const patients = await Patient.find({ $or: patientOrConditions })
-        .select('patientId familyId name fullName relation isHead age gender bloodGroup allergies area phone totalDue createdAt')
+        .select('patientId familyId name relation isHead age gender bloodGroup allergies area phone totalDue createdAt')
         .limit(50)
         .lean();
 
