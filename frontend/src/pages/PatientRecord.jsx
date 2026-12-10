@@ -1314,10 +1314,13 @@ export const PatientRecord = ({
     if (!fam) return;
     const famPhone = fam.phone || fam.headPatientId?.phone || '';
     const famHouse = fam.houseNo || fam.headPatientId?.houseNo || '';
-    const famArea = fam.area || fam.headPatientId?.area || fam.society || '';
+    const famArea = fam.area || fam.headPatientId?.area || fam.society || fam.headPatientId?.society || '';
     if (famPhone) setPatientPhone(famPhone);
     if (famHouse) setPatientHouseNo(famHouse);
-    if (famArea) setPatientArea(famArea);
+    if (famArea) {
+      setPatientArea(famArea);
+      setPatientSociety(famArea);
+    }
   };
 
   const handleSelectExistingFamilyHead = (fam) => {
@@ -1387,7 +1390,9 @@ export const PatientRecord = ({
         currentPatientRef.current = updatedPatient;
         setPatientPhone(res.patient.phone || '');
         setPatientHouseNo(res.patient.houseNo || '');
-        setPatientArea(res.patient.area || '');
+        const resolvedArea = res.patient.area || res.patient.society || res.family?.area || res.family?.society || '';
+        setPatientArea(resolvedArea);
+        setPatientSociety(resolvedArea);
         updateCachedPatient(updatedPatient);
         restoreExistingPatientHeadState(updatedPatient);
         showToast('Family Head updated successfully!');
