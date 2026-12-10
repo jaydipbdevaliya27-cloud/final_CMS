@@ -1310,6 +1310,16 @@ export const PatientRecord = ({
     }
   };
 
+  const applyFamilyContactDefaults = (fam) => {
+    if (!fam) return;
+    const famPhone = fam.phone || fam.headPatientId?.phone || '';
+    const famHouse = fam.houseNo || fam.headPatientId?.houseNo || '';
+    const famArea = fam.area || fam.headPatientId?.area || fam.society || '';
+    if (famPhone) setPatientPhone(famPhone);
+    if (famHouse) setPatientHouseNo(famHouse);
+    if (famArea) setPatientArea(famArea);
+  };
+
   const handleSelectExistingFamilyHead = (fam) => {
     if (!fam) return;
     const activePat = currentPatientRef.current || currentPatient;
@@ -1318,6 +1328,7 @@ export const PatientRecord = ({
       if (fam.familyId === activePat.familyId) {
         setSelectedFamily(fam);
         setFamilyHeadName(fam.headName || '');
+        applyFamilyContactDefaults(fam);
         focusAgeField();
         return;
       }
@@ -1331,6 +1342,7 @@ export const PatientRecord = ({
     }
     setSelectedFamily(fam);
     setFamilyHeadName(fam.headName || '');
+    applyFamilyContactDefaults(fam);
     setShowFamilyHeadDropdown(false);
     focusAgeField();
   };
@@ -1373,6 +1385,9 @@ export const PatientRecord = ({
         };
         setCurrentPatient(updatedPatient);
         currentPatientRef.current = updatedPatient;
+        setPatientPhone(res.patient.phone || '');
+        setPatientHouseNo(res.patient.houseNo || '');
+        setPatientArea(res.patient.area || '');
         updateCachedPatient(updatedPatient);
         restoreExistingPatientHeadState(updatedPatient);
         showToast('Family Head updated successfully!');
@@ -6045,6 +6060,12 @@ export const PatientRecord = ({
                           setEditHeadSearch(fam.headName);
                           setEditFamilyAction('link-existing');
                           setShowEditHeadDropdown(false);
+                          setEditFormData((prev) => ({
+                            ...prev,
+                            phone: fam.phone || fam.headPatientId?.phone || prev.phone,
+                            houseNo: fam.houseNo || fam.headPatientId?.houseNo || prev.houseNo,
+                            area: fam.area || fam.headPatientId?.area || fam.society || prev.area,
+                          }));
                         }}
                         style={{
                           padding: '7px 10px',

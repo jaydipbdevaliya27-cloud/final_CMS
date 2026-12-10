@@ -418,6 +418,18 @@ export const updatePatient = async (req, res) => {
       }
       updateData.familyId = targetFam.familyId;
       updateData.isHead = String(targetFam.headPatientId || '') === String(patient._id);
+      const headPat = targetFam.headPatientId
+        ? await Patient.findById(targetFam.headPatientId).select('phone houseNo area').lean()
+        : null;
+      if (updateData.phone === undefined) {
+        updateData.phone = targetFam.phone || headPat?.phone || patient.phone || '';
+      }
+      if (updateData.houseNo === undefined) {
+        updateData.houseNo = headPat?.houseNo || patient.houseNo || '';
+      }
+      if (updateData.area === undefined) {
+        updateData.area = targetFam.area || headPat?.area || patient.area || '';
+      }
       linkedFamily = targetFam;
     } else if (familyAction === 'create-head' && newFamilyHeadName && String(newFamilyHeadName).trim()) {
       const cleanHead = toUpperTrim(newFamilyHeadName);
