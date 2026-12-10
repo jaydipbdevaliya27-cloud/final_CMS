@@ -1418,24 +1418,19 @@ export const MedicalCertificate = () => {
             </span>
           </div>
 
-          {/* Body Paragraph — vertically centered in the middle of the page */}
+          {/* Body Paragraph — 2-line gap below Certificate ID row */}
           <div style={{
-            flex: 1,
-            display: 'flex',
-            alignItems: 'center',
-            padding: '10px 4px',
+            width: '100%',
+            marginTop: '24px',
+            padding: '4px 4px',
+            fontFamily: 'Georgia, "Times New Roman", serif',
+            fontSize: '12px',
+            lineHeight: 1.75,
+            color: '#000000',
+            textAlign: 'justify',
+            textJustify: 'inter-word',
           }}>
-            <div style={{
-              width: '100%',
-              fontFamily: 'Georgia, "Times New Roman", serif',
-              fontSize: '12px',
-              lineHeight: 1.75,
-              color: '#000000',
-              textAlign: 'justify',
-              textJustify: 'inter-word',
-            }}>
-              {renderBoldFormattedBody(activePrintCert.bodyText, activePrintCert)}
-            </div>
+            {renderBoldFormattedBody(activePrintCert.bodyText, activePrintCert)}
           </div>
 
           {/* Bottom Block: Dates Summary Box (just above signature) + Doctor Signature */}
