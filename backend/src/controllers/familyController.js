@@ -187,13 +187,16 @@ export const getFamilies = async (req, res) => {
   try {
     const { search, limit: reqLimit } = req.query;
     const maxLimit = Math.min(Math.max(parseInt(reqLimit, 10) || 50, 1), 500);
+    const hasSearch = Boolean(search && search.trim());
+    const rawSearch = hasSearch ? search.trim() : '';
+    const searchUpper = rawSearch.toUpperCase();
     let query = {};
+    let candidateFamIdArr = [];
 
-    if (search && search.trim()) {
-      const rawSearch = search.trim();
+    if (hasSearch) {
       const regex = new RegExp(escapeRegex(rawSearch), 'i');
 
-      const candidateFamIdArr = buildFamilyIdCandidates(rawSearch);
+      candidateFamIdArr = buildFamilyIdCandidates(rawSearch);
       const { stripped: pidStripped, candidates: pidCandidates } = buildPatientIdCandidates(rawSearch);
 
       // Also search patients for matching member names, patient IDs, etc.
@@ -223,11 +226,13 @@ export const getFamilies = async (req, res) => {
       };
     }
 
+    const fetchLimit = hasSearch ? Math.max(maxLimit, 200) : maxLimit;
+
     const [totalCount, families] = await Promise.all([
       Family.countDocuments(query),
       Family.find(query)
         .sort({ createdAt: -1 })
-        .limit(maxLimit)
+        .limit(fetchLimit)
         .populate('headPatientId', 'age dob ageRecordedAt gender bloodGroup allergies houseNo area')
         .lean(),
     ]);
@@ -248,11 +253,48 @@ export const getFamilies = async (req, res) => {
       membersByFamId[m.familyId].push(m);
     }
 
-    const enrichedFamilies = families.map((fam) => ({
+    let enrichedFamilies = families.map((fam) => ({
       ...fam,
       members: membersByFamId[fam.familyId] || [],
       membersCount: (membersByFamId[fam.familyId] || []).length || fam.membersCount || 1,
     }));
+
+    if (hasSearch && searchUpper) {
+      const famCandSet = new Set(candidateFamIdArr.map((x) => String(x).toUpperCase()));
+      const rankFamily = (fam) => {
+        const head = (fam.headName || '').toUpperCase();
+        const headPos = head.indexOf(searchUpper);
+        if (headPos === 0) return [0, 0, head];
+        if (headPos > 0) return [1, headPos, head];
+
+        const fid = (fam.familyId || '').toUpperCase();
+        if (famCandSet.has(fid) || fid.includes(searchUpper)) return [2, 0, head];
+
+        let bestMemberPos = 9999;
+        for (const m of fam.members || []) {
+          const mName = (m.name || '').toUpperCase();
+          const mPid = (m.patientId || '').toUpperCase();
+          if (mPid.includes(searchUpper)) {
+            bestMemberPos = Math.min(bestMemberPos, 0);
+          } else {
+            const mp = mName.indexOf(searchUpper);
+            if (mp !== -1) bestMemberPos = Math.min(bestMemberPos, mp);
+          }
+        }
+        if (bestMemberPos < 9999) return [3, bestMemberPos, head];
+
+        return [4, 0, head];
+      };
+
+      enrichedFamilies.sort((a, b) => {
+        const [ta, pa, ha] = rankFamily(a);
+        const [tb, pb, hb] = rankFamily(b);
+        if (ta !== tb) return ta - tb;
+        if (pa !== pb) return pa - pb;
+        return ha.localeCompare(hb);
+      });
+      enrichedFamilies = enrichedFamilies.slice(0, maxLimit);
+    }
 
     return res.status(200).json({
       success: true,

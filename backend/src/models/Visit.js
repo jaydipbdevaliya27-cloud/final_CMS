@@ -26,7 +26,7 @@ const investigationItemSchema = new mongoose.Schema(
   {
     id: { type: String, default: '' },
     reportType: { type: String, trim: true, default: '' },
-    labName: { type: String, trim: true, default: 'CARE' },
+    labName: { type: String, trim: true, default: '' },
   },
   { _id: false }
 );

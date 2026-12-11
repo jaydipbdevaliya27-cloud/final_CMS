@@ -353,13 +353,13 @@ export const importSqliteBuffer = async (buffer, doctorId = null) => {
       const investigationList = rawLabs
         .map((l) => {
           if (typeof l === 'string') {
-            return { id: '', reportType: upper(l), labName: 'CARE' };
+            return { id: '', reportType: upper(l), labName: '' };
           }
           if (l && typeof l === 'object') {
             return {
               id: String(l.id || ''),
               reportType: upper(l.reportType || l.type || l.name),
-              labName: upper(l.labName || 'CARE') || 'CARE',
+              labName: upper(l.labName || ''),
             };
           }
           return null;
@@ -428,7 +428,7 @@ export const importSqliteBuffer = async (buffer, doctorId = null) => {
             familyRef: fam ? fam._id : null,
             doctorRef: doctorId || null,
             entryDate: visitDate,
-            labName: String(row.lab_report_name || '').trim() || investigationList[0]?.labName || 'CARE',
+            labName: String(row.lab_report_name || '').trim() || investigationList[0]?.labName || '',
             values,
             findings,
             summary,
@@ -677,7 +677,7 @@ export const exportMongoToSqliteBuffer = async () => {
         .map((i) => ({
           id: i.id || '',
           reportType: i.reportType,
-          labName: i.labName || 'CARE',
+          labName: i.labName || '',
         }));
       const clinicMeds = (v.treatments || []).map((t) => ({
         name: t.item || '',

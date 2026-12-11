@@ -209,7 +209,7 @@ input:focus, select:focus, textarea:focus {
     height: auto !important;
     max-height: 204mm !important;
     margin: 0 !important;
-    padding: 4mm 7mm 5mm 7mm !important;
+    padding: 6mm 8mm 6mm 8mm !important;
     background: #FFFFFF !important;
     color: #000000 !important;
     box-shadow: none !important;
@@ -229,7 +229,7 @@ input:focus, select:focus, textarea:focus {
 
   /* Support for Pre-printed Stationery Pad Feed (Letterhead & footer pre-printed on doctor stationery) */
   #printable-rx.pad-only-mode {
-    padding: 38mm 7mm 6mm 7mm !important;
+    padding: 44mm 8mm 18mm 8mm !important;
   }
   #printable-rx.pad-only-mode .letterpad-preprinted-header {
     display: none !important;
@@ -285,12 +285,12 @@ input:focus, select:focus, textarea:focus {
   #printable-rx .rhPatientInfoBlock,
   #printable-rx [style*="photoPatientInfoBlock"],
   #printable-rx [style*="rhPatientInfoBlock"] {
-    margin: 3px 0 5px 0 !important;
-    padding: 5px 8px !important;
+    margin: 2px 0 4px 0 !important;
+    padding: 4px 7px !important;
     border: 1.5px solid #000000 !important;
     border-radius: 5px !important;
     gap: 2px !important;
-    font-size: 11px !important;
+    font-size: 10.5px !important;
     font-weight: 700 !important;
   }
 
@@ -316,16 +316,16 @@ input:focus, select:focus, textarea:focus {
     box-sizing: border-box !important;
   }
   #printable-rx th {
-    padding: 4px 4px !important;
-    font-size: 11px !important;
+    padding: 3px 4px !important;
+    font-size: 10.5px !important;
     font-weight: 800 !important;
     border-bottom: 1.5px solid #000000 !important;
     box-sizing: border-box !important;
     word-break: break-word !important;
   }
   #printable-rx td {
-    padding: 4px 4px !important;
-    font-size: 11.5px !important;
+    padding: 3px 4px !important;
+    font-size: 10.5px !important;
     font-weight: 800 !important;
     border-bottom: 0.5px solid #E2E8F0 !important;
     box-sizing: border-box !important;

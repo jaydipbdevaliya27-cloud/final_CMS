@@ -321,10 +321,10 @@ export const recordVisit = async (req, res) => {
           .map((i) => ({
             id: String(i.id || Date.now() + '-' + Math.random()),
             reportType: String(i.reportType || i).trim().toUpperCase(),
-            labName: String(i.labName || 'CARE').trim().toUpperCase(),
+            labName: String(i.labName || '').trim().toUpperCase(),
           }))
       : (investigation && typeof investigation === 'string'
-          ? investigation.split(',').map((s, idx) => ({ id: `${Date.now()}-${idx}`, reportType: s.trim().toUpperCase(), labName: 'CARE' })).filter((i) => i.reportType)
+          ? investigation.split(',').map((s, idx) => ({ id: `${Date.now()}-${idx}`, reportType: s.trim().toUpperCase(), labName: '' })).filter((i) => i.reportType)
           : []);
 
     const cleanInvString = investigation && investigation.trim()
@@ -645,10 +645,10 @@ export const updateVisit = async (req, res) => {
           .map((i) => ({
             id: String(i.id || Date.now() + '-' + Math.random()),
             reportType: String(i.reportType || i).trim().toUpperCase(),
-            labName: String(i.labName || 'CARE').trim().toUpperCase(),
+            labName: String(i.labName || '').trim().toUpperCase(),
           }))
       : (investigation && typeof investigation === 'string'
-          ? investigation.split(',').map((s, idx) => ({ id: `${Date.now()}-${idx}`, reportType: s.trim().toUpperCase(), labName: 'CARE' })).filter((i) => i.reportType)
+          ? investigation.split(',').map((s, idx) => ({ id: `${Date.now()}-${idx}`, reportType: s.trim().toUpperCase(), labName: '' })).filter((i) => i.reportType)
           : (visit.investigationList || []));
 
     const cleanInvString = investigation && investigation.trim()

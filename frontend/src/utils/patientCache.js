@@ -207,11 +207,10 @@ export const searchPatientsInMemory = (rawQuery, maxResults = 35) => {
   if (tokens.length === 0) return [];
 
   const isPureDigits = /^\d+$/.test(query);
-  const isPidQuery = /^(P|PAT)[-\s]*\d+/i.test(query) || /^P\d+$/i.test(query);
+  const isPidQuery = /^(PT|PAT|P)[-\s]*\d+/i.test(query) || /^P-IND-/i.test(query) || /\d+-\d+/.test(query);
 
   const exactMatches = [];
-  const namePrefixMatches = [];
-  const nameTokenMatches = [];
+  const nameMatches = [];
   const idOrPhoneMatches = [];
 
   const len = patientCache.length;
@@ -230,7 +229,7 @@ export const searchPatientsInMemory = (rawQuery, maxResults = 35) => {
     }
 
     if (isPidQuery) {
-      // Explicit Patient ID query (P-00001)
+      // Explicit Patient ID query (PT-000001, P-00001-1, P-IND-1)
       if (p._pid && p._pid.includes(query)) {
         idOrPhoneMatches.push(p);
       }
@@ -248,21 +247,21 @@ export const searchPatientsInMemory = (rawQuery, maxResults = 35) => {
     }
     if (!matchesAllTokens) continue;
 
-    // Prioritized Bucketing:
     if (nameUpper === query) {
       exactMatches.push(p);
-    } else if (nameUpper.startsWith(query)) {
-      namePrefixMatches.push(p);
     } else {
-      nameTokenMatches.push(p);
+      const pos = nameUpper.indexOf(tokens[0]);
+      nameMatches.push({ p, pos: pos === -1 ? 9999 : pos, nameUpper });
     }
   }
 
-  // Sort within groups: shorter names closer to query length come first
-  namePrefixMatches.sort((a, b) => a._nameUpper.length - b._nameUpper.length || a._nameUpper.localeCompare(b._nameUpper));
-  nameTokenMatches.sort((a, b) => a._nameUpper.length - b._nameUpper.length || a._nameUpper.localeCompare(b._nameUpper));
+  // Sort left-to-right by match position (0 -> 1 -> 2 ...), then alphabetically
+  nameMatches.sort((a, b) => {
+    if (a.pos !== b.pos) return a.pos - b.pos;
+    return a.nameUpper.localeCompare(b.nameUpper);
+  });
 
-  return [...exactMatches, ...namePrefixMatches, ...nameTokenMatches, ...idOrPhoneMatches].slice(0, maxResults);
+  return [...exactMatches, ...nameMatches.map((x) => x.p), ...idOrPhoneMatches].slice(0, maxResults);
 };
 
 /**

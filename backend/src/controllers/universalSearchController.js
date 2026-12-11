@@ -87,38 +87,28 @@ export const universalSearch = async (req, res) => {
 
     const patients = await Patient.find({ $or: patientOrConditions })
       .select('patientId familyId name relation isHead age gender bloodGroup allergies area phone totalDue createdAt')
-      .limit(50)
+      .limit(200)
       .lean();
 
-      // Sort patients by relevance to query
-      const queryUpper = rawQuery.toUpperCase();
-      patients.sort((a, b) => {
-        const aName = (a.name || '').toUpperCase();
-        const bName = (b.name || '').toUpperCase();
-        const aExact = aName === queryUpper;
-        const bExact = bName === queryUpper;
-        if (aExact && !bExact) return -1;
-        if (!aExact && bExact) return 1;
+    // Sort patients left-to-right by match position
+    const queryUpper = rawQuery.toUpperCase();
+    const firstToken = queryUpper.split(/\s+/).filter(Boolean)[0] || queryUpper;
+    patients.sort((a, b) => {
+      const aName = (a.name || '').toUpperCase();
+      const bName = (b.name || '').toUpperCase();
+      const aExact = aName === queryUpper;
+      const bExact = bName === queryUpper;
+      if (aExact && !bExact) return -1;
+      if (!aExact && bExact) return 1;
 
-        const aStarts = aName.startsWith(queryUpper);
-        const bStarts = bName.startsWith(queryUpper);
-        if (aStarts && !bStarts) return -1;
-        if (!aStarts && bStarts) return 1;
+      const aPos = aName.indexOf(firstToken);
+      const bPos = bName.indexOf(firstToken);
+      const aIdx = aPos === -1 ? 9999 : aPos;
+      const bIdx = bPos === -1 ? 9999 : bPos;
+      if (aIdx !== bIdx) return aIdx - bIdx;
 
-        const aPid = (a.patientId || '').toUpperCase();
-        const bPid = (b.patientId || '').toUpperCase();
-        const aPidStarts = aPid.startsWith(queryUpper);
-        const bPidStarts = bPid.startsWith(queryUpper);
-        if (aPidStarts && !bPidStarts) return -1;
-        if (!aPidStarts && bPidStarts) return 1;
-
-        const aWordStarts = aName.split(/\s+/).some((w) => w.startsWith(queryUpper));
-        const bWordStarts = bName.split(/\s+/).some((w) => w.startsWith(queryUpper));
-        if (aWordStarts && !bWordStarts) return -1;
-        if (!aWordStarts && bWordStarts) return 1;
-
-        return aName.length - bName.length || aName.localeCompare(bName);
-      });
+      return aName.localeCompare(bName);
+    });
 
       return res.status(200).json({
         success: true,

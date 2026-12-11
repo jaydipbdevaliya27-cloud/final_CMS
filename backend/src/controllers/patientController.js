@@ -215,14 +215,16 @@ export const getPatients = async (req, res) => {
 
     // Fast selective limits: up to 10,000 for RAM preloading, 50 for live network search
     const maxLimit = reqLimit ? parseInt(reqLimit, 10) : (search && search.trim() ? 50 : 10000);
+    const fetchLimit = isNameSearch ? Math.max(maxLimit, 300) : maxLimit;
 
     let patients = await Patient.find(query)
       .select('patientId familyId name age dob ageRecordedAt houseNo gender bloodGroup allergies area phone relation isHead totalDue deposit createdAt updatedAt')
-      .limit(maxLimit)
+      .limit(fetchLimit)
       .lean();
 
-    // When searching by patient name, sort by relevance so the exact name match is ALWAYS first!
+    // When searching by patient name, sort left-to-right by match position (0 -> 1 -> 2 ...)
     if (isNameSearch && searchUpper) {
+      const firstToken = searchUpper.split(/\s+/).filter(Boolean)[0] || searchUpper;
       patients.sort((a, b) => {
         const aName = (a.name || '').toUpperCase();
         const bName = (b.name || '').toUpperCase();
@@ -233,15 +235,17 @@ export const getPatients = async (req, res) => {
         if (aExact && !bExact) return -1;
         if (!aExact && bExact) return 1;
 
-        // 2. Starts with query
-        const aStarts = aName.startsWith(searchUpper);
-        const bStarts = bName.startsWith(searchUpper);
-        if (aStarts && !bStarts) return -1;
-        if (!aStarts && bStarts) return 1;
+        // 2. Left-to-right match position
+        const aPos = aName.indexOf(firstToken);
+        const bPos = bName.indexOf(firstToken);
+        const aIdx = aPos === -1 ? 9999 : aPos;
+        const bIdx = bPos === -1 ? 9999 : bPos;
+        if (aIdx !== bIdx) return aIdx - bIdx;
 
-        // 3. Closest length to search query
-        return aName.length - bName.length || aName.localeCompare(bName);
+        // 3. Alphabetical tie-breaker
+        return aName.localeCompare(bName);
       });
+      patients = patients.slice(0, maxLimit);
     } else {
       patients.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
     }
