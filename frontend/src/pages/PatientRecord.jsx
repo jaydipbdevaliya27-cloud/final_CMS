@@ -3111,12 +3111,8 @@ export const PatientRecord = ({
                                             ? new Date(v.createdAt || v.updatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true })
                                             : null;
 
-                                          const isEdited = Boolean(
-                                            v.isEdited ||
-                                            (v.updatedAt && v.createdAt && new Date(v.updatedAt).getTime() - new Date(v.createdAt).getTime() > 2000)
-                                          );
                                           const isEvenCase = vIdx % 2 === 0;
-                                          const accentColor = isEvenCase ? '#0D5C4E' : '#0D5C4E';
+                                          const accentColor = isEvenCase ? '#0D5C4E' : '#2563EB';
                                           const cardBg = isEvenCase ? '#FFFFFF' : '#F8FAFC';
 
                                           return (
@@ -3130,13 +3126,6 @@ export const PatientRecord = ({
                                               style={{
                                                 display: 'flex',
                                                 flexDirection: 'column',
-                                                gap: 3,
-                                                fontSize: 11,
-                                                backgroundColor: '#FFFFFF',
-                                                padding: '6px 9px',
-                                                borderRadius: 6,
-                                                border: '1px solid #E2E8F0',
-                                                boxShadow: '0 1px 2px rgba(0,0,0,0.02)',
                                                 gap: 4,
                                                 fontSize: 11.5,
                                                 backgroundColor: cardBg,
@@ -3150,43 +3139,34 @@ export const PatientRecord = ({
                                               }}
                                               title="Click to edit this recorded consultation"
                                             >
-                                              {/* Top Row: Date, Time, Edited Badge, Vitals (BP, Sugar), and Edit Action Pill */}
                                               {/* Top Row: Case #, Date, Time, Vitals (BP, Sugar), and Edit Action Pill */}
                                               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6, flexWrap: 'wrap' }}>
                                                 <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                                                  <span style={{ fontWeight: 700, color: '#0D5C4E', backgroundColor: '#E6F4F1', padding: '1px 7px', borderRadius: 4, border: '1px solid #B2DFDB', fontSize: 10 }}>
-                                                    <span
-                                                      style={{
-                                                        fontWeight: 800,
-                                                        color: '#FFFFFF',
-                                                        backgroundColor: accentColor,
-                                                        padding: '1.5px 6px',
-                                                        borderRadius: 4,
-                                                        fontSize: 10,
-                                                        letterSpacing: '0.2px',
-                                                      }}
-                                                    >
-                                                      #{vIdx + 1}
-                                                    </span>
-
-                                                    <span style={{ fontWeight: 700, color: '#0D5C4E', backgroundColor: '#E6F4F1', padding: '1.5px 7px', borderRadius: 4, border: '1px solid #B2DFDB', fontSize: 10.5 }}>
-                                                      Date: {formattedDate}
-                                                    </span>
-
-                                                    {timeStr && (
-                                                  <span style={{ fontSize: 9.5, color: '#0284C7', backgroundColor: '#F0F9FF', border: '1px solid #BAE6FD', padding: '1px 5px', borderRadius: 4, fontWeight: 700 }}>
-                                                  <span style={{ fontSize: 10, color: '#0284C7', backgroundColor: '#F0F9FF', border: '1px solid #BAE6FD', padding: '1.5px 6px', borderRadius: 4, fontWeight: 700 }}>
-                                                    {timeStr}
+                                                  <span
+                                                    style={{
+                                                      fontWeight: 800,
+                                                      color: '#FFFFFF',
+                                                      backgroundColor: accentColor,
+                                                      padding: '1.5px 6px',
+                                                      borderRadius: 4,
+                                                      fontSize: 10,
+                                                      letterSpacing: '0.2px',
+                                                    }}
+                                                  >
+                                                    #{vIdx + 1}
                                                   </span>
-                                                )}
 
-                                                {isEdited && (
-                                                  <span style={styles.editedBadge} title="Case Edited / Updated">
-                                                    EDITED
+                                                  <span style={{ fontWeight: 700, color: '#0D5C4E', backgroundColor: '#E6F4F1', padding: '1.5px 7px', borderRadius: 4, border: '1px solid #B2DFDB', fontSize: 10.5 }}>
+                                                    Date: {formattedDate}
                                                   </span>
-                                                )}
 
-                                                {v.bp && (
+                                                  {timeStr && (
+                                                    <span style={{ fontSize: 10, color: '#0284C7', backgroundColor: '#F0F9FF', border: '1px solid #BAE6FD', padding: '1.5px 6px', borderRadius: 4, fontWeight: 700 }}>
+                                                      {timeStr}
+                                                    </span>
+                                                  )}
+
+                                                  {v.bp && (
                                                   <span style={{ fontSize: 9.5, fontWeight: 700, color: '#0369A1', backgroundColor: '#F0F9FF', border: '1px solid #BAE6FD', padding: '1px 5px', borderRadius: 4 }}>
                                                     BP: {v.bp}
                                                   </span>
