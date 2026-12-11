@@ -632,20 +632,22 @@ export const getDashboardSummary = async (req, res) => {
     // Financials for selected period
     let periodCharge = 0;
     let periodReceived = 0;
+    let periodDue = 0;
     periodVisitsList.forEach((v) => {
       periodCharge += Number(v.charge) || 0;
       periodReceived += Number(v.received) || 0;
+      periodDue += Math.max(0, Number(v.due) || 0);
     });
-    const periodDue = Math.max(0, periodCharge - periodReceived);
 
     // Today's financials
     let todayCharge = 0;
     let todayReceived = 0;
+    let todayDue = 0;
     todayVisitsList.forEach((v) => {
       todayCharge += Number(v.charge) || 0;
       todayReceived += Number(v.received) || 0;
+      todayDue += Math.max(0, Number(v.due) || 0);
     });
-    const todayDue = Math.max(0, todayCharge - todayReceived);
 
     // Fetch Cut Commission Income & Clinic Expenses for period & today
     const [todayCuts, periodCuts, todayExpenses, periodExpenses] = await Promise.all([

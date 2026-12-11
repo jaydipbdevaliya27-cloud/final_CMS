@@ -464,11 +464,35 @@ export const importSqliteBuffer = async (buffer, doctorId = null) => {
 
       const charge = Number(row.charged_amount || 0);
       const received = Number(row.received_amount || 0);
-      const due = Number(row.total_due || 0);
 
-      pat.totalDue += due;
+      pat._totalCharge = (pat._totalCharge || 0) + charge;
+      pat._totalReceived = (pat._totalReceived || 0) + received;
       if (fam) {
-        fam.familyDue += due;
+        fam._totalCharge = (fam._totalCharge || 0) + charge;
+        fam._totalReceived = (fam._totalReceived || 0) + received;
+      }
+
+      const isPureDueCollection =
+        charge === 0 &&
+        received > 0 &&
+        complaints.length === 0 &&
+        treatments.length === 0 &&
+        prescriptions.length === 0 &&
+        ipdDetails.length === 0;
+
+      let visitDue = Math.max(0, charge - received);
+      if (received > charge) {
+        let extraPaid = received - charge;
+        for (const prevV of visitDocs) {
+          if (extraPaid <= 0) break;
+          if (prevV.patientId !== pat.patientId || prevV.due <= 0) continue;
+          const deducted = Math.min(extraPaid, prevV.due);
+          prevV.due = Math.max(0, prevV.due - deducted);
+          extraPaid -= deducted;
+        }
+        if (isPureDueCollection) {
+          visitDue = -received;
+        }
       }
 
       const visitId = new mongoose.Types.ObjectId();
@@ -508,7 +532,7 @@ export const importSqliteBuffer = async (buffer, doctorId = null) => {
         bp: String(row.bp || '').trim(),
         sugar: String(row.sugar || '').trim(),
         other: String(row.others || '').trim(),
-        reference: String(row.reference || '').trim(),
+        reference: String(row.reference || '').trim() || (isPureDueCollection ? 'DUE COLLECTION' : ''),
         investigationList,
         complaintList: complaints,
         treatments,
@@ -517,13 +541,29 @@ export const importSqliteBuffer = async (buffer, doctorId = null) => {
         ipdDetails,
         charge,
         received,
-        due,
+        due: visitDue,
         labReportId,
         isEdited: Number(row.is_edited) === 1,
         editedAt: row.edited_at ? toDateObj(row.edited_at) : null,
         createdAt: createdDate,
         updatedAt: createdDate,
       });
+    }
+
+    // Finalize exact Patient & Family dues/deposits from totalCharge - totalReceived
+    for (const pat of patientDocs) {
+      const net = (pat._totalCharge || 0) - (pat._totalReceived || 0);
+      pat.totalDue = net > 0 ? net : 0;
+      pat.deposit = net < 0 ? Math.abs(net) : 0;
+      delete pat._totalCharge;
+      delete pat._totalReceived;
+    }
+    for (const fam of familyDocs) {
+      const net = (fam._totalCharge || 0) - (fam._totalReceived || 0);
+      fam.familyDue = net > 0 ? net : 0;
+      fam.familyDeposit = net < 0 ? Math.abs(net) : 0;
+      delete fam._totalCharge;
+      delete fam._totalReceived;
     }
 
     // 4. Cuts & Expenses
