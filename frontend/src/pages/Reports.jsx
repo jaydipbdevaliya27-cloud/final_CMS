@@ -18,9 +18,8 @@ import {
   CheckCircle2,
   TrendingUp,
   Users,
-  ChevronDown,
-  ChevronUp,
   Lock,
+  Banknote,
 } from 'lucide-react';
 
 const KpiCard = ({ title, value, subtitle, icon: Icon, colorTheme = 'blue', isAlert = false }) => {
@@ -131,7 +130,7 @@ export const Reports = ({ onNavigateToPatient, onLock }) => {
         // Trigger live refresh in Recent History
         try {
           window.dispatchEvent(new CustomEvent('cms_visit_saved', { detail: res?.visit }));
-        } catch (e) {}
+        } catch (e) { }
 
         setCollectModalOpen(false);
         const collectedPatName = patientToCollect.name;
@@ -170,7 +169,15 @@ export const Reports = ({ onNavigateToPatient, onLock }) => {
   // Report Data States
   const [reportData, setReportData] = useState([]);
   const [summary, setSummary] = useState({});
-  const [expandedFamily, setExpandedFamily] = useState(null);
+  const [isCompactView, setIsCompactView] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 900 : false
+  );
+
+  useEffect(() => {
+    const handleResize = () => setIsCompactView(window.innerWidth < 900);
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
 
   const familyDueGroups = useMemo(() => {
     if (activeTab !== 'dues' || !Array.isArray(reportData)) return [];
@@ -915,288 +922,373 @@ export const Reports = ({ onNavigateToPatient, onLock }) => {
               </table>
             )}
 
-            {/* DUE REPORT TABLE (FAMILY-WISE) */}
+            {/* DUE REPORT (FLEXIBLE FAMILY-WISE UI FOR ALL SCREENS) */}
             {activeTab === 'dues' && (
-              <table style={styles.table}>
-                <thead>
-                  <tr style={styles.theadRow}>
-                    <th style={{ ...styles.th, width: '40px' }}>#</th>
-                    <th style={{ ...styles.th, whiteSpace: 'nowrap' }}>Family ID</th>
-                    <th style={styles.th}>Family Head Name</th>
-                    <th style={styles.th}>Due Member(s)</th>
-                    <th style={{ ...styles.th, whiteSpace: 'nowrap' }}>Phone</th>
-                    <th style={styles.th}>Area</th>
-                    <th style={{ ...styles.th, whiteSpace: 'nowrap' }}>Last Visit</th>
-                    <th style={{ ...styles.th, textAlign: 'right', whiteSpace: 'nowrap' }}>Family Due (₹)</th>
-                    <th style={{ ...styles.th, textAlign: 'center', whiteSpace: 'nowrap', width: '125px' }}>Action</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {familyDueGroups.map((fam, idx) => {
-                    const isExpanded = expandedFamily === fam.familyKey;
-                    const singleMember = fam.members.length === 1 ? fam.members[0] : null;
-                    const fmtDate = (dStr) => {
-                      if (!dStr || dStr === 'No visit recorded') return '-';
-                      const p = String(dStr).split('-');
-                      return p.length === 3 && p[0].length === 4 ? `${p[2]}-${p[1]}-${p[0]}` : dStr;
-                    };
-                    return (
-                      <React.Fragment key={fam.familyKey}>
-                        <tr
+              <div style={{ width: '100%' }}>
+                {isCompactView ? (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', padding: '10px' }}>
+                    {familyDueGroups.map((fam) => {
+                      const fmtDate = (dStr) => {
+                        if (!dStr || dStr === 'No visit recorded') return '-';
+                        const p = String(dStr).split('-');
+                        return p.length === 3 && p[0].length === 4 ? `${p[2]}-${p[1]}-${p[0]}` : dStr;
+                      };
+                      return (
+                        <div
+                          key={fam.familyKey}
                           style={{
-                            ...(idx % 2 === 0 ? styles.trEven : styles.trOdd),
-                            ...(isExpanded ? { backgroundColor: '#EEF6F4' } : {}),
-                            cursor: fam.members.length > 1 ? 'pointer' : 'default',
-                          }}
-                          onClick={() => {
-                            if (fam.members.length > 1) {
-                              setExpandedFamily(isExpanded ? null : fam.familyKey);
-                            }
+                            border: '1px solid #99F6E4',
+                            borderRadius: '10px',
+                            overflow: 'hidden',
+                            backgroundColor: '#FFFFFF',
+                            boxShadow: '0 1px 3px rgba(15, 23, 42, 0.06)',
                           }}
                         >
-                          <td style={styles.tdNum}>{idx + 1}</td>
-                          <td style={{ ...styles.td, whiteSpace: 'nowrap' }}>
-                            <span
-                              style={{
-                                ...styles.idBadge,
-                                whiteSpace: 'nowrap',
-                                display: 'inline-block',
-                                fontFamily: 'monospace',
-                                fontWeight: 800,
-                              }}
-                            >
-                              FAM {fam.familyId}
-                            </span>
-                          </td>
-                          <td style={{ ...styles.td, fontWeight: 700, color: 'var(--primary-dark)' }}>
-                            {fam.familyHeadName}
-                          </td>
-                          <td style={styles.td}>
-                            {singleMember ? (
-                              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-                                <span style={{ fontWeight: 700, color: '#0F172A', fontSize: '12.5px' }}>
-                                  {singleMember.name}
-                                </span>
+                          {/* Family Card Header */}
+                          <div
+                            style={{
+                              backgroundColor: '#E6F4F1',
+                              borderBottom: '1px solid #99F6E4',
+                              padding: '10px 12px',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'space-between',
+                              gap: '8px',
+                              flexWrap: 'wrap',
+                            }}
+                          >
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                              <Users size={15} color="#0D5C4E" />
+                              <span style={{ fontWeight: 800, fontSize: '13px', color: '#0A3D34' }}>
+                                {fam.familyHeadName}
+                              </span>
+                              {fam.familyId && fam.familyId !== 'UNLINKED' && (
                                 <span
                                   style={{
                                     fontSize: '10.5px',
                                     fontFamily: 'monospace',
-                                    fontWeight: 700,
-                                    color: '#0E4F44',
-                                    backgroundColor: '#DCEFEA',
-                                    border: '1px solid #9CD0C5',
+                                    fontWeight: 800,
+                                    color: '#0D5C4E',
+                                    backgroundColor: '#FFFFFF',
+                                    border: '1px solid #99F6E4',
                                     borderRadius: '4px',
                                     padding: '1px 5px',
-                                    whiteSpace: 'nowrap',
                                   }}
                                 >
-                                  {singleMember.patientId}
+                                  FAM {fam.familyId}
                                 </span>
-                              </div>
-                            ) : (
-                              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-                                <span
+                              )}
+                              <span style={{ fontSize: '11.5px', fontWeight: 600, color: '#475569' }}>
+                                ({fam.members.length} {fam.members.length === 1 ? 'Patient' : 'Patients'})
+                              </span>
+                            </div>
+                            <div style={{ textAlign: 'right' }}>
+                              <span style={{ fontSize: '11px', fontWeight: 700, color: '#B91C1C', marginRight: '4px' }}>
+                                Family Total:
+                              </span>
+                              <span style={{ fontSize: '13.5px', fontWeight: 900, color: '#B91C1C' }}>
+                                ₹{(fam.totalFamilyDue || 0).toLocaleString('en-IN')}
+                              </span>
+                            </div>
+                          </div>
+
+                          {/* Member Rows */}
+                          <div style={{ display: 'flex', flexDirection: 'column' }}>
+                            {fam.members.map((m, mIdx) => {
+                              const addrText = [m.houseNo, m.area || fam.area]
+                                .map((s) => String(s || '').trim())
+                                .filter(Boolean)
+                                .join(', ');
+                              return (
+                                <div
+                                  key={m.patientId || mIdx}
                                   style={{
-                                    display: 'inline-flex',
-                                    alignItems: 'center',
-                                    gap: '4px',
-                                    backgroundColor: '#DCEFEA',
-                                    border: '1px solid #5FA899',
-                                    color: '#0A3D34',
-                                    borderRadius: '5px',
-                                    padding: '2px 8px',
-                                    fontSize: '11.5px',
-                                    fontWeight: 800,
-                                    whiteSpace: 'nowrap',
+                                    padding: '10px 12px',
+                                    backgroundColor: mIdx % 2 === 0 ? '#FFFFFF' : '#F8FAFC',
+                                    borderTop: mIdx > 0 ? '1px solid #E2E8F0' : 'none',
+                                    display: 'flex',
+                                    flexDirection: 'column',
+                                    gap: '6px',
                                   }}
                                 >
-                                  <Users size={12} />
-                                  <span>{fam.members.length} Members Due</span>
-                                </span>
-                                <span style={{ fontSize: '11.5px', color: '#475569', fontWeight: 600 }}>
-                                  ({fam.members.map((m) => String(m.name || m.patientName || m.patientId || 'Member').trim().split(' ')[0]).join(', ')})
-                                </span>
-                              </div>
-                            )}
-                          </td>
-                          <td style={{ ...styles.td, color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
-                            {fam.phone || '-'}
-                          </td>
-                          <td style={{ ...styles.td, color: 'var(--text-muted)' }}>{fam.area || '-'}</td>
-                          <td style={{ ...styles.td, whiteSpace: 'nowrap', fontWeight: 600 }}>
-                            {fmtDate(fam.lastVisitDate)}
-                          </td>
-                          <td style={{ ...styles.td, textAlign: 'right', whiteSpace: 'nowrap' }}>
-                            <span
+                                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                                      <span style={{ fontWeight: 800, color: '#0D5C4E', fontSize: '13px' }}>
+                                        {m.name}
+                                      </span>
+                                      <span
+                                        style={{
+                                          fontSize: '10.5px',
+                                          fontFamily: 'monospace',
+                                          fontWeight: 700,
+                                          color: '#0E4F44',
+                                          backgroundColor: '#E6F4F1',
+                                          border: '1px solid #99F6E4',
+                                          borderRadius: '4px',
+                                          padding: '1px 5px',
+                                        }}
+                                      >
+                                        {m.patientId}
+                                      </span>
+                                    </div>
+                                    <span
+                                      style={{
+                                        backgroundColor: '#FEF2F2',
+                                        border: '1px solid #FECACA',
+                                        color: '#DC2626',
+                                        borderRadius: '5px',
+                                        padding: '2px 8px',
+                                        fontWeight: 800,
+                                        fontSize: '12.5px',
+                                      }}
+                                    >
+                                      ₹{(m.totalDue || 0).toLocaleString('en-IN')}
+                                    </span>
+                                  </div>
+
+                                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap', fontSize: '12px', color: '#475569' }}>
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontWeight: 600 }}>
+                                        <Calendar size={13} color="#64748B" />
+                                        {fmtDate(m.lastVisitDate)}
+                                      </span>
+                                      {m.phone && <span>{m.phone}</span>}
+                                      {addrText && <span>{addrText}</span>}
+                                    </div>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleOpenCollect(m)}
+                                      style={{
+                                        ...styles.openCaseBtn,
+                                        backgroundColor: '#146B5C',
+                                        borderColor: '#0E4F44',
+                                        color: '#FFFFFF',
+                                        padding: '5px 12px',
+                                        fontWeight: 700,
+                                        display: 'inline-flex',
+                                        alignItems: 'center',
+                                        gap: '5px',
+                                      }}
+                                    >
+                                      <Banknote size={13} />
+                                      <span>Collect</span>
+                                    </button>
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      );
+                    })}
+
+                    {/* Mobile Total Bar */}
+                    <div
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        padding: '10px 14px',
+                        backgroundColor: '#F1F5F9',
+                        borderRadius: '8px',
+                        border: '1px solid #CBD5E1',
+                        fontWeight: 800,
+                        fontSize: '12.5px',
+                      }}
+                    >
+                      <span>
+                        TOTAL DUES ({familyDueGroups.length} Families &bull; {reportData.length} Patients)
+                      </span>
+                      <span style={{ color: 'var(--danger)', fontSize: '14px' }}>
+                        ₹{(summary.totalOutstandingDue || 0).toLocaleString('en-IN')}
+                      </span>
+                    </div>
+                  </div>
+                ) : (
+                  <table style={{ ...styles.table, width: '100%', tableLayout: 'fixed' }}>
+                    <thead>
+                      <tr style={styles.theadRow}>
+                        <th style={{ ...styles.th, width: '11%', whiteSpace: 'nowrap' }}>Last Visit</th>
+                        <th style={{ ...styles.th, width: '29%' }}>Patient Name</th>
+                        <th style={{ ...styles.th, width: '14%' }}>Phone</th>
+                        <th style={{ ...styles.th, width: '22%' }}>Address / Area</th>
+                        <th style={{ ...styles.th, width: '12%', textAlign: 'center', whiteSpace: 'nowrap' }}>Due (₹)</th>
+                        <th style={{ ...styles.th, width: '12%', textAlign: 'center', whiteSpace: 'nowrap' }}>Action</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {familyDueGroups.map((fam) => {
+                        const fmtDate = (dStr) => {
+                          if (!dStr || dStr === 'No visit recorded') return '-';
+                          const p = String(dStr).split('-');
+                          return p.length === 3 && p[0].length === 4 ? `${p[2]}-${p[1]}-${p[0]}` : dStr;
+                        };
+                        return (
+                          <React.Fragment key={fam.familyKey}>
+                            <tr
                               style={{
-                                ...styles.dueValBadge,
-                                backgroundColor: '#FEE2E2',
-                                border: '1px solid #FCA5A5',
-                                color: '#DC2626',
-                                fontWeight: 800,
-                                fontSize: '12.5px',
-                                padding: '3px 9px',
-                                whiteSpace: 'nowrap',
+                                backgroundColor: '#E6F4F1',
+                                borderTop: '2px solid #99F6E4',
+                                borderBottom: '1px solid #99F6E4',
                               }}
                             >
-                              ₹{(fam.totalFamilyDue || 0).toLocaleString('en-IN')}
-                            </span>
-                          </td>
-                          <td
-                            style={{ ...styles.td, textAlign: 'center', whiteSpace: 'nowrap' }}
-                            onClick={(e) => e.stopPropagation()}
-                          >
-                            {singleMember ? (
-                              <button
-                                onClick={() => handleOpenCollect(singleMember)}
+                              <td
+                                colSpan={4}
                                 style={{
-                                  ...styles.openCaseBtn,
-                                  backgroundColor: '#146B5C',
-                                  borderColor: '#0E4F44',
-                                  color: '#FFFFFF',
-                                  padding: '5px 12px',
-                                  fontWeight: 700,
-                                  whiteSpace: 'nowrap',
-                                  display: 'inline-flex',
-                                  alignItems: 'center',
-                                  gap: '4px',
+                                  padding: '8px 12px',
+                                  fontSize: '13px',
+                                  fontWeight: 800,
+                                  color: '#0A3D34',
                                 }}
-                                title={`Collect outstanding due of ₹${singleMember.totalDue || 0} from ${singleMember.name}`}
                               >
-                                <IndianRupee size={12} />
-                                <span>Collect</span>
-                              </button>
-                            ) : (
-                              <button
-                                onClick={() => setExpandedFamily(isExpanded ? null : fam.familyKey)}
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                                  <Users size={15} color="#0D5C4E" />
+                                  <span>Family Head: {fam.familyHeadName}</span>
+                                  {fam.familyId && fam.familyId !== 'UNLINKED' && (
+                                    <span
+                                      style={{
+                                        fontSize: '11px',
+                                        fontFamily: 'monospace',
+                                        fontWeight: 800,
+                                        color: '#0D5C4E',
+                                        backgroundColor: '#FFFFFF',
+                                        border: '1px solid #99F6E4',
+                                        borderRadius: '4px',
+                                        padding: '1px 6px',
+                                      }}
+                                    >
+                                      FAM {fam.familyId}
+                                    </span>
+                                  )}
+                                  <span style={{ fontSize: '12px', fontWeight: 600, color: '#475569' }}>
+                                    ({fam.members.length} {fam.members.length === 1 ? 'Patient' : 'Patients'})
+                                  </span>
+                                </div>
+                              </td>
+                              <td
                                 style={{
-                                  ...styles.expandBtn,
-                                  backgroundColor: isExpanded ? '#146B5C' : '#EEF6F4',
-                                  color: isExpanded ? '#FFFFFF' : '#0E4F44',
-                                  border: '1px solid #5FA899',
-                                  padding: '5px 10px',
-                                  borderRadius: '6px',
-                                  fontWeight: 700,
+                                  padding: '8px 8px',
+                                  textAlign: 'center',
                                   whiteSpace: 'nowrap',
-                                  display: 'inline-flex',
-                                  alignItems: 'center',
-                                  gap: '4px',
+                                  verticalAlign: 'middle',
                                 }}
-                                title="Expand family members to collect due"
                               >
-                                {isExpanded ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
-                                <span>{isExpanded ? 'Hide' : 'View'} ({fam.members.length})</span>
-                              </button>
-                            )}
-                          </td>
-                        </tr>
+                                <span style={{ fontSize: '11.5px', fontWeight: 700, color: '#B91C1C', marginRight: '4px' }}>
+                                  Total:
+                                </span>
+                                <span style={{ fontSize: '13.5px', fontWeight: 900, color: '#B91C1C' }}>
+                                  ₹{(fam.totalFamilyDue || 0).toLocaleString('en-IN')}
+                                </span>
+                              </td>
+                              <td style={{ padding: '8px 8px' }}></td>
+                            </tr>
 
-                        {isExpanded && fam.members.length > 1 && (
-                          <tr>
-                            <td colSpan={9} style={{ ...styles.nestedTd, backgroundColor: '#EBF3F1', padding: '8px 16px' }}>
-                              <div
-                                style={{
-                                  ...styles.nestedContainer,
-                                  backgroundColor: '#FFFFFF',
-                                  border: '1.5px solid #5FA899',
-                                  borderLeft: '4px solid #146B5C',
-                                  borderRadius: '8px',
-                                  overflow: 'hidden',
-                                }}
-                              >
-                                <div
+                            {fam.members.map((m, mIdx) => {
+                              const addrText = [m.houseNo, m.area || fam.area]
+                                .map((s) => String(s || '').trim())
+                                .filter(Boolean)
+                                .join(', ');
+                              return (
+                                <tr
+                                  key={m.patientId || mIdx}
                                   style={{
-                                    ...styles.nestedHeader,
-                                    background: 'linear-gradient(90deg, #B8DFD7 0%, #CFEBE5 100%)',
-                                    borderBottom: '1.5px solid #5FA899',
-                                    color: '#0A3D34',
-                                    padding: '6px 12px',
-                                    fontSize: '12px',
-                                    fontWeight: 800,
+                                    backgroundColor: mIdx % 2 === 0 ? '#FFFFFF' : '#F8FAFC',
+                                    borderBottom: '1px solid #E2E8F0',
                                   }}
                                 >
-                                  Member-wise Breakdown &mdash; FAM {fam.familyId} ({fam.familyHeadName})
-                                </div>
-                                <table style={{ ...styles.nestedTable, width: '100%' }}>
-                                  <thead>
-                                    <tr style={{ ...styles.nestedTheadRow, backgroundColor: '#F6FAF9' }}>
-                                      <th style={{ padding: '6px 10px', textAlign: 'left', color: '#0E4F44', fontWeight: 800 }}>Patient ID</th>
-                                      <th style={{ padding: '6px 10px', textAlign: 'left', color: '#0E4F44', fontWeight: 800 }}>Member Name</th>
-                                      <th style={{ padding: '6px 10px', textAlign: 'left', color: '#0E4F44', fontWeight: 800 }}>Phone</th>
-                                      <th style={{ padding: '6px 10px', textAlign: 'left', color: '#0E4F44', fontWeight: 800 }}>Last Visit</th>
-                                      <th style={{ padding: '6px 10px', textAlign: 'right', color: '#0E4F44', fontWeight: 800 }}>Member Due (₹)</th>
-                                      <th style={{ padding: '6px 10px', textAlign: 'center', color: '#0E4F44', fontWeight: 800 }}>Action</th>
-                                    </tr>
-                                  </thead>
-                                  <tbody>
-                                    {fam.members.map((m) => (
-                                      <tr key={m.patientId} style={{ ...styles.nestedTr, borderBottom: '1px solid #E2EFEA' }}>
-                                        <td style={{ padding: '6px 10px', fontFamily: 'monospace', fontWeight: 700, whiteSpace: 'nowrap' }}>
-                                          {m.patientId}
-                                        </td>
-                                        <td style={{ padding: '6px 10px', fontWeight: 700, color: '#0F172A' }}>{m.name}</td>
-                                        <td style={{ padding: '6px 10px', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>{m.phone || '-'}</td>
-                                        <td style={{ padding: '6px 10px', whiteSpace: 'nowrap' }}>{fmtDate(m.lastVisitDate)}</td>
-                                        <td style={{ padding: '6px 10px', textAlign: 'right', whiteSpace: 'nowrap' }}>
-                                          <span
-                                            style={{
-                                              backgroundColor: '#FEE2E2',
-                                              border: '1px solid #FCA5A5',
-                                              color: '#DC2626',
-                                              borderRadius: '4px',
-                                              padding: '2px 8px',
-                                              fontWeight: 800,
-                                              fontSize: '12px',
-                                            }}
-                                          >
-                                            ₹{(m.totalDue || 0).toLocaleString('en-IN')}
-                                          </span>
-                                        </td>
-                                        <td style={{ padding: '6px 10px', textAlign: 'center', whiteSpace: 'nowrap' }}>
-                                          <button
-                                            onClick={() => handleOpenCollect(m)}
-                                            style={{
-                                              ...styles.openCaseBtn,
-                                              backgroundColor: '#146B5C',
-                                              borderColor: '#0E4F44',
-                                              color: '#FFFFFF',
-                                              padding: '4px 10px',
-                                              fontWeight: 700,
-                                              whiteSpace: 'nowrap',
-                                              display: 'inline-flex',
-                                              alignItems: 'center',
-                                              gap: '4px',
-                                            }}
-                                            title={`Collect due from ${m.name}`}
-                                          >
-                                            <IndianRupee size={11} />
-                                            <span>Collect</span>
-                                          </button>
-                                        </td>
-                                      </tr>
-                                    ))}
-                                  </tbody>
-                                </table>
-                              </div>
-                            </td>
-                          </tr>
-                        )}
-                      </React.Fragment>
-                    );
-                  })}
-                </tbody>
-                <tfoot>
-                  <tr style={styles.tfootRow}>
-                    <td style={styles.tfCell} colSpan={7}>
-                      TOTAL OUTSTANDING FAMILY DUES ({familyDueGroups.length} Families &bull; {reportData.length} Patients)
-                    </td>
-                    <td style={{ ...styles.tfCell, textAlign: 'right', color: 'var(--danger)', whiteSpace: 'nowrap' }}>
-                      ₹{(summary.totalOutstandingDue || 0).toLocaleString('en-IN')}
-                    </td>
-                    <td style={styles.tfCell}></td>
-                  </tr>
-                </tfoot>
-              </table>
+                                  <td style={{ ...styles.td, whiteSpace: 'nowrap', color: '#334155', fontWeight: 600 }}>
+                                    <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                                      <Calendar size={14} color="#64748B" />
+                                      <span>{fmtDate(m.lastVisitDate)}</span>
+                                    </div>
+                                  </td>
+                                  <td style={styles.td}>
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                                      <span style={{ fontWeight: 800, color: '#0D5C4E', fontSize: '12.5px' }}>
+                                        {m.name}
+                                      </span>
+                                      <span
+                                        style={{
+                                          fontSize: '10.5px',
+                                          fontFamily: 'monospace',
+                                          fontWeight: 700,
+                                          color: '#0E4F44',
+                                          backgroundColor: '#E6F4F1',
+                                          border: '1px solid #99F6E4',
+                                          borderRadius: '4px',
+                                          padding: '1px 5px',
+                                          whiteSpace: 'nowrap',
+                                        }}
+                                      >
+                                        {m.patientId}
+                                      </span>
+                                    </div>
+                                  </td>
+                                  <td style={{ ...styles.td, color: 'var(--text-muted)', wordBreak: 'break-word' }}>
+                                    {m.phone || '-'}
+                                  </td>
+                                  <td style={{ ...styles.td, color: '#475569', wordBreak: 'break-word' }}>
+                                    {addrText || '-'}
+                                  </td>
+                                  <td style={{ ...styles.td, textAlign: 'center', whiteSpace: 'nowrap' }}>
+                                    <span
+                                      style={{
+                                        ...styles.dueValBadge,
+                                        backgroundColor: '#FEF2F2',
+                                        border: '1px solid #FECACA',
+                                        color: '#DC2626',
+                                        fontWeight: 800,
+                                        fontSize: '12.5px',
+                                        padding: '3px 9px',
+                                        whiteSpace: 'nowrap',
+                                      }}
+                                    >
+                                      ₹{(m.totalDue || 0).toLocaleString('en-IN')}
+                                    </span>
+                                  </td>
+                                  <td style={{ ...styles.td, textAlign: 'center', whiteSpace: 'nowrap' }}>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleOpenCollect(m)}
+                                      style={{
+                                        ...styles.openCaseBtn,
+                                        backgroundColor: '#146B5C',
+                                        borderColor: '#0E4F44',
+                                        color: '#FFFFFF',
+                                        padding: '5px 12px',
+                                        fontWeight: 700,
+                                        whiteSpace: 'nowrap',
+                                        display: 'inline-flex',
+                                        alignItems: 'center',
+                                        gap: '5px',
+                                      }}
+                                      title={`Collect outstanding due of ₹${m.totalDue || 0} from ${m.name}`}
+                                    >
+                                      <Banknote size={13} />
+                                      <span>Collect</span>
+                                    </button>
+                                  </td>
+                                </tr>
+                              );
+                            })}
+                          </React.Fragment>
+                        );
+                      })}
+                    </tbody>
+                    <tfoot>
+                      <tr style={styles.tfootRow}>
+                        <td style={styles.tfCell} colSpan={4}>
+                          TOTAL OUTSTANDING FAMILY DUES ({familyDueGroups.length} Families &bull; {reportData.length} Patients)
+                        </td>
+                        <td style={{ ...styles.tfCell, textAlign: 'center', color: 'var(--danger)', whiteSpace: 'nowrap' }}>
+                          ₹{(summary.totalOutstandingDue || 0).toLocaleString('en-IN')}
+                        </td>
+                        <td style={styles.tfCell}></td>
+                      </tr>
+                    </tfoot>
+                  </table>
+                )}
+              </div>
             )}
           </div>
         )}
