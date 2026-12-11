@@ -24,10 +24,10 @@ export const LAB_COLUMNS = [
   [
     { key: 'sgpt', label: 'SGPT', normal: '0-50', min: 0, max: 50 },
     { key: 'sgot', label: 'SGOT', normal: '0-50', min: 0, max: 50 },
-    { key: 'totalBilirubin', label: 'Total Billirubin', normal: '0.3-1.2', min: 0.3, max: 1.2 },
-    { key: 'directBilirubin', label: 'Direct Billirubin', normal: '0-0.2', min: 0, max: 0.2 },
-    { key: 'indirectBilirubin', label: 'Indirect Billirubin', normal: '0-1.1', min: 0, max: 1.1 },
-    { key: 'screatinin', label: 'Serum Creatinine', normal: '0.7-1.3', min: 0.7, max: 1.3, legacySection: 'bloodGlucoseRenal', legacyKey: 'screatinin' },
+    { key: 'totalBilirubin', label: 'Total Billirubin', normal: '0.3-1.2', min: 0.3, max: 1.2, legacyKeys: ['tbillirubin', 'totalbilirubin', 't_bilirubin'] },
+    { key: 'directBilirubin', label: 'Direct Billirubin', normal: '0-0.2', min: 0, max: 0.2, legacyKeys: ['dbillirubin', 'directbilirubin', 'd_bilirubin'] },
+    { key: 'indirectBilirubin', label: 'Indirect Billirubin', normal: '0-1.1', min: 0, max: 1.1, legacyKeys: ['ibillirubin', 'indirectbilirubin', 'i_bilirubin'] },
+    { key: 'screatinin', label: 'Serum Creatinine', normal: '0.7-1.3', min: 0.7, max: 1.3, legacySection: 'bloodGlucoseRenal', legacyKey: 'screatinin', legacyKeys: ['creatinine', 's_creatinine', 'serumcreatinine'] },
     { key: 'fbs', label: 'FBS', normal: '70-100', min: 70, max: 100, legacySection: 'bloodGlucoseRenal', legacyKey: 'fbs' },
     { key: 'pp2bs', label: 'PP2BS', normal: '70-140', min: 70, max: 140, legacySection: 'bloodGlucoseRenal', legacyKey: 'ppbs' },
     { key: 'rbs', label: 'RBS', normal: '70-140', min: 70, max: 140, legacySection: 'bloodGlucoseRenal', legacyKey: 'rbs' },
@@ -116,11 +116,18 @@ export const extractFlatLabValues = (report) => {
   const flat = {};
   if (!report || typeof report !== 'object') return flat;
 
-  const lowerValuesMap = {};
+  const lowerMap = {};
+  if (report.findings && typeof report.findings === 'object') {
+    for (const [k, v] of Object.entries(report.findings)) {
+      if (v !== undefined && v !== null && String(v).trim() !== '') {
+        lowerMap[k.toLowerCase()] = v;
+      }
+    }
+  }
   if (report.values && typeof report.values === 'object') {
     for (const [k, v] of Object.entries(report.values)) {
-      if (v !== undefined && v !== null && v !== '') {
-        lowerValuesMap[k.toLowerCase()] = v;
+      if (v !== undefined && v !== null && String(v).trim() !== '') {
+        lowerMap[k.toLowerCase()] = v;
       }
     }
   }
@@ -129,8 +136,18 @@ export const extractFlatLabValues = (report) => {
     let val = '';
     if (report.values && report.values[test.key] !== undefined && report.values[test.key] !== '') {
       val = report.values[test.key];
-    } else if (lowerValuesMap[test.key.toLowerCase()] !== undefined) {
-      val = lowerValuesMap[test.key.toLowerCase()];
+    } else {
+      const candidateKeys = [
+        test.key,
+        ...(test.legacyKey ? [test.legacyKey] : []),
+        ...(Array.isArray(test.legacyKeys) ? test.legacyKeys : []),
+      ].map((k) => k.toLowerCase());
+      for (const ck of candidateKeys) {
+        if (lowerMap[ck] !== undefined) {
+          val = lowerMap[ck];
+          break;
+        }
+      }
     }
     flat[test.key] = val !== undefined && val !== null ? String(val) : '';
   }

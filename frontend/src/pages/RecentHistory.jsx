@@ -680,8 +680,9 @@ export const RecentHistory = ({
       for (const test of ALL_LAB_TESTS) {
         const valStr = (flatVals[test.key] || '').trim();
         if (!valStr) continue;
+        const hasRange = test.min !== undefined && test.max !== undefined;
         const status = evaluateLabValue(test, valStr);
-        if (!isLabStatusAbnormal(status) && !valStr.includes('*')) continue;
+        if (hasRange && !isLabStatusAbnormal(status) && !valStr.includes('*')) continue;
         alerts.push({
           type: 'lab',
           text: `${test.label}: ${valStr}`,

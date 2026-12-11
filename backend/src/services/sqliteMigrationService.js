@@ -24,12 +24,70 @@ const SYNCED_MASTER_TYPES = [
   'expense_category',
 ];
 
-const KNOWN_LAB_KEYS = new Set([
-  'hb', 'rbc', 'wbc', 'platelet', 'esr',
-  'rbs', 'fbs', 'ppbs', 'pp2bs', 'screatinin', 'vitb12',
-  'bandcell', 'neutrophils', 'lymphocytes', 'eosinophils', 'monocytes', 'basophils', 'parasites',
-  't3', 't4', 'tsh',
-]);
+const LAB_VALUE_KEY_MAP = {
+  hb: 'hb',
+  rbc: 'rbc',
+  wbc: 'wbc',
+  platelet: 'platelet',
+  neutrophils: 'neutrophils',
+  lymphocytes: 'lymphocytes',
+  eosinophils: 'eosinophils',
+  monocytes: 'monocytes',
+  basophils: 'basophils',
+  crp: 'crp',
+  esr: 'esr',
+  mp: 'mp',
+  widal: 'widal',
+  typhidot: 'typhiDot',
+  dengue: 'dengue',
+  sgpt: 'sgpt',
+  sgot: 'sgot',
+  tbillirubin: 'totalBilirubin',
+  totalbilirubin: 'totalBilirubin',
+  dbillirubin: 'directBilirubin',
+  directbilirubin: 'directBilirubin',
+  ibillirubin: 'indirectBilirubin',
+  indirectbilirubin: 'indirectBilirubin',
+  screatinin: 'screatinin',
+  creatinine: 'screatinin',
+  fbs: 'fbs',
+  ppbs: 'pp2bs',
+  pp2bs: 'pp2bs',
+  rbs: 'rbs',
+  hba1c: 'hba1c',
+  cholesterol: 'cholesterol',
+  triglycerides: 'triglycerides',
+  ldl: 'ldl',
+  hdl: 'hdl',
+  t3: 't3',
+  t4: 't4',
+  tsh: 'tsh',
+  vitb12: 'vitb12',
+  vitd3: 'vitD3',
+  calcium: 'calcium',
+  uricacid: 'uricAcid',
+  rafactor: 'raFactor',
+};
+
+const LAB_FINDING_KEY_MAP = {
+  urine: 'urineAnalysis',
+  urineanalysis: 'urineAnalysis',
+  urine_analysis: 'urineAnalysis',
+  urinerem: 'urineAnalysis',
+  urine_rm: 'urineAnalysis',
+  usg: 'usg',
+  sonography: 'usg',
+  xray: 'xray',
+  'x-ray': 'xray',
+  ctmri: 'ctMri',
+  ct_mri: 'ctMri',
+  mri: 'ctMri',
+  ct: 'ctMri',
+  others_lab: 'others',
+  others: 'others',
+  other: 'others',
+  stool: 'others',
+};
 
 const upper = (v) => (v === undefined || v === null ? '' : String(v).trim().toUpperCase());
 
@@ -98,8 +156,10 @@ const buildLabReportData = (labObj) => {
     const val = String(rawVal ?? '').trim();
     if (!val) continue;
     const k = rawKey.trim().toLowerCase();
-    if (KNOWN_LAB_KEYS.has(k)) {
-      values[k] = val;
+    if (LAB_VALUE_KEY_MAP[k]) {
+      values[LAB_VALUE_KEY_MAP[k]] = val;
+    } else if (LAB_FINDING_KEY_MAP[k]) {
+      findings[LAB_FINDING_KEY_MAP[k]] = val;
     } else {
       findings[k] = val;
     }
@@ -356,10 +416,11 @@ export const importSqliteBuffer = async (buffer, doctorId = null) => {
             return { id: '', reportType: upper(l), labName: '' };
           }
           if (l && typeof l === 'object') {
+            const hasExplicitType = Boolean(l.reportType || l.type);
             return {
               id: String(l.id || ''),
               reportType: upper(l.reportType || l.type || l.name),
-              labName: upper(l.labName || ''),
+              labName: upper(l.labName || (hasExplicitType ? l.name : '') || ''),
             };
           }
           return null;
@@ -675,9 +736,8 @@ export const exportMongoToSqliteBuffer = async () => {
       const labsArr = (v.investigationList || [])
         .filter((i) => i && i.reportType)
         .map((i) => ({
-          id: i.id || '',
-          reportType: i.reportType,
-          labName: i.labName || '',
+          type: i.reportType,
+          name: i.labName || '',
         }));
       const clinicMeds = (v.treatments || []).map((t) => ({
         name: t.item || '',

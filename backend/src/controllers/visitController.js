@@ -388,32 +388,37 @@ export const recordVisit = async (req, res) => {
     let savedLabReport = null;
     if (labReport && typeof labReport === 'object' && Object.keys(labReport).length > 0) {
       try {
-        const summary = labReport.summary || generateLabSummary(labReport);
+        const { _id: _ignoreId, __v: _ignoreV, createdAt: _ignoreC, updatedAt: _ignoreU, ...cleanLabPayload } = labReport;
+        const summary = cleanLabPayload.summary || generateLabSummary(cleanLabPayload);
         if (labReport._id && mongoose.isValidObjectId(labReport._id)) {
           savedLabReport = await LabReport.findByIdAndUpdate(
             labReport._id,
             {
-              ...labReport,
-              patientId: finalPatientId.trim(),
-              patientRef: resolvedPatRef,
-              familyRef: resolvedFamRef,
-              doctorRef: docDocForRef?._id || null,
-              summary,
+              $set: {
+                ...cleanLabPayload,
+                patientId: finalPatientId.trim(),
+                patientRef: resolvedPatRef,
+                familyRef: resolvedFamRef,
+                doctorRef: docDocForRef?._id || null,
+                summary,
+              },
             },
             { new: true }
           );
         } else {
-          const reportId = labReport.reportId || (await getNextReportId());
+          const reportId = cleanLabPayload.reportId || (await getNextReportId());
           savedLabReport = await LabReport.findOneAndUpdate(
             { reportId },
             {
-              ...labReport,
+              $set: {
+                ...cleanLabPayload,
               reportId,
               patientId: finalPatientId.trim(),
               patientRef: resolvedPatRef,
               familyRef: resolvedFamRef,
               doctorRef: docDocForRef?._id || null,
               summary,
+              },
             },
             { upsert: true, new: true }
           );
@@ -693,18 +698,21 @@ export const updateVisit = async (req, res) => {
 
     if (labReport !== undefined) {
       if (labReport && typeof labReport === 'object' && Object.keys(labReport).length > 0) {
+        const { _id: _ignoreId, __v: _ignoreV, createdAt: _ignoreC, updatedAt: _ignoreU, ...cleanLabPayload } = labReport;
         if (visit.labReportId) {
           await LabReport.findByIdAndUpdate(visit.labReportId, {
-            ...labReport,
-            summary: labReport.summary || generateLabSummary(labReport),
+            $set: {
+              ...cleanLabPayload,
+              summary: cleanLabPayload.summary || generateLabSummary(cleanLabPayload),
+            },
           });
         } else {
           try {
-            const reportId = labReport.reportId || (await getNextReportId());
-            const summary = labReport.summary || generateLabSummary(labReport);
+            const reportId = cleanLabPayload.reportId || (await getNextReportId());
+            const summary = cleanLabPayload.summary || generateLabSummary(cleanLabPayload);
             const docDoc = await Doctor.findOne().select('_id').lean();
             const newRep = await LabReport.create({
-              ...labReport,
+              ...cleanLabPayload,
               reportId,
               patientId: visit.patientId,
               patientRef: visit.patientRef || null,
