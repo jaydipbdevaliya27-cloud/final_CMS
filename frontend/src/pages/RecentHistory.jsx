@@ -11,6 +11,7 @@ import {
   isLabStatusAbnormal,
 } from '../utils/labReportConfig';
 import { PRINT_LANGUAGES, PRINT_TRANSLATIONS } from '../utils/printTranslations';
+import { calculateContinuousAge } from '../utils/ageUtils';
 import {
   Search,
   Calendar,
@@ -371,6 +372,25 @@ export const RecentHistory = ({
 
     return uniqueVisits;
   }, [visits, searchQuery]);
+
+  // Identify each patient's latest (most recent) non-due-collection visit so Total Due can be shown there until collected
+  const latestVisitIdByPatient = useMemo(() => {
+    const map = {};
+    for (const v of displayedVisits) {
+      const isDueCol = Boolean(
+        (v.reference && v.reference.toUpperCase().includes('DUE COLLECTION')) ||
+        (Number(v.charge || 0) === 0 &&
+          Number(v.received || 0) > 0 &&
+          (!v.prescriptions || v.prescriptions.length === 0) &&
+          (!v.treatments || v.treatments.length === 0))
+      );
+      if (isDueCol || !v.patientId) continue;
+      if (!map[v.patientId]) {
+        map[v.patientId] = String(v._id || v.id);
+      }
+    }
+    return map;
+  }, [displayedVisits]);
 
   // Keyboard accessibility for modals in Recent History (Enter to print, Esc to close)
   useEffect(() => {
@@ -953,6 +973,9 @@ export const RecentHistory = ({
                     : caseCharge - caseReceived
                 );
               const caseDue = visit.patientTotalDue === 0 ? 0 : rawCaseDue;
+              const patientTotalDue = Math.max(0, Number(visit.patientTotalDue || 0));
+              const isLatestForPatient = !isDueCollection && latestVisitIdByPatient[visit.patientId] === String(visit._id || visit.id);
+              const showTotalDueBadge = isLatestForPatient && patientTotalDue > 0 && patientTotalDue !== caseDue;
               const rawAllergies = visit.allergies || [];
               const allergiesList = (Array.isArray(rawAllergies) ? rawAllergies : [rawAllergies])
                 .flatMap((a) => (typeof a === 'string' ? a.split(',') : [String(a || '')]))
@@ -1000,6 +1023,11 @@ export const RecentHistory = ({
                           {caseDue > 0 && (
                             <span style={{ fontSize: '11px', fontWeight: 800, color: '#B91C1C', backgroundColor: '#FEE2E2', border: '1px solid #FCA5A5', padding: '1px 7px', borderRadius: '5px' }}>
                               DUE ₹{caseDue.toLocaleString('en-IN')}
+                            </span>
+                          )}
+                          {showTotalDueBadge && (
+                            <span style={{ fontSize: '10.5px', fontWeight: 800, color: '#991B1B', backgroundColor: '#FEF2F2', border: '1px solid #F87171', padding: '1px 6px', borderRadius: '4px' }}>
+                              Total Due: ₹{patientTotalDue.toLocaleString('en-IN')}
                             </span>
                           )}
                         </>
@@ -1205,6 +1233,9 @@ export const RecentHistory = ({
                           : caseCharge - caseReceived
                       );
                     const caseDue = visit.patientTotalDue === 0 ? 0 : rawCaseDue;
+              const patientTotalDue = Math.max(0, Number(visit.patientTotalDue || 0));
+              const isLatestForPatient = !isDueCollection && latestVisitIdByPatient[visit.patientId] === String(visit._id || visit.id);
+              const showTotalDueBadge = isLatestForPatient && patientTotalDue > 0 && patientTotalDue !== caseDue;
                     const caseDeposit = Math.max(0, caseReceived - caseCharge);
 
                     // Extract known allergies for prominent highlight
@@ -1374,40 +1405,71 @@ export const RecentHistory = ({
                           <span style={styles.chargedText}>₹{visit.charge || 0}</span>
                         </td>
 
-                        {/* 9. Due (₹) - Strictly for this particular case record */}
+                        {/* 9. Due (₹) - Strictly for this particular case record, plus Total Due on latest record until collected */}
                         <td style={{ ...styles.tdDue, paddingRight: '8px' }}>
-                          {isDueCollection ? (
-                            <span
-                              style={{
-                                backgroundColor: '#DCFCE7',
-                                color: '#166534',
-                                border: '1px solid #86EFAC',
-                                padding: '2px 6px',
-                                borderRadius: '4px',
-                                fontSize: '10.5px',
-                                fontWeight: 800,
-                                display: 'inline-block',
-                                whiteSpace: 'nowrap',
-                              }}
-                              title={`Due Collected: ₹${visit.received || 0}`}
-                            >
-                              ₹{(visit.received || 0).toLocaleString('en-IN')} Paid
-                            </span>
-                          ) : caseDue > 0 ? (
-                            <span
-                              style={{
-                                ...styles.dueText,
-                                color: '#DC2626',
-                                fontWeight: '700',
-                              }}
-                            >
-                              ₹{caseDue}
-                            </span>
-                          ) : (
-                            <span style={{ color: '#94A3B8', fontSize: '12px', fontWeight: '500' }}>
-                              ₹0
-                            </span>
-                          )}
+                          {(() => {
+                            const patientTotalDue = Math.max(0, Number(visit.patientTotalDue || 0));
+                            const isLatestForPatient = !isDueCollection && latestVisitIdByPatient[visit.patientId] === String(visit._id || visit.id);
+                            const showTotalDueBadge = isLatestForPatient && patientTotalDue > 0 && (patientTotalDue !== caseDue || caseDue === 0);
+
+                            if (isDueCollection) {
+                              return (
+                                <span
+                                  style={{
+                                    backgroundColor: '#DCFCE7',
+                                    color: '#166534',
+                                    border: '1px solid #86EFAC',
+                                    padding: '2px 6px',
+                                    borderRadius: '4px',
+                                    fontSize: '10.5px',
+                                    fontWeight: 800,
+                                    display: 'inline-block',
+                                    whiteSpace: 'nowrap',
+                                  }}
+                                  title={`Due Collected: ₹${visit.received || 0}`}
+                                >
+                                  ₹{(visit.received || 0).toLocaleString('en-IN')} Paid
+                                </span>
+                              );
+                            }
+
+                            return (
+                              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '3px' }}>
+                                {caseDue > 0 ? (
+                                  <span
+                                    style={{
+                                      ...styles.dueText,
+                                      color: '#DC2626',
+                                      fontWeight: '700',
+                                    }}
+                                  >
+                                    ₹{caseDue.toLocaleString('en-IN')}
+                                  </span>
+                                ) : !showTotalDueBadge ? (
+                                  <span style={{ color: '#94A3B8', fontSize: '12px', fontWeight: '500' }}>
+                                    ₹0
+                                  </span>
+                                ) : null}
+                                {showTotalDueBadge && (
+                                  <span
+                                    style={{
+                                      backgroundColor: '#FEF2F2',
+                                      color: '#991B1B',
+                                      border: '1px solid #FCA5A5',
+                                      padding: '1px 6px',
+                                      borderRadius: '4px',
+                                      fontSize: '10px',
+                                      fontWeight: 800,
+                                      whiteSpace: 'nowrap',
+                                    }}
+                                    title="Total outstanding patient due"
+                                  >
+                                    Total: ₹{patientTotalDue.toLocaleString('en-IN')}
+                                  </span>
+                                )}
+                              </div>
+                            );
+                          })()}
                         </td>
 
                         {/* 10. Act (4 Action Buttons side by side) */}
@@ -1781,7 +1843,14 @@ export const RecentHistory = ({
                       <div style={styles.rhPatientRow}>
                         <div style={{ width: '58%', display: 'flex', gap: '4px' }}>
                           <span style={{ fontWeight: 700 }}>Age:</span>{' '}
-                          <span>{(visitToPrint.age || visitToPrint.patient?.age) ? `${visitToPrint.age || visitToPrint.patient?.age} Y` : '—'}</span>
+                          <span>
+                            {calculateContinuousAge(
+                              visitToPrint.age || visitToPrint.patient?.age,
+                              visitToPrint.ageRecordedAt || visitToPrint.patient?.ageRecordedAt || visitToPrint.patient?.createdAt,
+                              visitToPrint.dob || visitToPrint.patient?.dob,
+                              visitToPrint.visitDate || null
+                            ) || visitToPrint.age || visitToPrint.patient?.age || '—'}
+                          </span>
                         </div>
                         <div style={{ width: '42%', display: 'flex', gap: '4px' }}>
                           <span style={{ fontWeight: 700 }}>B.P.:</span>{' '}

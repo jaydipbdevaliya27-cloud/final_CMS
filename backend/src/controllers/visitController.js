@@ -1058,10 +1058,10 @@ export const getRecentVisits = async (req, res) => {
         .lean(),
     ]);
 
-    // Attach latest patient name, allergies & current totalDue
+    // Attach latest patient name, age, dob, phone, allergies & current totalDue
     const patientIds = [...new Set(visits.map((v) => v.patientId).filter(Boolean))];
     const patients = await Patient.find({ patientId: { $in: patientIds } })
-      .select('patientId familyId name allergies totalDue')
+      .select('patientId familyId name age dob ageRecordedAt phone allergies totalDue createdAt')
       .lean();
     const patMap = {};
     patients.forEach((p) => {
@@ -1108,6 +1108,10 @@ export const getRecentVisits = async (req, res) => {
         ...v,
         familyRef: famObj ? famObj._id : v.familyRef || null,
         patientName: pat?.name || 'Patient',
+        age: pat?.age || '',
+        dob: pat?.dob || '',
+        ageRecordedAt: pat?.ageRecordedAt || pat?.createdAt || null,
+        phone: pat?.phone || '',
         familyId: famObj?.familyId || pat?.familyId || '',
         complaint: derivedComplaint,
         investigation: derivedInvestigation,

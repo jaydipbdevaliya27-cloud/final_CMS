@@ -6922,13 +6922,14 @@ export const PatientRecord = ({
                   const rxPatient = printVisit.patient || currentPatient || {};
                   const resolvedAge =
                     calculateContinuousAge(
-                      rxPatient.age || printVisit.age,
+                      rxPatient.age || printVisit.age || patientAge,
                       rxPatient.ageRecordedAt || rxPatient.createdAt || rxPatient.updatedAt || printVisit.ageRecordedAt,
                       rxPatient.dob || printVisit.dob || patientDob,
                       printVisit.visitDate || visitForm.visitDate || null
                     ) ||
                     rxPatient.age ||
                     printVisit.age ||
+                    patientAge ||
                     '—';
                   const resolvedPhone = rxPatient.phone || printVisit.phone || '-';
 
