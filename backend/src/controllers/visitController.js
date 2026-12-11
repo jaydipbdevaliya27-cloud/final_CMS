@@ -977,14 +977,32 @@ export const getRecentVisits = async (req, res) => {
       query.visitDate = date;
     }
 
+    const hasSearch = Boolean(search && search.trim());
+    const searchUpper = hasSearch ? search.trim().toUpperCase() : '';
+    const firstToken = searchUpper.split(/\s+/).filter(Boolean)[0] || searchUpper;
+
     // Fast search: resolve matching Patients by name, plus indexed Visit fields
-    if (search && search.trim()) {
+    if (hasSearch) {
       const s = search.trim();
+      const tokens = s.split(/\s+/).filter(Boolean);
       const escaped = s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       const regex = new RegExp(escaped, 'i');
 
-      const matchedPats = await Patient.find({ name: regex }).select('_id').lean();
-      const matchedPatIds = matchedPats.map((p) => p._id);
+      const patNameQuery = tokens.length > 1
+        ? { $and: tokens.map((t) => ({ name: new RegExp(t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i') })) }
+        : { name: regex };
+
+      const matchedPats = await Patient.find(patNameQuery).select('_id name').lean();
+      matchedPats.sort((a, b) => {
+        const aName = (a.name || '').toUpperCase();
+        const bName = (b.name || '').toUpperCase();
+        const aPos = aName.indexOf(firstToken);
+        const bPos = bName.indexOf(firstToken);
+        const aIdx = aPos === -1 ? 9999 : aPos;
+        const bIdx = bPos === -1 ? 9999 : bPos;
+        return aIdx - bIdx || aName.localeCompare(bName);
+      });
+      const matchedPatIds = matchedPats.slice(0, 300).map((p) => p._id);
 
       const searchConditions = [
         { patientId: regex },
@@ -1007,14 +1025,16 @@ export const getRecentVisits = async (req, res) => {
       ? Visit.estimatedDocumentCount()
       : Visit.countDocuments(query);
 
+    const fetchLimit = hasSearch ? Math.max(pageLimit, 300) : pageLimit;
+
     const [totalCount, visits] = await Promise.all([
       countPromise,
       Visit.find(query)
         .select('patientId patientRef familyRef visitDate createdAt updatedAt isEdited editedAt complaintList ipdDetails treatments prescriptions bp sugar other reference charge received due investigationList labReportId dietary')
         .populate('familyRef', 'familyId headName')
         .sort({ visitDate: -1, createdAt: -1 })
-        .skip(skip)
-        .limit(pageLimit)
+        .skip(hasSearch ? 0 : skip)
+        .limit(fetchLimit)
         .lean(),
     ]);
 
@@ -1078,13 +1098,34 @@ export const getRecentVisits = async (req, res) => {
     });
 
     // Return all case entries so all patient visits are shown in Recent History
-    const uniqueVisits = [];
+    let uniqueVisits = [];
     const seenIds = new Set();
     for (const v of enriched) {
       const idKey = String(v._id);
       if (seenIds.has(idKey)) continue;
       seenIds.add(idKey);
       uniqueVisits.push(v);
+    }
+
+    if (hasSearch && searchUpper) {
+      uniqueVisits.sort((a, b) => {
+        const aName = (a.patientName || '').toUpperCase();
+        const bName = (b.patientName || '').toUpperCase();
+        const aExact = aName === searchUpper;
+        const bExact = bName === searchUpper;
+        if (aExact && !bExact) return -1;
+        if (!aExact && bExact) return 1;
+
+        const aPos = aName.indexOf(firstToken);
+        const bPos = bName.indexOf(firstToken);
+        const aIdx = aPos === -1 ? 9999 : aPos;
+        const bIdx = bPos === -1 ? 9999 : bPos;
+        if (aIdx !== bIdx) return aIdx - bIdx;
+
+        if (aName !== bName) return aName.localeCompare(bName);
+        return String(b.visitDate || '').localeCompare(String(a.visitDate || ''));
+      });
+      uniqueVisits = uniqueVisits.slice(skip, skip + pageLimit);
     }
 
     return res.status(200).json({

@@ -292,8 +292,12 @@ export const RecentHistory = ({
   // Instant synchronous in-memory filter across loaded visits with latest edited cases ranked at the top
   const displayedVisits = useMemo(() => {
     let list = visits;
-    if (searchQuery && searchQuery.trim()) {
-      const q = searchQuery.trim().toLowerCase();
+    const rawSearch = searchQuery && searchQuery.trim() ? searchQuery.trim() : '';
+    const qLower = rawSearch.toLowerCase();
+    const tokens = qLower.split(/\s+/).filter(Boolean);
+    const firstToken = tokens[0] || qLower;
+
+    if (rawSearch) {
       list = visits.filter((v) => {
         const pName = (v.patientName || '').toLowerCase();
         const pId = (v.patientId || '').toLowerCase();
@@ -301,13 +305,16 @@ export const RecentHistory = ({
         const comp = (v.complaint || '').toLowerCase();
         const phone = String(v.phone || '').toLowerCase();
         const area = (v.area || '').toLowerCase();
+        const nameMatchesAll = tokens.length > 1
+          ? tokens.every((t) => pName.includes(t))
+          : pName.includes(qLower);
         return (
-          pName.includes(q) ||
-          pId.includes(q) ||
-          fId.includes(q) ||
-          comp.includes(q) ||
-          phone.includes(q) ||
-          area.includes(q)
+          nameMatchesAll ||
+          pId.includes(qLower) ||
+          fId.includes(qLower) ||
+          comp.includes(qLower) ||
+          phone.includes(qLower) ||
+          area.includes(qLower)
         );
       });
     }
@@ -325,6 +332,23 @@ export const RecentHistory = ({
     };
 
     const sorted = [...list].sort((a, b) => {
+      if (rawSearch) {
+        const aName = (a.patientName || '').toLowerCase();
+        const bName = (b.patientName || '').toLowerCase();
+        const aExact = aName === qLower;
+        const bExact = bName === qLower;
+        if (aExact && !bExact) return -1;
+        if (!aExact && bExact) return 1;
+
+        const aPos = aName.indexOf(firstToken);
+        const bPos = bName.indexOf(firstToken);
+        const aIdx = aPos === -1 ? 9999 : aPos;
+        const bIdx = bPos === -1 ? 9999 : bPos;
+        if (aIdx !== bIdx) return aIdx - bIdx;
+
+        if (aName !== bName) return aName.localeCompare(bName);
+      }
+
       const aDate = getDateKey(a);
       const bDate = getDateKey(b);
       if (bDate !== aDate) return bDate.localeCompare(aDate);
