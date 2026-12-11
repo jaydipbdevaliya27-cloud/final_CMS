@@ -5608,29 +5608,48 @@ export const PatientRecord = ({
                             </div>
                           )}
 
-                          {/* CLINIC MEDICINES (only if written, no dosage) */}
+                          {/* CLINIC MEDICINES (only if written, with quantity) */}
                           {treatmentItems.length > 0 && (
                             <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
-                              <span style={{ fontSize: '11px', fontWeight: 800, color: '#475569', letterSpacing: '0.04em', textTransform: 'uppercase', minWidth: '108px', flexShrink: 0 }}>
+                              <span style={{ fontSize: '11px', fontWeight: 800, color: '#0D5C4E', letterSpacing: '0.04em', textTransform: 'uppercase', minWidth: '108px', flexShrink: 0 }}>
                                 Clinic Meds
                               </span>
                               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '5px 7px', flex: 1 }}>
                                 {treatmentItems.map((tr, idx) => {
                                   const itemName = typeof tr === 'string' ? tr : (tr.item || tr.medicine);
+                                  const itemQty = typeof tr === 'object' && tr.qty !== undefined && String(tr.qty).trim() ? String(tr.qty).trim() : '';
                                   return (
                                     <span
                                       key={idx}
                                       style={{
-                                        backgroundColor: '#DCEFEA',
+                                        display: 'inline-flex',
+                                        alignItems: 'center',
+                                        gap: '6px',
+                                        backgroundColor: '#E6F4F1',
                                         border: '1px solid #5FA899',
                                         borderRadius: '5px',
-                                        padding: '2px 9px',
+                                        padding: '2px 8px',
                                         fontSize: '12px',
                                         fontWeight: 800,
                                         color: '#0A3D34',
                                       }}
                                     >
-                                      {itemName}
+                                      <span>{itemName}</span>
+                                      {itemQty && (
+                                        <span
+                                          style={{
+                                            backgroundColor: '#0D5C4E',
+                                            color: '#FFFFFF',
+                                            borderRadius: '4px',
+                                            padding: '0px 5px',
+                                            fontSize: '10.5px',
+                                            fontWeight: 800,
+                                            lineHeight: '16px',
+                                          }}
+                                        >
+                                          {itemQty}
+                                        </span>
+                                      )}
                                     </span>
                                   );
                                 })}
@@ -5638,29 +5657,50 @@ export const PatientRecord = ({
                             </div>
                           )}
 
-                          {/* PRESCRIBED MEDICINES (only if written, no dosage) */}
+                          {/* PRESCRIBED MEDICINES (only if written, with quantity) */}
                           {rxItems.length > 0 && (
                             <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
-                              <span style={{ fontSize: '11px', fontWeight: 800, color: '#0E4F44', letterSpacing: '0.04em', textTransform: 'uppercase', minWidth: '108px', flexShrink: 0 }}>
+                              <span style={{ fontSize: '11px', fontWeight: 800, color: '#1E40AF', letterSpacing: '0.04em', textTransform: 'uppercase', minWidth: '108px', flexShrink: 0 }}>
                                 Prescription
                               </span>
                               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '5px 7px', flex: 1 }}>
-                                {rxItems.map((p, idx) => (
-                                  <span
-                                    key={idx}
-                                    style={{
-                                      backgroundColor: '#EEF6F4',
-                                      border: '1px solid #9CD0C5',
-                                      borderRadius: '5px',
-                                      padding: '2px 9px',
-                                      fontSize: '12px',
-                                      fontWeight: 800,
-                                      color: '#0F172A',
-                                    }}
-                                  >
-                                    {p.medicine}
-                                  </span>
-                                ))}
+                                {rxItems.map((p, idx) => {
+                                  const rxQty = p.qty !== undefined && String(p.qty).trim() ? String(p.qty).trim() : '';
+                                  return (
+                                    <span
+                                      key={idx}
+                                      style={{
+                                        display: 'inline-flex',
+                                        alignItems: 'center',
+                                        gap: '6px',
+                                        backgroundColor: '#EFF6FF',
+                                        border: '1px solid #93C5FD',
+                                        borderRadius: '5px',
+                                        padding: '2px 8px',
+                                        fontSize: '12px',
+                                        fontWeight: 800,
+                                        color: '#1E3A8A',
+                                      }}
+                                    >
+                                      <span>{p.medicine}</span>
+                                      {rxQty && (
+                                        <span
+                                          style={{
+                                            backgroundColor: '#1D4ED8',
+                                            color: '#FFFFFF',
+                                            borderRadius: '4px',
+                                            padding: '0px 5px',
+                                            fontSize: '10.5px',
+                                            fontWeight: 800,
+                                            lineHeight: '16px',
+                                          }}
+                                        >
+                                          {rxQty}
+                                        </span>
+                                      )}
+                                    </span>
+                                  );
+                                })}
                               </div>
                             </div>
                           )}
