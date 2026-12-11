@@ -251,6 +251,52 @@ export const PatientRecord = ({
   onClearNavigationCase = null,
 }) => {
   const { doctor } = useAuth();
+  const [isPwaMode, setIsPwaMode] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    const standalone =
+      window.matchMedia?.('(display-mode: standalone)').matches ||
+      window.matchMedia?.('(display-mode: minimal-ui)').matches ||
+      window.navigator?.standalone === true;
+    const smallTouch = window.innerWidth <= 900 && ('ontouchstart' in window || navigator.maxTouchPoints > 0);
+    return Boolean(standalone || smallTouch);
+  });
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const checkPwa = () => {
+      const standalone =
+        window.matchMedia?.('(display-mode: standalone)').matches ||
+        window.matchMedia?.('(display-mode: minimal-ui)').matches ||
+        window.navigator?.standalone === true;
+      const smallTouch = window.innerWidth <= 900 && ('ontouchstart' in window || navigator.maxTouchPoints > 0);
+      setIsPwaMode(Boolean(standalone || smallTouch));
+    };
+    window.addEventListener('resize', checkPwa);
+    const mq = window.matchMedia?.('(display-mode: standalone)');
+    mq?.addEventListener?.('change', checkPwa);
+    return () => {
+      window.removeEventListener('resize', checkPwa);
+      mq?.removeEventListener?.('change', checkPwa);
+    };
+  }, []);
+
+  const pwaAddBtnStyle = {
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: '4px',
+    height: '30px',
+    padding: '0 10px',
+    borderRadius: '6px',
+    border: 'none',
+    backgroundColor: '#0D5C4E',
+    color: '#FFFFFF',
+    fontSize: '12px',
+    fontWeight: 800,
+    cursor: 'pointer',
+    whiteSpace: 'nowrap',
+    flexShrink: 0,
+  };
   // --- Search & Patient State ---
   const [patientSearch, setPatientSearch] = useState('');
   const debouncedSearch = useDebounce(patientSearch, 50);
@@ -3656,6 +3702,15 @@ export const PatientRecord = ({
                         inputStyle={{ ...styles.photoInput, height: '26px' }}
                       />
                     </div>
+                    {isPwaMode && (
+                      <button
+                        type="button"
+                        onClick={() => handleAddAllergy()}
+                        style={{ ...pwaAddBtnStyle, height: '26px', padding: '0 8px', fontSize: '11px' }}
+                      >
+                        + Add
+                      </button>
+                    )}
                   </>
                 ) : (
                   <button
@@ -3780,6 +3835,15 @@ export const PatientRecord = ({
                     inputStyle={{ ...styles.photoInput, fontSize: '16px', height: '34px' }}
                   />
                 </div>
+                {isPwaMode && (
+                  <button
+                    type="button"
+                    onClick={() => handleAddComplaint()}
+                    style={{ ...pwaAddBtnStyle, height: '34px' }}
+                  >
+                    + Add
+                  </button>
+                )}
               </div>
 
               {/* Pills row */}
@@ -3856,6 +3920,18 @@ export const PatientRecord = ({
                     inputStyle={styles.photoInput}
                   />
                 </div>
+                {isPwaMode && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      handleAddInvestigation(null, tempLabName);
+                      investigationInputRef.current?.focus();
+                    }}
+                    style={pwaAddBtnStyle}
+                  >
+                    + Add
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => setShowAddReportModal(true)}
@@ -3983,6 +4059,15 @@ export const PatientRecord = ({
                     inputStyle={{ ...styles.photoInput, fontSize: '16px', height: '34px' }}
                   />
                 </div>
+                {isPwaMode && (
+                  <button
+                    type="button"
+                    onClick={() => handleAddIpdDetail()}
+                    style={{ ...pwaAddBtnStyle, height: '34px' }}
+                  >
+                    + Add
+                  </button>
+                )}
               </div>
 
               {/* Pills row */}
@@ -4130,6 +4215,16 @@ export const PatientRecord = ({
                     title="Evening"
                   />
                 </div>
+                {editingTreatmentId === null && isPwaMode && (
+                  <button
+                    type="button"
+                    onClick={handleAddClinicMedicine}
+                    style={pwaAddBtnStyle}
+                    title="Add clinic medicine"
+                  >
+                    + Add
+                  </button>
+                )}
                 {editingTreatmentId !== null && (
                   <>
                     <button
@@ -4490,6 +4585,16 @@ export const PatientRecord = ({
                     />
                   </div>
                 )}
+                {editingRxId === null && isPwaMode && (
+                  <button
+                    type="button"
+                    onClick={handleAddPrescriptionItem}
+                    style={pwaAddBtnStyle}
+                    title="Add prescription medicine"
+                  >
+                    + Add
+                  </button>
+                )}
                 {editingRxId !== null && (
                   <>
                     <button
@@ -4839,6 +4944,17 @@ export const PatientRecord = ({
                     style={styles.photoInput}
                   />
                 </div>
+
+                {isPwaMode && (
+                  <button
+                    type="button"
+                    onClick={handleApplyDietary}
+                    style={pwaAddBtnStyle}
+                    title="Add dietary advice"
+                  >
+                    + Add
+                  </button>
+                )}
 
                 {/* <button
                   type="button"
