@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { migrationAPI } from '../services/api';
+import { clearPatientCache, preloadPatients } from '../utils/patientCache';
 import {
   User,
   Building,
@@ -159,6 +160,8 @@ export const DoctorProfile = () => {
       );
       setSelectedDbFile(null);
       if (fileInputRef.current) fileInputRef.current.value = '';
+      clearPatientCache();
+      preloadPatients(true).catch(() => {});
       await loadDbStats();
     } catch (err) {
       showNotification(

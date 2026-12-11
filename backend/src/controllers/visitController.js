@@ -7,6 +7,7 @@ import Doctor from '../models/Doctor.js';
 import { autoSaveMasterItem } from './masterDataController.js';
 import { getNextReportId, generateLabSummary } from './labReportController.js';
 import { getNextFamilyIdValue } from './familyController.js';
+import { escapeRegex } from '../utils/searchHelpers.js';
 import { toUpperTrim, toUpperArray } from '../utils/textUtils.js';
 
 // Helper to recalculate dues and deposits for patient & family concurrently using fast aggregation
@@ -163,64 +164,83 @@ export const recordVisit = async (req, res) => {
 
         // Case 0: Unlinked individual patient (no Family Head provided)
         if (finalFamilyId === 'UNLINKED' || (!requestedHeadName && (!finalFamilyId || finalFamilyId === 'NEW'))) {
-          const existingIndCount = await Patient.countDocuments({ patientId: { $regex: /^P-IND-/ } });
-          let nextSeq = existingIndCount + 1;
-          let patId = `P-IND-${nextSeq}`;
-          while (await Patient.exists({ patientId: patId })) {
-            nextSeq += 1;
-            patId = `P-IND-${nextSeq}`;
-          }
-
-          await Patient.create({
-            patientId: patId,
+          const existingInd = await Patient.findOne({
             familyId: '',
-            name: cleanPatName,
-            isHead: false,
-            relation: 'INDIVIDUAL',
-            phone: req.body.phone ? String(req.body.phone).trim() : '',
-            houseNo: toUpperTrim(req.body.houseNo),
-            area: toUpperTrim(req.body.area),
-            age: toUpperTrim(req.body.age),
-            dob: req.body.dob || '',
-            ageRecordedAt: req.body.age ? new Date() : null,
-            gender: req.body.gender ? String(req.body.gender).trim() : '',
-            allergies: toUpperArray(allergies),
-          });
-          finalPatientId = patId;
-          finalFamilyId = '';
-        } else {
+            name: new RegExp(`^${escapeRegex(cleanPatName)}$`, 'i'),
+          }).lean();
 
-        // Case A: Joining an EXISTING Family Head
-        if (finalFamilyId && finalFamilyId !== 'NEW') {
-          const existingFamily = await Family.findOne({ familyId: finalFamilyId });
-          if (existingFamily) {
-            const existingCount = await Patient.countDocuments({ familyId: finalFamilyId });
-            let nextSeq = existingCount + 1;
-            let patId = `P-${finalFamilyId}-${nextSeq}`;
+          if (existingInd) {
+            finalPatientId = existingInd.patientId;
+            finalFamilyId = '';
+          } else {
+            const existingIndCount = await Patient.countDocuments({ patientId: { $regex: /^P-IND-/ } });
+            let nextSeq = existingIndCount + 1;
+            let patId = `P-IND-${nextSeq}`;
             while (await Patient.exists({ patientId: patId })) {
               nextSeq += 1;
-              patId = `P-${finalFamilyId}-${nextSeq}`;
+              patId = `P-IND-${nextSeq}`;
             }
 
             await Patient.create({
               patientId: patId,
-              familyId: finalFamilyId,
-              familyRef: existingFamily._id,
+              familyId: '',
               name: cleanPatName,
               isHead: false,
-              relation: 'MEMBER',
-              phone: req.body.phone ? String(req.body.phone).trim() : (existingFamily.phone || ''),
-              houseNo: toUpperTrim(req.body.houseNo) || toUpperTrim(existingFamily.houseNo),
-              area: toUpperTrim(req.body.area) || toUpperTrim(existingFamily.area),
+              relation: 'INDIVIDUAL',
+              phone: req.body.phone ? String(req.body.phone).trim() : '',
+              houseNo: toUpperTrim(req.body.houseNo),
+              area: toUpperTrim(req.body.area),
               age: toUpperTrim(req.body.age),
               dob: req.body.dob || '',
               ageRecordedAt: req.body.age ? new Date() : null,
               gender: req.body.gender ? String(req.body.gender).trim() : '',
               allergies: toUpperArray(allergies),
             });
-            existingFamily.membersCount = nextSeq;
-            await existingFamily.save();
             finalPatientId = patId;
+            finalFamilyId = '';
+          }
+        } else {
+
+        // Case A: Joining an EXISTING Family Head
+        if (finalFamilyId && finalFamilyId !== 'NEW') {
+          const existingFamily = await Family.findOne({ familyId: finalFamilyId });
+          if (existingFamily) {
+            const existingMember = await Patient.findOne({
+              familyId: finalFamilyId,
+              name: new RegExp(`^${escapeRegex(cleanPatName)}$`, 'i'),
+            }).lean();
+
+            if (existingMember) {
+              finalPatientId = existingMember.patientId;
+            } else {
+              const existingCount = await Patient.countDocuments({ familyId: finalFamilyId });
+              let nextSeq = existingCount + 1;
+              let patId = `P-${finalFamilyId}-${nextSeq}`;
+              while (await Patient.exists({ patientId: patId })) {
+                nextSeq += 1;
+                patId = `P-${finalFamilyId}-${nextSeq}`;
+              }
+
+              await Patient.create({
+                patientId: patId,
+                familyId: finalFamilyId,
+                familyRef: existingFamily._id,
+                name: cleanPatName,
+                isHead: false,
+                relation: 'MEMBER',
+                phone: req.body.phone ? String(req.body.phone).trim() : (existingFamily.phone || ''),
+                houseNo: toUpperTrim(req.body.houseNo) || toUpperTrim(existingFamily.houseNo),
+                area: toUpperTrim(req.body.area) || toUpperTrim(existingFamily.area),
+                age: toUpperTrim(req.body.age),
+                dob: req.body.dob || '',
+                ageRecordedAt: req.body.age ? new Date() : null,
+                gender: req.body.gender ? String(req.body.gender).trim() : '',
+                allergies: toUpperArray(allergies),
+              });
+              existingFamily.membersCount = nextSeq;
+              await existingFamily.save();
+              finalPatientId = patId;
+            }
           } else {
             finalFamilyId = 'NEW';
           }

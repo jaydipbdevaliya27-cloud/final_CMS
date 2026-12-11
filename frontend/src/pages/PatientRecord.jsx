@@ -3098,8 +3098,12 @@ export const PatientRecord = ({
                                         const ipdMeds = (Array.isArray(v.ipdDetails) ? v.ipdDetails : (typeof v.ipdDetails === 'string' ? v.ipdDetails.split(',') : []))
                                           .map((i) => (typeof i === 'string' ? i.trim() : (i?.item || '').trim()))
                                           .filter(Boolean);
-                                        const labInfo = v.investigation || (typeof v.labReport === 'string' ? v.labReport : (v.labReport?.reportType || v.labReport?.title || ''));
-                                        const complaintText = (v.complaint || '').trim();
+                                        const invText = (v.investigation || '').trim() || (Array.isArray(v.investigationList) && v.investigationList.length > 0
+                                          ? v.investigationList.map((i) => (typeof i === 'string' ? i : `${i?.reportType || ''}${i?.labName ? ` (${i.labName})` : ''}`.trim())).filter(Boolean).join(', ')
+                                          : '');
+                                        const repText = (v.labReportSummary || '').trim() || (typeof v.labReport === 'string' ? v.labReport.trim() : (v.labReport?.summary || ''));
+                                        const labInfo = [invText, repText].filter(Boolean).join(' | ');
+                                        const complaintText = (v.complaint || '').trim() || (Array.isArray(v.complaintList) && v.complaintList.length > 0 ? v.complaintList.filter(Boolean).join(', ') : '');
 
                                         const formattedDate = v.visitDate
                                           ? (v.visitDate.includes('-')

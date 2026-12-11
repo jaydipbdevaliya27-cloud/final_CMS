@@ -171,6 +171,18 @@ export const removeCachedPatient = (patientId, mongoId = null) => {
   persistCacheToStorage(patientCache);
 };
 
+export const clearPatientCache = () => {
+  patientCache = [];
+  lastPreloadTime = 0;
+  if (typeof window !== 'undefined') {
+    window.patientCache = patientCache;
+    try {
+      window.localStorage?.removeItem(LOCAL_STORAGE_CACHE_KEY);
+      window.dispatchEvent(new CustomEvent('cms_patient_cache_cleared'));
+    } catch (e) {}
+  }
+};
+
 /**
  * Remove all patients belonging to a deleted family from RAM cache and localStorage immediately.
  */

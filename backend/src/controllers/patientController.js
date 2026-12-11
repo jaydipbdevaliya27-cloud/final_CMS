@@ -47,6 +47,21 @@ export const addPatientMember = async (req, res) => {
 
     // Individual / Unlinked patient registration (no Family Head yet)
     if (!familyId || !familyId.trim() || familyId.trim() === 'UNLINKED') {
+      const normalizedName = toUpperTrim(name);
+      if (!req.body.forceCreate) {
+        const existingInd = await Patient.findOne({
+          familyId: '',
+          name: new RegExp(`^${escapeRegex(normalizedName)}$`, 'i'),
+        }).lean();
+        if (existingInd) {
+          return res.status(409).json({
+            success: false,
+            message: `Patient "${existingInd.name}" (${existingInd.patientId}) already exists.`,
+            existingPatient: existingInd,
+          });
+        }
+      }
+
       const existingIndCount = await Patient.countDocuments({ patientId: { $regex: /^P-IND-/ } });
       let nextSeq = existingIndCount + 1;
       let patientId = `P-IND-${nextSeq}`;
@@ -95,6 +110,21 @@ export const addPatientMember = async (req, res) => {
         success: false,
         message: `Family with ID FAM-${familyId} does not exist. Please register the family head first.`,
       });
+    }
+
+    const normalizedName = toUpperTrim(name);
+    if (!req.body.forceCreate) {
+      const existingMember = await Patient.findOne({
+        familyId: familyId.trim(),
+        name: new RegExp(`^${escapeRegex(normalizedName)}$`, 'i'),
+      }).lean();
+      if (existingMember) {
+        return res.status(409).json({
+          success: false,
+          message: `Member "${existingMember.name}" (${existingMember.patientId}) already exists in Family FAM-${family.familyId}.`,
+          existingPatient: existingMember,
+        });
+      }
     }
 
     // Determine sequence number for this family with collision-safe check
@@ -265,8 +295,9 @@ export const getPatients = async (req, res) => {
     const visitsByPatient = {};
     if (search && search.trim() && patientIds.length > 0 && patientIds.length <= 50) {
       const recentVisits = await Visit.find({ patientId: { $in: patientIds } })
-        .select('patientId visitDate complaint complaintList treatments prescriptions investigation investigationList ipdDetails dietary labReport allergies bp sugar other charge received due createdAt updatedAt isEdited editedAt')
-        .sort({ updatedAt: -1, createdAt: -1 })
+        .select('patientId visitDate complaintList treatments prescriptions investigationList ipdDetails dietary labReportId bp sugar other charge received due createdAt updatedAt isEdited editedAt')
+        .populate('labReportId', 'summary values findings labName')
+        .sort({ visitDate: -1, updatedAt: -1, createdAt: -1 })
         .limit(150)
         .lean();
 
@@ -281,17 +312,51 @@ export const getPatients = async (req, res) => {
             ? v.ipdDetails.map((i) => (typeof i === 'string' ? i.trim() : (i?.item || '').trim())).filter(Boolean)
             : (typeof v.ipdDetails === 'string' && v.ipdDetails.trim() ? v.ipdDetails.split(',').map((s) => s.trim()).filter(Boolean) : []);
 
+          const derivedComplaint = Array.isArray(v.complaintList) && v.complaintList.length > 0
+            ? v.complaintList.filter(Boolean).join(', ')
+            : (v.complaint || '');
+
+          const derivedInvestigation = Array.isArray(v.investigationList) && v.investigationList.length > 0
+            ? v.investigationList
+                .map((i) => (typeof i === 'string' ? i : `${i?.reportType || ''}${i?.labName ? ` (${i.labName})` : ''}`.trim()))
+                .filter(Boolean)
+                .join(', ')
+            : (v.investigation || '');
+
+          const lr = v.labReportId && typeof v.labReportId === 'object' ? v.labReportId : null;
+          let labSummary = lr?.summary || '';
+          if (!labSummary && lr) {
+            const parts = [];
+            if (lr.values && typeof lr.values === 'object') {
+              Object.entries(lr.values).forEach(([k, val]) => {
+                if (val !== undefined && val !== null && String(val).trim()) {
+                  parts.push(`${k.toUpperCase()}: ${val}`);
+                }
+              });
+            }
+            if (lr.findings && typeof lr.findings === 'object') {
+              Object.entries(lr.findings).forEach(([k, val]) => {
+                if (val !== undefined && val !== null && String(val).trim()) {
+                  parts.push(`${k.toUpperCase()}: ${val}`);
+                }
+              });
+            }
+            labSummary = parts.join(', ');
+          }
+
           visitsByPatient[v.patientId].push({
             _id: v._id,
             visitDate: v.visitDate,
-            complaint: v.complaint || '',
+            complaint: derivedComplaint,
+            complaintList: v.complaintList || [],
             treatments: v.treatments || [],
             prescriptions: v.prescriptions || [],
-            investigation: v.investigation || '',
+            investigation: derivedInvestigation,
+            investigationList: v.investigationList || [],
             ipdDetails: ipdList,
             dietary: v.dietary || '',
-            labReport: v.labReport ? (typeof v.labReport === 'string' ? v.labReport : (v.labReport.reportType || v.labReport.title || 'Lab Report')) : '',
-            allergies: Array.isArray(v.allergies) ? v.allergies : (v.allergies ? [v.allergies] : []),
+            labReport: lr || null,
+            labReportSummary: labSummary,
             bp: v.bp || '',
             sugar: v.sugar || '',
             other: v.other || '',
@@ -424,6 +489,13 @@ export const updatePatient = async (req, res) => {
       updateData.familyId = targetFam.familyId;
       updateData.familyRef = targetFam._id;
       updateData.isHead = String(targetFam.headPatientId || '') === String(patient._id);
+      if (updateData.isHead) {
+        updateData.relation = 'Self';
+        updateData.registrationDoneBy = 'Self (Head of Family)';
+      } else if (!updateData.relation || String(updateData.relation).toUpperCase() === 'INDIVIDUAL') {
+        updateData.relation = 'Member';
+        updateData.registrationDoneBy = 'Family Member';
+      }
       const headPat = targetFam.headPatientId
         ? await Patient.findById(targetFam.headPatientId).select('phone houseNo area').lean()
         : null;
@@ -485,7 +557,11 @@ export const updatePatient = async (req, res) => {
         updateData.familyId = nextFamId;
         updateData.familyRef = createdFam._id;
         updateData.isHead = false;
-        updateData.relation = updateData.relation || 'MEMBER';
+        updateData.relation =
+          updateData.relation && String(updateData.relation).toUpperCase() !== 'INDIVIDUAL'
+            ? updateData.relation
+            : 'Member';
+        updateData.registrationDoneBy = 'Family Member';
         linkedFamily = createdFam;
       }
     } else if (familyAction === 'unlink') {
@@ -499,7 +575,10 @@ export const updatePatient = async (req, res) => {
     await patient.save();
 
     if (patient.familyId !== oldFamilyId) {
-      await Visit.updateMany({ patientId: patient.patientId }, { familyId: patient.familyId });
+      await Promise.all([
+        Visit.updateMany({ patientId: patient.patientId }, { $set: { familyRef: patient.familyRef || null } }),
+        LabReport.updateMany({ patientId: patient.patientId }, { $set: { familyRef: patient.familyRef || null } }),
+      ]);
       if (oldFamilyId) {
         const oldCount = await Patient.countDocuments({ familyId: oldFamilyId });
         await Family.findOneAndUpdate({ familyId: oldFamilyId }, { membersCount: oldCount });
