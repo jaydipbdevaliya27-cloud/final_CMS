@@ -424,6 +424,7 @@ export const getMonthlyIncomeReport = async (req, res) => {
 
     let grandCharge = 0;
     let grandReceived = 0;
+    let grandDue = 0;
 
     visits.forEach((v) => {
       const vMonth = v.visitDate ? v.visitDate.split('-')[1] : null;
@@ -431,16 +432,15 @@ export const getMonthlyIncomeReport = async (req, res) => {
         monthlyData[vMonth].visitsCount += 1;
         monthlyData[vMonth].totalCharge += v.charge || 0;
         monthlyData[vMonth].totalReceived += v.received || 0;
+        if ((v.due || 0) > 0) {
+          monthlyData[vMonth].totalDue += v.due;
+          grandDue += v.due;
+        }
 
         grandCharge += v.charge || 0;
         grandReceived += v.received || 0;
       }
     });
-
-    Object.values(monthlyData).forEach((m) => {
-      m.totalDue = Math.max(0, m.totalCharge - m.totalReceived);
-    });
-    const grandDue = Math.max(0, grandCharge - grandReceived);
 
     let monthsList = Object.values(monthlyData);
     if (month) {
