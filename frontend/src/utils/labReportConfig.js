@@ -74,23 +74,9 @@ export const evaluateLabValue = (testDef, rawVal) => {
     return 'danger';
   }
 
-  const lower = str.toLowerCase();
-
-  // Qualitative tests (MP, Widal, Typhi dot, Dengue, HBA1AC if text)
+  // Non-range tests (MP, Widal, Typhi dot, Dengue, HBA1AC): highlight red whenever any value is entered
   if (testDef.min === undefined || testDef.max === undefined) {
-    if (
-      lower.includes('pos') ||
-      lower.includes('+ve') ||
-      lower === '+' ||
-      lower.includes('react') ||
-      lower.includes('detect')
-    ) {
-      return 'high';
-    }
-    if (lower.includes('neg') || lower.includes('-ve') || lower.includes('non') || lower.includes('nil')) {
-      return 'normal';
-    }
-    return null;
+    return 'danger';
   }
 
   const cleanStr = str.replace(/,/g, '').replace(/lakh(s)?/gi, '').replace(/l$/i, '').trim();
