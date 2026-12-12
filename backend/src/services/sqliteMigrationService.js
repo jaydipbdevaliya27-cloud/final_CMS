@@ -752,10 +752,15 @@ export const exportMongoToSqliteBuffer = async () => {
     `);
 
     const exportedPatientIds = new Set();
+    const runningDueByPatient = new Map();
 
     for (const v of visits) {
       const pat = patientById.get(String(v.patientRef)) || patientByCode.get(v.patientId) || {};
       if (pat._id) exportedPatientIds.add(String(pat._id));
+      const patKey = String(pat._id || v.patientRef || v.patientId || '');
+      const prevRunningDue = runningDueByPatient.get(patKey) || 0;
+      const runningTotalDue = Math.max(0, prevRunningDue + Number(v.charge || 0) - Number(v.received || 0));
+      runningDueByPatient.set(patKey, runningTotalDue);
       const fam =
         familyById.get(String(v.familyRef)) ||
         familyById.get(String(pat.familyRef)) ||
@@ -817,7 +822,7 @@ export const exportMongoToSqliteBuffer = async () => {
         v.dietary || '',
         Number(v.charge || 0),
         Number(v.received || 0),
-        Number(v.due || 0),
+        runningTotalDue,
         visitTimestamp,
         pat.gender || '',
         pat.bloodGroup || '',
