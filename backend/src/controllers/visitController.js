@@ -408,7 +408,7 @@ export const recordVisit = async (req, res) => {
     let savedLabReport = null;
     if (labReport && typeof labReport === 'object' && Object.keys(labReport).length > 0) {
       try {
-        const { _id: _ignoreId, __v: _ignoreV, createdAt: _ignoreC, updatedAt: _ignoreU, ...cleanLabPayload } = labReport;
+        const { _id: _ignoreId, __v: _ignoreV, createdAt: _ignoreC, updatedAt: _ignoreU, reportId: _ignoreRepId, ...cleanLabPayload } = labReport;
         const summary = cleanLabPayload.summary || generateLabSummary(cleanLabPayload);
         if (labReport._id && mongoose.isValidObjectId(labReport._id)) {
           savedLabReport = await LabReport.findByIdAndUpdate(
@@ -426,7 +426,7 @@ export const recordVisit = async (req, res) => {
             { new: true }
           );
         } else {
-          const reportId = cleanLabPayload.reportId || (await getNextReportId());
+          const reportId = await getNextReportId();
           savedLabReport = await LabReport.findOneAndUpdate(
             { reportId },
             {
@@ -718,18 +718,26 @@ export const updateVisit = async (req, res) => {
 
     if (labReport !== undefined) {
       if (labReport && typeof labReport === 'object' && Object.keys(labReport).length > 0) {
-        const { _id: _ignoreId, __v: _ignoreV, createdAt: _ignoreC, updatedAt: _ignoreU, ...cleanLabPayload } = labReport;
+        const { _id: _ignoreId, __v: _ignoreV, createdAt: _ignoreC, updatedAt: _ignoreU, reportId: _ignoreRepId, ...cleanLabPayload } = labReport;
+        const summary = cleanLabPayload.summary || generateLabSummary(cleanLabPayload);
         if (visit.labReportId) {
-          await LabReport.findByIdAndUpdate(visit.labReportId, {
-            $set: {
-              ...cleanLabPayload,
-              summary: cleanLabPayload.summary || generateLabSummary(cleanLabPayload),
+          const updatedRep = await LabReport.findByIdAndUpdate(
+            visit.labReportId,
+            {
+              $set: {
+                ...cleanLabPayload,
+                summary,
+              },
             },
-          });
-        } else {
+            { new: true }
+          );
+          if (!updatedRep) {
+            visit.labReportId = null;
+          }
+        }
+        if (!visit.labReportId) {
           try {
-            const reportId = cleanLabPayload.reportId || (await getNextReportId());
-            const summary = cleanLabPayload.summary || generateLabSummary(cleanLabPayload);
+            const reportId = await getNextReportId();
             const docDoc = await Doctor.findOne().select('_id').lean();
             const newRep = await LabReport.create({
               ...cleanLabPayload,

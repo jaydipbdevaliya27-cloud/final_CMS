@@ -27,15 +27,21 @@ export const getNextReportId = async () => {
   const counterId = `labReport_${currentYear}`;
 
   let counter = await Counter.findOne({ id: counterId });
-  if (!counter) {
-    counter = await Counter.create({ id: counterId, seq: 1 });
-    return `REP-${currentYear}-0001`;
+  let nextSeq = counter ? counter.seq + 1 : 1;
+  let reportId = `REP-${currentYear}-${String(nextSeq).padStart(4, '0')}`;
+
+  while (await LabReport.exists({ reportId })) {
+    nextSeq += 1;
+    reportId = `REP-${currentYear}-${String(nextSeq).padStart(4, '0')}`;
   }
 
-  counter.seq += 1;
-  await counter.save();
-  const seqStr = String(counter.seq).padStart(4, '0');
-  return `REP-${currentYear}-${seqStr}`;
+  await Counter.findOneAndUpdate(
+    { id: counterId },
+    { $set: { seq: nextSeq } },
+    { upsert: true }
+  );
+
+  return reportId;
 };
 
 // Helper: Compile short summary of non-empty findings for case sheet
