@@ -815,23 +815,28 @@ export const PatientRecord = ({
         return;
       }
 
+      const isEsc = e.key === 'Escape' || e.code === 'Escape' || e.keyCode === 27;
+
       // If print modal is open, let Escape close it
-      if (showPrintModal && e.key === 'Escape') {
+      if (showPrintModal && isEsc) {
         e.preventDefault();
+        e.stopPropagation();
         setShowPrintModal(false);
         return;
       }
 
       // If past lab report modal is open on top of history, let Escape close it first
-      if (viewingPastReport && e.key === 'Escape') {
+      if (viewingPastReport && isEsc) {
         e.preventDefault();
+        e.stopPropagation();
         setViewingPastReport(null);
         return;
       }
 
       // If History modal is open, let Escape close it
-      if (showHistoryModal && e.key === 'Escape') {
+      if (showHistoryModal && isEsc) {
         e.preventDefault();
+        e.stopPropagation();
         setShowHistoryModal(false);
         return;
       }
@@ -899,8 +904,8 @@ export const PatientRecord = ({
       }
     };
 
-    window.addEventListener('keydown', handleGlobalShortcuts);
-    return () => window.removeEventListener('keydown', handleGlobalShortcuts);
+    window.addEventListener('keydown', handleGlobalShortcuts, true);
+    return () => window.removeEventListener('keydown', handleGlobalShortcuts, true);
   }, [showAddReportModal, showTotalDueModal, showFamilyDueModal, showPrintModal, showLanguageModal, showHistoryModal, viewingPastReport, languageHighlightIndex]);
 
   // --- 1. Load Initial / Pre-selected Patient ---
@@ -3602,7 +3607,7 @@ export const PatientRecord = ({
                     value={patientDob}
                     onChange={(e) => handleDobChange(e.target.value)}
                     onKeyDown={(e) => handlePatientDetailEnter(e, patientDob, genderSelectRef)}
-                    style={styles.photoInput}
+                    style={{ ...styles.photoInput, fontWeight: 500 }}
                   />
                 </div>
 
@@ -3613,7 +3618,7 @@ export const PatientRecord = ({
                     value={patientGender}
                     onChange={(e) => setPatientGender(e.target.value)}
                     onKeyDown={(e) => handlePatientDetailEnter(e, patientGender, phoneInputRef)}
-                    style={styles.photoSelect}
+                    style={{ ...styles.photoSelect, fontWeight: 500 }}
                   >
                     <option value="">-- Select --</option>
                     <option value="Male">Male</option>
@@ -7187,10 +7192,11 @@ export const PatientRecord = ({
         patient={currentPatient}
         doctor={{ name: doctor?.name || 'Dr. Chirag Paghdal' }}
         initialReport={attachedReport}
+        attachOnly={true}
         onReportSaved={(reportData) => {
           setAttachedReport(reportData);
           attachedReportRef.current = reportData;
-          showToast('✓ Diagnostic Lab Report saved & attached to current case!');
+          showToast('✓ Diagnostic Lab Report attached to current case!');
         }}
       />
 

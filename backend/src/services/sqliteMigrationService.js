@@ -24,70 +24,12 @@ const SYNCED_MASTER_TYPES = [
   'expense_category',
 ];
 
-const LAB_VALUE_KEY_MAP = {
-  hb: 'hb',
-  rbc: 'rbc',
-  wbc: 'wbc',
-  platelet: 'platelet',
-  neutrophils: 'neutrophils',
-  lymphocytes: 'lymphocytes',
-  eosinophils: 'eosinophils',
-  monocytes: 'monocytes',
-  basophils: 'basophils',
-  crp: 'crp',
-  esr: 'esr',
-  mp: 'mp',
-  widal: 'widal',
-  typhidot: 'typhiDot',
-  dengue: 'dengue',
-  sgpt: 'sgpt',
-  sgot: 'sgot',
-  tbillirubin: 'totalBilirubin',
-  totalbilirubin: 'totalBilirubin',
-  dbillirubin: 'directBilirubin',
-  directbilirubin: 'directBilirubin',
-  ibillirubin: 'indirectBilirubin',
-  indirectbilirubin: 'indirectBilirubin',
-  screatinin: 'screatinin',
-  creatinine: 'screatinin',
-  fbs: 'fbs',
-  ppbs: 'pp2bs',
-  pp2bs: 'pp2bs',
-  rbs: 'rbs',
-  hba1c: 'hba1c',
-  cholesterol: 'cholesterol',
-  triglycerides: 'triglycerides',
-  ldl: 'ldl',
-  hdl: 'hdl',
-  t3: 't3',
-  t4: 't4',
-  tsh: 'tsh',
-  vitb12: 'vitb12',
-  vitd3: 'vitD3',
-  calcium: 'calcium',
-  uricacid: 'uricAcid',
-  rafactor: 'raFactor',
-};
-
-const LAB_FINDING_KEY_MAP = {
-  urine: 'urineAnalysis',
-  urineanalysis: 'urineAnalysis',
-  urine_analysis: 'urineAnalysis',
-  urinerem: 'urineAnalysis',
-  urine_rm: 'urineAnalysis',
-  usg: 'usg',
-  sonography: 'usg',
-  xray: 'xray',
-  'x-ray': 'xray',
-  ctmri: 'ctMri',
-  ct_mri: 'ctMri',
-  mri: 'ctMri',
-  ct: 'ctMri',
-  others_lab: 'others',
-  others: 'others',
-  other: 'others',
-  stool: 'others',
-};
+const LAB_VALUE_KEYS = new Set([
+  'hb', 'rbc', 'wbc', 'platelet', 'neutrophils', 'lymphocytes', 'eosinophils', 'monocytes', 'basophils',
+  'crp', 'esr', 'mp', 'widal', 'typhidot', 'dengue',
+  'sgpt', 'sgot', 'tbillirubin', 'dbillirubin', 'ibillirubin', 'creatinine', 'fbs', 'pp2bs', 'rbs', 'hba1c',
+  'cholesterol', 'triglycerides', 'ldl', 'hdl', 't3', 't4', 'tsh', 'vitb12', 'vitd3', 'calcium', 'uricacid', 'rafactor',
+]);
 
 const upper = (v) => (v === undefined || v === null ? '' : String(v).trim().toUpperCase());
 
@@ -115,8 +57,10 @@ const toDateObj = (ts) => {
 
 const toSqliteTimestamp = (d) => {
   const dt = d ? new Date(d) : new Date();
-  if (isNaN(dt.getTime())) return new Date().toISOString().slice(0, 19).replace('T', ' ');
-  return dt.toISOString().slice(0, 19).replace('T', ' ');
+  const valid = isNaN(dt.getTime()) ? new Date() : dt;
+  // Format in IST (+05:30) to match toDateObj() without timezone drift on round-trip
+  const ist = new Date(valid.getTime() + 5.5 * 60 * 60 * 1000);
+  return ist.toISOString().slice(0, 19).replace('T', ' ');
 };
 
 const parseDoseParts = (doseStr) => {
@@ -134,6 +78,7 @@ const mapTiming = (mealStr, doseStr) => {
   if (m === 'BEFORE FOOD' || m === 'BF') return { timing: 'BF', sosInstruction: '' };
   if (m === 'AFTER FOOD' || m === 'AF') return { timing: 'AF', sosInstruction: '' };
   if (m === 'WITH FOOD' || m === 'WF') return { timing: 'WF', sosInstruction: '' };
+  if (m === 'SOS') return { timing: 'SOS', sosInstruction: '' };
   if (m) return { timing: 'SOS', sosInstruction: m };
   if (String(doseStr || '').trim() === '0-0-0-0') return { timing: 'SOS', sosInstruction: '' };
   return { timing: '', sosInstruction: '' };
@@ -144,7 +89,7 @@ const timingToSqliteMeal = (timing, sosInstruction) => {
   if (t === 'BF') return 'Before Food';
   if (t === 'AF') return 'After Food';
   if (t === 'WF') return 'With Food';
-  if (t === 'SOS') return sosInstruction ? String(sosInstruction).trim() : '';
+  if (t === 'SOS') return sosInstruction ? String(sosInstruction).trim() : 'SOS';
   return '';
 };
 
@@ -156,10 +101,8 @@ const buildLabReportData = (labObj) => {
     const val = String(rawVal ?? '').trim();
     if (!val) continue;
     const k = rawKey.trim().toLowerCase();
-    if (LAB_VALUE_KEY_MAP[k]) {
-      values[LAB_VALUE_KEY_MAP[k]] = val;
-    } else if (LAB_FINDING_KEY_MAP[k]) {
-      findings[LAB_FINDING_KEY_MAP[k]] = val;
+    if (LAB_VALUE_KEYS.has(k)) {
+      values[k] = val;
     } else {
       findings[k] = val;
     }
@@ -403,7 +346,7 @@ export const importSqliteBuffer = async (buffer, doctorId = null) => {
       }
 
       // If exported row is a 0-visit patient placeholder, skip creating a Visit
-      if (row.has_visit !== undefined && Number(row.has_visit) === 0) {
+      if (row.has_visit !== undefined && row.has_visit !== null && Number(row.has_visit) === 0) {
         continue;
       }
 
@@ -770,11 +713,13 @@ export const exportMongoToSqliteBuffer = async () => {
 
       const labDetailsObj = {};
       if (lab) {
-        if (lab.values && typeof lab.values === 'object') {
-          Object.assign(labDetailsObj, lab.values);
-        }
-        if (lab.findings && typeof lab.findings === 'object') {
-          Object.assign(labDetailsObj, lab.findings);
+        for (const sourceObj of [lab.values, lab.findings]) {
+          if (!sourceObj || typeof sourceObj !== 'object') continue;
+          for (const [k, val] of Object.entries(sourceObj)) {
+            if (val !== undefined && val !== null && String(val).trim() !== '') {
+              labDetailsObj[k] = String(val).trim();
+            }
+          }
         }
       }
 

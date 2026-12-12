@@ -408,7 +408,7 @@ export const recordVisit = async (req, res) => {
     let savedLabReport = null;
     if (labReport && typeof labReport === 'object' && Object.keys(labReport).length > 0) {
       try {
-        const { _id: _ignoreId, __v: _ignoreV, createdAt: _ignoreC, updatedAt: _ignoreU, reportId: _ignoreRepId, ...cleanLabPayload } = labReport;
+        const { _id: _ignoreId, __v: _ignoreV, createdAt: _ignoreC, updatedAt: _ignoreU, reportId: _ignoreRepId, visitId: _ignoreVisitId, ...cleanLabPayload } = labReport;
         const summary = cleanLabPayload.summary || generateLabSummary(cleanLabPayload);
         if (labReport._id && mongoose.isValidObjectId(labReport._id)) {
           savedLabReport = await LabReport.findByIdAndUpdate(
@@ -718,7 +718,7 @@ export const updateVisit = async (req, res) => {
 
     if (labReport !== undefined) {
       if (labReport && typeof labReport === 'object' && Object.keys(labReport).length > 0) {
-        const { _id: _ignoreId, __v: _ignoreV, createdAt: _ignoreC, updatedAt: _ignoreU, reportId: _ignoreRepId, ...cleanLabPayload } = labReport;
+        const { _id: _ignoreId, __v: _ignoreV, createdAt: _ignoreC, updatedAt: _ignoreU, reportId: _ignoreRepId, visitId: _ignoreVisitId, ...cleanLabPayload } = labReport;
         const summary = cleanLabPayload.summary || generateLabSummary(cleanLabPayload);
         if (visit.labReportId) {
           const updatedRep = await LabReport.findByIdAndUpdate(
@@ -726,6 +726,7 @@ export const updateVisit = async (req, res) => {
             {
               $set: {
                 ...cleanLabPayload,
+                visitId: visit._id,
                 summary,
               },
             },

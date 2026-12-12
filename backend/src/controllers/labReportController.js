@@ -60,7 +60,7 @@ export const generateLabSummary = (data) => {
   if (v.rbs) gParts.push(`RBS ${v.rbs}`);
   if (v.fbs) gParts.push(`FBS ${v.fbs}`);
   if (v.pp2bs || v.ppbs) gParts.push(`PPBS ${v.pp2bs || v.ppbs}`);
-  if (v.screatinin) gParts.push(`S.Creat ${v.screatinin}`);
+  if (v.creatinine || v.screatinin) gParts.push(`S.Creat ${v.creatinine || v.screatinin}`);
   if (v.vitb12) gParts.push(`Vit B12 ${v.vitb12}`);
   if (gParts.length) parts.push(`Renal/Sugar: ${gParts.join(', ')}`);
 
@@ -153,6 +153,59 @@ export const createLabReport = async (req, res) => {
     return res.status(500).json({
       success: false,
       message: 'Failed to create lab report.',
+      error: error.message,
+    });
+  }
+};
+
+// @desc    Update an existing lab report
+// @route   PUT /api/lab-reports/:id
+// @access  Private
+export const updateLabReport = async (req, res) => {
+  try {
+    const {
+      labName,
+      entryDate,
+      values,
+      findings,
+    } = req.body;
+
+    const existing = await LabReport.findById(req.params.id);
+    if (!existing) {
+      return res.status(404).json({
+        success: false,
+        message: 'Lab report not found.',
+      });
+    }
+
+    const cleanValues = values && typeof values === 'object' ? values : existing.values || {};
+    const cleanFindings = findings && typeof findings === 'object' ? findings : existing.findings || {};
+    const summary = generateLabSummary({ values: cleanValues, findings: cleanFindings });
+
+    if (labName !== undefined) existing.labName = String(labName || '').trim();
+    if (entryDate !== undefined) existing.entryDate = entryDate || existing.entryDate;
+    existing.values = cleanValues;
+    existing.findings = cleanFindings;
+    existing.summary = summary;
+
+    await existing.save();
+
+    const populated = await LabReport.findById(existing._id)
+      .populate('patientRef', 'patientId name')
+      .populate('familyRef', 'familyId headName')
+      .populate('doctorRef', 'name')
+      .lean();
+
+    return res.status(200).json({
+      success: true,
+      message: 'Lab report updated successfully.',
+      data: formatLabReport(populated || existing.toObject()),
+    });
+  } catch (error) {
+    console.error('Error updating lab report:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to update lab report.',
       error: error.message,
     });
   }

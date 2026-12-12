@@ -274,6 +274,10 @@ export const labReportAPI = {
     const response = await api.get(`/lab-reports/${id}`);
     return response.data;
   },
+  update: async (id, data) => {
+    const response = await api.put(`/lab-reports/${id}`, data);
+    return response.data;
+  },
   delete: async (id) => {
     const response = await api.delete(`/lab-reports/${id}`);
     return response.data;

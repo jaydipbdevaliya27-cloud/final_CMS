@@ -17,6 +17,7 @@ export const InvestigationReportModal = ({
   doctor,
   initialReport = null,
   onReportSaved,
+  attachOnly = false,
 }) => {
   const todayStr = () => {
     const d = new Date();
@@ -110,10 +111,31 @@ export const InvestigationReportModal = ({
     setStatusMsg({ text: '', type: '' });
     const payload = buildPayload();
 
+    if (attachOnly) {
+      const attachedPayload = {
+        ...payload,
+        ...(initialReport?._id ? { _id: initialReport._id } : {}),
+        ...(initialReport?.reportId ? { reportId: initialReport.reportId } : {}),
+        ...(initialReport?.visitId ? { visitId: initialReport.visitId } : {}),
+      };
+      if (onReportSaved) {
+        onReportSaved(attachedPayload);
+      }
+      setStatusMsg({ text: 'Lab details attached to case!', type: 'success' });
+      setSaving(false);
+      onClose();
+      return;
+    }
+
     try {
-      const res = await labReportAPI.create(payload);
+      const res = initialReport?._id
+        ? await labReportAPI.update(initialReport._id, payload)
+        : await labReportAPI.create(payload);
       const savedData = res?.data || payload;
-      setStatusMsg({ text: 'Lab investigation details saved!', type: 'success' });
+      setStatusMsg({
+        text: initialReport?._id ? 'Lab investigation details updated!' : 'Lab investigation details saved!',
+        type: 'success',
+      });
       if (onReportSaved) {
         onReportSaved(savedData);
       }

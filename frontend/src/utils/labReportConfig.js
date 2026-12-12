@@ -17,17 +17,17 @@ export const LAB_COLUMNS = [
     { key: 'esr', label: 'ESR', normal: '0-20', min: 0, max: 20, legacySection: 'hematology', legacyKey: 'esr' },
     { key: 'mp', label: 'MP', normal: '-' },
     { key: 'widal', label: 'Widal', normal: '-' },
-    { key: 'typhiDot', label: 'Typhi dot', normal: '-' },
+    { key: 'typhidot', label: 'Typhi dot', normal: '-', legacyKeys: ['typhiDot'] },
     { key: 'dengue', label: 'Dengue', normal: '-' },
   ],
   // Column 2 (10 tests)
   [
     { key: 'sgpt', label: 'SGPT', normal: '0-50', min: 0, max: 50 },
     { key: 'sgot', label: 'SGOT', normal: '0-50', min: 0, max: 50 },
-    { key: 'totalBilirubin', label: 'Total Billirubin', normal: '0.3-1.2', min: 0.3, max: 1.2, legacyKeys: ['tbillirubin', 'totalbilirubin', 't_bilirubin'] },
-    { key: 'directBilirubin', label: 'Direct Billirubin', normal: '0-0.2', min: 0, max: 0.2, legacyKeys: ['dbillirubin', 'directbilirubin', 'd_bilirubin'] },
-    { key: 'indirectBilirubin', label: 'Indirect Billirubin', normal: '0-1.1', min: 0, max: 1.1, legacyKeys: ['ibillirubin', 'indirectbilirubin', 'i_bilirubin'] },
-    { key: 'screatinin', label: 'Serum Creatinine', normal: '0.7-1.3', min: 0.7, max: 1.3, legacySection: 'bloodGlucoseRenal', legacyKey: 'screatinin', legacyKeys: ['creatinine', 's_creatinine', 'serumcreatinine'] },
+    { key: 'tbillirubin', label: 'Total Billirubin', normal: '0.3-1.2', min: 0.3, max: 1.2, legacyKeys: ['totalBilirubin', 'totalbilirubin', 't_bilirubin'] },
+    { key: 'dbillirubin', label: 'Direct Billirubin', normal: '0-0.2', min: 0, max: 0.2, legacyKeys: ['directBilirubin', 'directbilirubin', 'd_bilirubin'] },
+    { key: 'ibillirubin', label: 'Indirect Billirubin', normal: '0-1.1', min: 0, max: 1.1, legacyKeys: ['indirectBilirubin', 'indirectbilirubin', 'i_bilirubin'] },
+    { key: 'creatinine', label: 'Serum Creatinine', normal: '0.7-1.3', min: 0.7, max: 1.3, legacySection: 'bloodGlucoseRenal', legacyKey: 'screatinin', legacyKeys: ['screatinin', 's_creatinine', 'serumcreatinine'] },
     { key: 'fbs', label: 'FBS', normal: '70-100', min: 70, max: 100, legacySection: 'bloodGlucoseRenal', legacyKey: 'fbs' },
     { key: 'pp2bs', label: 'PP2BS', normal: '70-140', min: 70, max: 140, legacySection: 'bloodGlucoseRenal', legacyKey: 'ppbs' },
     { key: 'rbs', label: 'RBS', normal: '70-140', min: 70, max: 140, legacySection: 'bloodGlucoseRenal', legacyKey: 'rbs' },
@@ -43,21 +43,21 @@ export const LAB_COLUMNS = [
     { key: 't4', label: 'T4', normal: '5.48-14.28', min: 5.48, max: 14.28, legacySection: 'thyroid', legacyKey: 't4' },
     { key: 'tsh', label: 'TSH', normal: '0.38-5.33', min: 0.38, max: 5.33, legacySection: 'thyroid', legacyKey: 'tsh' },
     { key: 'vitb12', label: 'Vit B12', normal: '222-1440', min: 222, max: 1440, legacySection: 'bloodGlucoseRenal', legacyKey: 'vitb12' },
-    { key: 'vitD3', label: 'Vit D3', normal: '20-100', min: 20, max: 100 },
+    { key: 'vitd3', label: 'Vit D3', normal: '20-100', min: 20, max: 100, legacyKeys: ['vitD3'] },
     { key: 'calcium', label: 'Calcium', normal: '8.8-10.6', min: 8.8, max: 10.6 },
-    { key: 'uricAcid', label: 'Uric Acid', normal: '3.5-7.2', min: 3.5, max: 7.2 },
-    { key: 'raFactor', label: 'RA Factor', normal: '0-14', min: 0, max: 14 },
+    { key: 'uricacid', label: 'Uric Acid', normal: '3.5-7.2', min: 3.5, max: 7.2, legacyKeys: ['uricAcid'] },
+    { key: 'rafactor', label: 'RA Factor', normal: '0-14', min: 0, max: 14, legacyKeys: ['raFactor'] },
   ],
 ];
 
 export const ALL_LAB_TESTS = LAB_COLUMNS.flat();
 
 export const LAB_FINDING_BOXES = [
-  { key: 'urineAnalysis', label: 'Urine Analysis:', legacyKeys: ['urine', 'urine_analysis', 'urineAnalysis', 'urineRm', 'urine_rm'] },
+  { key: 'urine', label: 'Urine Analysis:', legacyKeys: ['urine', 'urine_analysis', 'urineAnalysis', 'urineRm', 'urine_rm'] },
   { key: 'usg', label: 'USG (Sonography):', legacyKey: 'usg', legacyKeys: ['usg', 'sonography'] },
   { key: 'xray', label: 'X-RAY:', legacyKey: 'xray', legacyKeys: ['xray', 'x-ray'] },
-  { key: 'ctMri', label: 'CT / MRI:', legacyKey: 'mri', legacyKeys: ['mri', 'ct', 'ctMri', 'ct_mri'] },
-  { key: 'others', label: 'OTHERS:', legacyKey: 'stool', legacyKeys: ['others_lab', 'others', 'other', 'stool'] },
+  { key: 'ctmri', label: 'CT / MRI:', legacyKey: 'mri', legacyKeys: ['mri', 'ct', 'ctMri', 'ct_mri'] },
+  { key: 'others_lab', label: 'OTHERS:', legacyKey: 'stool', legacyKeys: ['others_lab', 'others', 'other', 'stool'] },
 ];
 
 /**
