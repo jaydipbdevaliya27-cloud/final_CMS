@@ -822,8 +822,22 @@ export const PatientRecord = ({
         return;
       }
 
+      // If past lab report modal is open on top of history, let Escape close it first
+      if (viewingPastReport && e.key === 'Escape') {
+        e.preventDefault();
+        setViewingPastReport(null);
+        return;
+      }
+
+      // If History modal is open, let Escape close it
+      if (showHistoryModal && e.key === 'Escape') {
+        e.preventDefault();
+        setShowHistoryModal(false);
+        return;
+      }
+
       // Don't intercept if an overlay modal is open
-      if (showAddReportModal || showTotalDueModal || showFamilyDueModal || showPrintModal || showLanguageModal) {
+      if (showAddReportModal || showTotalDueModal || showFamilyDueModal || showPrintModal || showLanguageModal || showHistoryModal) {
         return;
       }
 
@@ -887,7 +901,7 @@ export const PatientRecord = ({
 
     window.addEventListener('keydown', handleGlobalShortcuts);
     return () => window.removeEventListener('keydown', handleGlobalShortcuts);
-  }, [showAddReportModal, showTotalDueModal, showFamilyDueModal, showPrintModal, showLanguageModal, languageHighlightIndex]);
+  }, [showAddReportModal, showTotalDueModal, showFamilyDueModal, showPrintModal, showLanguageModal, showHistoryModal, viewingPastReport, languageHighlightIndex]);
 
   // --- 1. Load Initial / Pre-selected Patient ---
   useEffect(() => {
@@ -5921,8 +5935,9 @@ export const PatientRecord = ({
                   border: '1px solid #0E4F44',
                   borderRadius: '6px',
                 }}
+                title="Close History (Esc)"
               >
-                Close History
+                Close History (Esc)
               </button>
             </div>
           </div>
