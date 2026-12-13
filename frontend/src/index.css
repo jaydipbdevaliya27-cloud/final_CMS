@@ -721,10 +721,10 @@ input:focus, select:focus, textarea:focus {
 .patient-record-container .pr-action-btn:focus,
 .patient-record-container .pr-action-btn:focus-visible,
 .patient-record-container .pr-action-btn:hover:not(:disabled) {
-  outline: 3px solid #0D5C4E !important;
+  outline: 2.5px solid #0D5C4E !important;
   outline-offset: 2px !important;
-  transform: scale(1.03);
-  box-shadow: 0 0 0 5px rgba(13, 92, 78, 0.25), 0 6px 14px rgba(13, 92, 78, 0.28) !important;
+  transform: none !important;
+  box-shadow: 0 0 0 4px rgba(13, 92, 78, 0.22), 0 4px 10px rgba(13, 92, 78, 0.22) !important;
 }
 
 .pr-history-card {

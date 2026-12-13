@@ -538,18 +538,28 @@ export const RecentHistory = ({
     setShowLanguageModal(true);
   };
 
-  const triggerPrintInLanguage = (langKey, autoTrigger = true) => {
+  const triggerPrintInLanguage = (langKey) => {
     setPrintLanguage(langKey);
     try {
       localStorage.setItem('cms_print_language', langKey);
     } catch (e) { }
     setShowLanguageModal(false);
     setPrintModalOpen(true);
-    if (autoTrigger) {
-      setTimeout(() => {
+
+    const cleanup = () => {
+      setPrintModalOpen(false);
+      window.removeEventListener('afterprint', cleanup);
+    };
+    window.addEventListener('afterprint', cleanup);
+
+    setTimeout(() => {
+      try {
         window.print();
-      }, 180);
-    }
+      } catch (e) {
+        console.warn('Auto print error:', e);
+        cleanup();
+      }
+    }, 150);
   };
 
   // Helper: Format Date & Time consistently and extract edited date/time
@@ -1620,104 +1630,12 @@ export const RecentHistory = ({
         </div>
       )}
 
-      {/* MODAL 2: PRINT PRESCRIPTION PREVIEW */}
+      {/* HIDDEN PRINTABLE PRESCRIPTION (#printable-rx) FOR DIRECT PRINT */}
       {printModalOpen && visitToPrint && (
-        <div style={styles.modalOverlay} onClick={() => setPrintModalOpen(false)}>
-          <div style={styles.printModalCard} onClick={(e) => e.stopPropagation()}>
-            <div style={styles.printModalHeader}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <Printer size={18} color="#0D5C4E" />
-                <h3 style={styles.modalHeading}>Prescription Memo Preview</h3>
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                <button
-                  type="button"
-                  onClick={() => handlePrintModeChange('padOnly')}
-                  style={{
-                    padding: '3px 8px',
-                    borderRadius: '4px',
-                    fontSize: '11px',
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                    backgroundColor: printMode === 'padOnly' ? '#0D5C4E' : '#F1F5F9',
-                    color: printMode === 'padOnly' ? '#FFFFFF' : '#475569',
-                    border: printMode === 'padOnly' ? '1px solid #0D5C4E' : '1px solid #CBD5E1',
-                  }}
-                  title="Default: Hides printed letterhead graphics so you can feed your physical clinic letterpad into the printer"
-                >
-                  Pad Only (Stationery)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handlePrintModeChange('full')}
-                  style={{
-                    padding: '3px 8px',
-                    borderRadius: '4px',
-                    fontSize: '11px',
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                    backgroundColor: printMode === 'full' ? '#0D5C4E' : '#F1F5F9',
-                    color: printMode === 'full' ? '#FFFFFF' : '#475569',
-                    border: printMode === 'full' ? '1px solid #0D5C4E' : '1px solid #CBD5E1',
-                  }}
-                  title="Prints full Dr. Chirag Paghdal letterhead with address, Caduceus watermark & medical store footer"
-                >
-                  Full Letterhead
-                </button>
-                <select
-                  value={printLanguage}
-                  onChange={(e) => {
-                    const lang = e.target.value;
-                    setPrintLanguage(lang);
-                    try {
-                      localStorage.setItem('cms_print_language', lang);
-                    } catch (err) { }
-                  }}
-                  style={{
-                    padding: '3px 6px',
-                    borderRadius: '4px',
-                    fontSize: '11px',
-                    fontWeight: 700,
-                    border: '1px solid #CBD5E1',
-                    backgroundColor: '#FFFFFF',
-                    color: '#0F172A',
-                    cursor: 'pointer',
-                  }}
-                  title="Change Prescription Language"
-                >
-                  <option value="gu">ગુજરાતી (Gujarati)</option>
-                  <option value="hi">हिंदी (Hindi)</option>
-                  <option value="en">English</option>
-                </select>
-                <button
-                  type="button"
-                  onClick={() => setPrintModalOpen(false)}
-                  style={styles.modalCloseBtn}
-                >
-                  <X size={16} />
-                </button>
-              </div>
-            </div>
-
-            {printMode === 'padOnly' && (
-              <div
-                className="no-print"
-                style={{
-                  margin: '8px 16px 0',
-                  border: '1.5px dashed #CBD5E1',
-                  borderRadius: '6px',
-                  padding: '7px 12px',
-                  backgroundColor: '#F8FAFC',
-                  textAlign: 'center',
-                  color: '#475569',
-                  fontSize: '11px',
-                  fontWeight: 600,
-                }}
-              >
-                📄 <strong>Pre-Printed Letterpad Mode Active</strong>: Doctor letterhead header & pharmacy footer are hidden from printing. Only Patient Details, Prescriptions & Advice will print onto your clinic stationery.
-              </div>
-            )}
-
+        <div
+          style={{ position: 'fixed', left: '-9999px', top: 0, width: '148mm', pointerEvents: 'none' }}
+          aria-hidden="true"
+        >
             <div
               style={styles.printMemoSheet}
               id="printable-rx"
@@ -1991,25 +1909,6 @@ export const RecentHistory = ({
                 <span style={{ fontSize: '18px', fontWeight: 900, color: '#0F172A' }}>✚</span>
               </div>
             </div>
-
-            <div style={styles.printModalFooter}>
-              <button
-                type="button"
-                onClick={() => setPrintModalOpen(false)}
-                style={styles.modalCancelBtn}
-              >
-                Close
-              </button>
-              <button
-                type="button"
-                onClick={() => window.print()}
-                style={styles.printConfirmBtn}
-              >
-                <Printer size={15} />
-                <span>Print Document</span>
-              </button>
-            </div>
-          </div>
         </div>
       )}
 
@@ -2110,28 +2009,10 @@ export const RecentHistory = ({
                 backgroundColor: '#F8FAFC',
                 borderTop: '1px solid #E2E8F0',
                 display: 'flex',
-                justifyContent: 'space-between',
+                justifyContent: 'flex-end',
                 alignItems: 'center',
               }}
             >
-              <button
-                type="button"
-                onClick={() => {
-                  const targetLang = PRINT_LANGUAGES[languageHighlightIndex]?.key || printLanguage || 'gu';
-                  triggerPrintInLanguage(targetLang, false);
-                }}
-                style={{
-                  background: 'none',
-                  border: 'none',
-                  color: '#2563EB',
-                  fontSize: '12px',
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                  textDecoration: 'underline',
-                }}
-              >
-                Preview First (P)
-              </button>
               <span style={{ fontSize: '11px', color: '#64748B' }}>Keys: 1, 2, 3</span>
             </div>
           </div>

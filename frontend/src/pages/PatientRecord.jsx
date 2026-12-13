@@ -8398,8 +8398,9 @@ const styles = {
   photoBottomActionsRow: {
     display: 'flex',
     alignItems: 'center',
-    gap: '8px',
+    gap: '10px',
     marginTop: '2px',
+    padding: '4px 6px',
   },
   photoSaveActionBtn: {
     flex: 1,

@@ -29,7 +29,7 @@ export const ensureDoctorInitialized = async () => {
       username: 'dhyey',
       password: 'Doctor@123',
       clinicName: 'Dhyey Clinic & Nursing Home',
-      clinicTagline: 'Single Doctor Medical Suite',
+      clinicTagline: '',
       specialization: 'FAMILY PHYSICIAN (B.H.M.S.)',
       degree: 'B.H.M.S.',
       regNo: 'G-9035',
