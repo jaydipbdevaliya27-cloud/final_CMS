@@ -159,7 +159,7 @@ export const DoctorProfile = () => {
       setSelectedDbFile(null);
       if (fileInputRef.current) fileInputRef.current.value = '';
       clearPatientCache();
-      preloadPatients(true).catch(() => {});
+      preloadPatients(true).catch(() => { });
       await loadDbStats();
     } catch (err) {
       showNotification(
@@ -311,161 +311,161 @@ export const DoctorProfile = () => {
         <div style={styles.sideStack}>
           {/* CARD 1: Clinic Identity & Practice Details */}
           <div style={styles.card}>
-          <div style={styles.cardHeader}>
-            <div style={styles.headerIconWrap}>
-              <Building size={18} color="var(--primary)" />
+            <div style={styles.cardHeader}>
+              <div style={styles.headerIconWrap}>
+                <Building size={18} color="var(--primary)" />
+              </div>
+              <div>
+                <h3 style={styles.cardTitle}>Clinic & Practice Identity</h3>
+                <p style={styles.cardSub}>Controls Clinic Name, Header Tagline, and Letterhead print details</p>
+              </div>
             </div>
-            <div>
-              <h3 style={styles.cardTitle}>Clinic & Practice Identity</h3>
-              <p style={styles.cardSub}>Controls Clinic Name, Header Tagline, and Letterhead print details</p>
-            </div>
+
+            {profileToast.text && (
+              <div
+                style={{
+                  ...styles.toastNotice,
+                  backgroundColor: profileToast.type === 'error' ? '#FEF2F2' : '#ECFDF5',
+                  borderColor: profileToast.type === 'error' ? '#FECACA' : '#A7F3D0',
+                  color: profileToast.type === 'error' ? '#991B1B' : '#065F46',
+                }}
+              >
+                {profileToast.type === 'error' ? (
+                  <AlertCircle size={16} style={{ flexShrink: 0 }} />
+                ) : (
+                  <CheckCircle size={16} style={{ flexShrink: 0 }} />
+                )}
+                <span>{profileToast.text}</span>
+              </div>
+            )}
+
+            <form onSubmit={handleSaveProfile} style={styles.cardBody}>
+              <div style={styles.formRow2}>
+                <div style={styles.fieldCol}>
+                  <label style={styles.label}>Clinic Name *</label>
+                  <input
+                    type="text"
+                    required
+                    value={profileForm.clinicName}
+                    onChange={(e) => setProfileForm({ ...profileForm, clinicName: e.target.value })}
+                    style={styles.input}
+                    placeholder=""
+                  />
+                </div>
+
+                <div style={styles.fieldCol}>
+                  <label style={styles.label}>Dashboard Tagline / Description</label>
+                  <input
+                    type="text"
+                    value={profileForm.clinicTagline}
+                    onChange={(e) => setProfileForm({ ...profileForm, clinicTagline: e.target.value })}
+                    style={styles.input}
+                    placeholder=""
+                  />
+                </div>
+              </div>
+
+              <div style={styles.formRow2}>
+                <div style={styles.fieldCol}>
+                  <label style={styles.label}>Doctor Full Name *</label>
+                  <input
+                    type="text"
+                    required
+                    value={profileForm.name}
+                    onChange={(e) => setProfileForm({ ...profileForm, name: e.target.value })}
+                    style={styles.input}
+                    placeholder=""
+                  />
+                </div>
+
+                <div style={styles.fieldCol}>
+                  <label style={styles.label}>Qualifications & Degree</label>
+                  <input
+                    type="text"
+                    value={profileForm.degree}
+                    onChange={(e) => setProfileForm({ ...profileForm, degree: e.target.value })}
+                    style={styles.input}
+                    placeholder=""
+                  />
+                </div>
+              </div>
+
+              <div style={styles.formRow2}>
+                <div style={styles.fieldCol}>
+                  <label style={styles.label}>Specialization</label>
+                  <input
+                    type="text"
+                    value={profileForm.specialization}
+                    onChange={(e) => setProfileForm({ ...profileForm, specialization: e.target.value })}
+                    style={styles.input}
+                    placeholder=""
+                  />
+                </div>
+
+                <div style={styles.fieldCol}>
+                  <label style={styles.label}>Medical Council Reg. No.</label>
+                  <input
+                    type="text"
+                    value={profileForm.regNo}
+                    onChange={(e) => setProfileForm({ ...profileForm, regNo: e.target.value })}
+                    style={styles.input}
+                    placeholder=""
+                  />
+                </div>
+              </div>
+
+              <div style={styles.formRow2}>
+                <div style={styles.fieldCol}>
+                  <label style={styles.label}>Clinic Phone / Mobile</label>
+                  <input
+                    type="text"
+                    value={profileForm.phone}
+                    onChange={(e) => setProfileForm({ ...profileForm, phone: e.target.value })}
+                    style={styles.input}
+                    placeholder=""
+                  />
+                </div>
+
+                <div style={styles.fieldCol}>
+                  <label style={styles.label}>Official Email (Optional)</label>
+                  <input
+                    type="email"
+                    value={profileForm.email}
+                    onChange={(e) => setProfileForm({ ...profileForm, email: e.target.value })}
+                    style={styles.input}
+                    placeholder=""
+                  />
+                </div>
+              </div>
+
+              <div style={styles.fieldCol}>
+                <label style={styles.label}>Clinic Full Address (Prints on Prescription Header)</label>
+                <textarea
+                  rows={2}
+                  value={profileForm.address}
+                  onChange={(e) => setProfileForm({ ...profileForm, address: e.target.value })}
+                  style={styles.textarea}
+                  placeholder=""
+                />
+              </div>
+
+              <div style={styles.fieldCol}>
+                <label style={styles.label}>Associated Medical Store (Prescription Footer)</label>
+                <input
+                  type="text"
+                  value={profileForm.medicalStore}
+                  onChange={(e) => setProfileForm({ ...profileForm, medicalStore: e.target.value })}
+                  style={styles.input}
+                  placeholder=""
+                />
+              </div>
+
+              <button type="submit" disabled={profileSaving} style={styles.primaryBtn}>
+                <Save size={15} />
+                <span>{profileSaving ? 'Saving...' : 'Save Practice & Clinic Details'}</span>
+              </button>
+            </form>
           </div>
-
-          {profileToast.text && (
-            <div
-              style={{
-                ...styles.toastNotice,
-                backgroundColor: profileToast.type === 'error' ? '#FEF2F2' : '#ECFDF5',
-                borderColor: profileToast.type === 'error' ? '#FECACA' : '#A7F3D0',
-                color: profileToast.type === 'error' ? '#991B1B' : '#065F46',
-              }}
-            >
-              {profileToast.type === 'error' ? (
-                <AlertCircle size={16} style={{ flexShrink: 0 }} />
-              ) : (
-                <CheckCircle size={16} style={{ flexShrink: 0 }} />
-              )}
-              <span>{profileToast.text}</span>
-            </div>
-          )}
-
-          <form onSubmit={handleSaveProfile} style={styles.cardBody}>
-            <div style={styles.formRow2}>
-              <div style={styles.fieldCol}>
-                <label style={styles.label}>Clinic Name *</label>
-                <input
-                  type="text"
-                  required
-                  value={profileForm.clinicName}
-                  onChange={(e) => setProfileForm({ ...profileForm, clinicName: e.target.value })}
-                  style={styles.input}
-                  placeholder="e.g. Dhyey Clinic & Nursing Home"
-                />
-              </div>
-
-              <div style={styles.fieldCol}>
-                <label style={styles.label}>Dashboard Tagline / Description</label>
-                <input
-                  type="text"
-                  value={profileForm.clinicTagline}
-                  onChange={(e) => setProfileForm({ ...profileForm, clinicTagline: e.target.value })}
-                  style={styles.input}
-                  placeholder="e.g. Single Doctor Medical Suite"
-                />
-              </div>
-            </div>
-
-            <div style={styles.formRow2}>
-              <div style={styles.fieldCol}>
-                <label style={styles.label}>Doctor Full Name *</label>
-                <input
-                  type="text"
-                  required
-                  value={profileForm.name}
-                  onChange={(e) => setProfileForm({ ...profileForm, name: e.target.value })}
-                  style={styles.input}
-                  placeholder="e.g. Dr. Chirag Paghdal"
-                />
-              </div>
-
-              <div style={styles.fieldCol}>
-                <label style={styles.label}>Qualifications & Degree</label>
-                <input
-                  type="text"
-                  value={profileForm.degree}
-                  onChange={(e) => setProfileForm({ ...profileForm, degree: e.target.value })}
-                  style={styles.input}
-                  placeholder="e.g. B.H.M.S."
-                />
-              </div>
-            </div>
-
-            <div style={styles.formRow2}>
-              <div style={styles.fieldCol}>
-                <label style={styles.label}>Specialization</label>
-                <input
-                  type="text"
-                  value={profileForm.specialization}
-                  onChange={(e) => setProfileForm({ ...profileForm, specialization: e.target.value })}
-                  style={styles.input}
-                  placeholder="e.g. FAMILY PHYSICIAN (B.H.M.S.)"
-                />
-              </div>
-
-              <div style={styles.fieldCol}>
-                <label style={styles.label}>Medical Council Reg. No.</label>
-                <input
-                  type="text"
-                  value={profileForm.regNo}
-                  onChange={(e) => setProfileForm({ ...profileForm, regNo: e.target.value })}
-                  style={styles.input}
-                  placeholder="e.g. G-9035"
-                />
-              </div>
-            </div>
-
-            <div style={styles.formRow2}>
-              <div style={styles.fieldCol}>
-                <label style={styles.label}>Clinic Phone / Mobile</label>
-                <input
-                  type="text"
-                  value={profileForm.phone}
-                  onChange={(e) => setProfileForm({ ...profileForm, phone: e.target.value })}
-                  style={styles.input}
-                  placeholder="e.g. 98793 80508"
-                />
-              </div>
-
-              <div style={styles.fieldCol}>
-                <label style={styles.label}>Official Email (Optional)</label>
-                <input
-                  type="email"
-                  value={profileForm.email}
-                  onChange={(e) => setProfileForm({ ...profileForm, email: e.target.value })}
-                  style={styles.input}
-                  placeholder="doctor@clinic.com"
-                />
-              </div>
-            </div>
-
-            <div style={styles.fieldCol}>
-              <label style={styles.label}>Clinic Full Address (Prints on Prescription Header)</label>
-              <textarea
-                rows={2}
-                value={profileForm.address}
-                onChange={(e) => setProfileForm({ ...profileForm, address: e.target.value })}
-                style={styles.textarea}
-                placeholder="Shop No. 1, Mahavir Heights, New Kosad Road, Amroli, Surat."
-              />
-            </div>
-
-            <div style={styles.fieldCol}>
-              <label style={styles.label}>Associated Medical Store (Prescription Footer)</label>
-              <input
-                type="text"
-                value={profileForm.medicalStore}
-                onChange={(e) => setProfileForm({ ...profileForm, medicalStore: e.target.value })}
-                style={styles.input}
-                placeholder="e.g. Harsh Medical & General Stores"
-              />
-            </div>
-
-            <button type="submit" disabled={profileSaving} style={styles.primaryBtn}>
-              <Save size={15} />
-              <span>{profileSaving ? 'Saving...' : 'Save Practice & Clinic Details'}</span>
-            </button>
-          </form>
-        </div>
 
           {/* CARD 4: SQLite <-> MongoDB Database Migration */}
           <div style={styles.card}>
