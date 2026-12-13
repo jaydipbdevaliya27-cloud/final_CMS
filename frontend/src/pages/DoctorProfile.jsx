@@ -682,7 +682,7 @@ export const DoctorProfile = () => {
                 <input
                   type="text"
                   required
-                  placeholder="e.g. dhyey"
+                  placeholder="Enter username"
                   value={newUsername}
                   onChange={(e) => setNewUsername(e.target.value)}
                   style={styles.input}
@@ -799,7 +799,7 @@ export const DoctorProfile = () => {
                   <input
                     type={showSecurityAnswer ? 'text' : 'password'}
                     required
-                    placeholder="Enter answer (e.g. G-9035)"
+                    placeholder="Enter secret answer"
                     value={securityAnswer}
                     onChange={(e) => setSecurityAnswer(e.target.value)}
                     style={styles.input}
@@ -813,7 +813,7 @@ export const DoctorProfile = () => {
                   </button>
                 </div>
                 <span style={styles.inputHint}>
-                  Default answer is your registration number: <strong>{doctor?.regNo || 'G-9035'}</strong>
+                  Keep this secret answer memorable for password recovery.
                 </span>
               </div>
 

@@ -20,34 +20,6 @@ const sanitizeDoctor = (doctor) => ({
   securityQuestion: doctor.securityQuestion || '',
 });
 
-// Ensure doctor exists in MongoDB and has a secure hashed password
-export const ensureDoctorInitialized = async () => {
-  let doctor = await Doctor.findOne();
-  if (!doctor) {
-    doctor = await Doctor.create({
-      name: '',
-      username: 'dhyey',
-      password: 'Doctor@123',
-      clinicName: '',
-      clinicTagline: '',
-      specialization: '',
-      degree: '',
-      regNo: '',
-      phone: '',
-      email: '',
-      address: '',
-      medicalStore: '',
-      securityQuestion: '',
-      securityAnswer: '',
-    });
-  } else if (!doctor.password) {
-    // Migrate existing unhashed doctor record to secure hashed password
-    doctor.password = 'Doctor@123';
-    await doctor.save();
-  }
-  return doctor;
-};
-
 // @desc    Doctor Login with DB credentials & bcrypt verification
 // @route   POST /api/auth/login
 // @access  Public
@@ -61,8 +33,6 @@ export const loginDoctor = async (req, res) => {
         message: 'Please provide both username and password.',
       });
     }
-
-    await ensureDoctorInitialized();
 
     const cleanUsername = username.trim().toLowerCase();
     const doctor = await Doctor.findOne({ username: cleanUsername });
@@ -266,8 +236,6 @@ export const getSecurityQuestion = async (req, res) => {
         message: 'Please provide a username.',
       });
     }
-
-    await ensureDoctorInitialized();
 
     const cleanUsername = username.trim().toLowerCase();
     const doctor = await Doctor.findOne({ username: cleanUsername });

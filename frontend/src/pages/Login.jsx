@@ -343,7 +343,7 @@ export const Login = () => {
                     <input
                       type="text"
                       required
-                      placeholder="e.g. dhyey"
+                      placeholder="Enter your username"
                       value={forgotUsername}
                       onChange={(e) => setForgotUsername(e.target.value)}
                       style={styles.input}
@@ -397,7 +397,7 @@ export const Login = () => {
                     />
                   </div>
                   <span style={styles.inputHint}>
-                    (Case-insensitive. For default doctor account, answer is your registration number: G-9035)
+                    (Case-insensitive security answer configured in your profile)
                   </span>
                 </div>
 

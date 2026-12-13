@@ -10,7 +10,7 @@ const doctorSchema = new mongoose.Schema(
     },
     username: {
       type: String,
-      default: 'dhyey',
+      required: true,
       unique: true,
       trim: true,
       lowercase: true,
