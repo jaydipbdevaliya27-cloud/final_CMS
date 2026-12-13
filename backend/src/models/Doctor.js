@@ -26,7 +26,7 @@ const doctorSchema = new mongoose.Schema(
     },
     clinicTagline: {
       type: String,
-      default: 'Single Doctor Medical Suite',
+      default: '',
       trim: true,
     },
     specialization: {

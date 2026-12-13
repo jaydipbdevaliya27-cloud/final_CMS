@@ -435,8 +435,8 @@ export const PatientRecord = ({
   const [printDietary, setPrintDietary] = useState('');
   const [masterDietaryList, setMasterDietaryList] = useState([]);
 
-  // Trigger print in selected language (Gujarati, Hindi, English)
-  const triggerPrintInLanguage = (langKey, autoTrigger = true) => {
+  // Trigger direct print in selected language (Gujarati, Hindi, English) without preview modal
+  const triggerPrintInLanguage = (langKey) => {
     setPrintLanguage(langKey);
     try {
       localStorage.setItem('cms_print_lang', langKey);
@@ -450,15 +450,20 @@ export const PatientRecord = ({
     setShowLanguageModal(false);
     setShowPrintModal(true);
 
-    if (autoTrigger) {
-      setTimeout(() => {
-        try {
-          window.print();
-        } catch (e) {
-          console.warn('Auto print error:', e);
-        }
-      }, 180);
-    }
+    const cleanup = () => {
+      setShowPrintModal(false);
+      window.removeEventListener('afterprint', cleanup);
+    };
+    window.addEventListener('afterprint', cleanup);
+
+    setTimeout(() => {
+      try {
+        window.print();
+      } catch (e) {
+        console.warn('Auto print error:', e);
+        cleanup();
+      }
+    }, 150);
   };
 
   // Dietary state
@@ -5203,6 +5208,7 @@ export const PatientRecord = ({
             <button
               ref={saveBtnRef}
               type="button"
+              className="pr-action-btn"
               onClick={() => handleSaveVisit(false)}
               disabled={isSavingVisit}
               style={{
@@ -5218,6 +5224,7 @@ export const PatientRecord = ({
             <button
               ref={savePrintBtnRef}
               type="button"
+              className="pr-action-btn"
               onClick={() => handleSaveVisit(true)}
               onKeyDown={(e) => {
                 if (e.key === 'Tab' && !e.shiftKey) {
@@ -5491,11 +5498,16 @@ export const PatientRecord = ({
                           >
                             <Calendar size={13} color="#146B5C" />
                             <span>
-                              {new Date(visit.visitDate).toLocaleDateString('en-GB', {
-                                day: '2-digit',
-                                month: 'short',
-                                year: 'numeric',
-                              })}
+                              {(() => {
+                                const raw = String(visit.visitDate || '').trim();
+                                const m = raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
+                                if (m) return `${m[3]}-${m[2]}-${m[1]}`;
+                                const d = new Date(raw);
+                                if (!isNaN(d.getTime())) {
+                                  return `${String(d.getDate()).padStart(2, '0')}-${String(d.getMonth() + 1).padStart(2, '0')}-${d.getFullYear()}`;
+                                }
+                                return raw || '-';
+                              })()}
                             </span>
                           </span>
                           {visitTimeStr && (
@@ -6571,32 +6583,10 @@ export const PatientRecord = ({
                 backgroundColor: '#F8FAFC',
                 borderTop: '1px solid #E2E8F0',
                 display: 'flex',
-                justifyContent: 'space-between',
+                justifyContent: 'flex-end',
                 alignItems: 'center',
               }}
             >
-              <button
-                type="button"
-                onClick={() => {
-                  const targetLang = PRINT_LANGUAGES[languageHighlightIndex]?.key || printLanguage || 'gu';
-                  triggerPrintInLanguage(targetLang, false);
-                }}
-                style={{
-                  background: 'none',
-                  border: 'none',
-                  color: '#2563EB',
-                  fontSize: '12px',
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                  textDecoration: 'underline',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 4,
-                }}
-              >
-                <Eye size={13} style={{ marginRight: 4 }} />
-                <span>Preview On Screen First</span>
-              </button>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <span style={{ fontSize: '11px', color: '#64748B' }}>
                   <kbd style={{ padding: '1px 5px', backgroundColor: '#FFFFFF', border: '1px solid #CBD5E1', borderRadius: '3px', fontWeight: 700 }}>1</kbd> Guj &bull; <kbd style={{ padding: '1px 5px', backgroundColor: '#FFFFFF', border: '1px solid #CBD5E1', borderRadius: '3px', fontWeight: 700 }}>2</kbd> Hin &bull; <kbd style={{ padding: '1px 5px', backgroundColor: '#FFFFFF', border: '1px solid #CBD5E1', borderRadius: '3px', fontWeight: 700 }}>3</kbd> Eng
@@ -6641,203 +6631,10 @@ export const PatientRecord = ({
           .filter(Boolean);
 
         return (
-          <div style={styles.modalOverlay} onClick={() => setShowPrintModal(false)}>
-            <div style={styles.printModalCard} onClick={(e) => e.stopPropagation()}>
-              {/* MODAL TOP HEADER (NON-PRINTABLE) */}
-              <div style={styles.printModalHeader} className="no-print">
-                <div style={styles.printClinicBadge}>
-                  <Printer size={16} color="var(--primary)" />
-                  <span>Prescription Print Center</span>
-                </div>
-                <div style={styles.printActionButtons}>
-                  <button
-                    type="button"
-                    onClick={() => window.print()}
-                    style={styles.printTriggerBtn}
-                    title="Click or press Ctrl+P to Print Prescription"
-                  >
-                    <Printer size={14} />
-                    <span>Print Prescription</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setShowPrintModal(false)}
-                    style={styles.closeModalBtn}
-                    title="Close (Esc)"
-                  >
-                    <X size={16} />
-                  </button>
-                </div>
-              </div>
-
-              {/* CONTROLS BAR: LANGUAGE SELECTION, STATIONERY MODE & DIETARY SUGGESTIONS (NON-PRINTABLE) */}
-              <div style={styles.printControlPanel} className="no-print">
-                {/* 1. Language Preference & Stationery Mode Selector */}
-                <div style={styles.printOptionRow}>
-                  <div style={styles.printOptionLabelCol}>
-                    <Languages size={15} color="var(--primary)" />
-                    <span style={styles.printOptionHeading}>Prescription Language:</span>
-                  </div>
-                  <div style={styles.langPillsGroup}>
-                    {[
-                      { key: 'en', label: 'English' },
-                      { key: 'hi', label: 'हिंदी (Hindi)' },
-                      { key: 'gu', label: 'ગુજરાતી (Gujarati)' },
-                    ].map((lang) => {
-                      const isActive = printLanguage === lang.key;
-                      return (
-                        <button
-                          key={lang.key}
-                          type="button"
-                          onClick={() => setPrintLanguage(lang.key)}
-                          style={{
-                            ...styles.langPillBtn,
-                            backgroundColor: isActive ? 'var(--primary)' : 'var(--surface)',
-                            color: isActive ? '#FFFFFF' : 'var(--text)',
-                            borderColor: isActive ? 'var(--primary-dark)' : 'var(--border)',
-                            fontWeight: isActive ? 700 : 500,
-                            boxShadow: isActive ? '0 2px 6px rgba(20, 107, 92, 0.25)' : 'none',
-                          }}
-                        >
-                          <span>{lang.label}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* 2. Letterpad Paper Print Mode Selector */}
-                <div style={styles.printOptionRow}>
-                  <div style={styles.printOptionLabelCol}>
-                    <Printer size={15} color="var(--primary)" />
-                    <span style={styles.printOptionHeading}>Print Stationery Mode:</span>
-                  </div>
-                  <div style={styles.langPillsGroup}>
-                    <button
-                      type="button"
-                      onClick={() => handlePrintModeChange('padOnly')}
-                      style={{
-                        ...styles.langPillBtn,
-                        backgroundColor: printMode === 'padOnly' ? 'var(--primary)' : 'var(--surface)',
-                        color: printMode === 'padOnly' ? '#FFFFFF' : 'var(--text)',
-                        borderColor: printMode === 'padOnly' ? 'var(--primary-dark)' : 'var(--border)',
-                        fontWeight: printMode === 'padOnly' ? 700 : 500,
-                      }}
-                      title="Default: Hides printed letterhead graphics so you can feed your physical clinic letterpad into the printer"
-                    >
-                      <Printer size={14} style={{ marginRight: 5, verticalAlign: 'middle' }} />
-                      <span>Pre-Printed Letterpad (Default - Only Prints Rx & Advice)</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handlePrintModeChange('full')}
-                      style={{
-                        ...styles.langPillBtn,
-                        backgroundColor: printMode === 'full' ? 'var(--primary)' : 'var(--surface)',
-                        color: printMode === 'full' ? '#FFFFFF' : 'var(--text)',
-                        borderColor: printMode === 'full' ? 'var(--primary-dark)' : 'var(--border)',
-                        fontWeight: printMode === 'full' ? 700 : 500,
-                      }}
-                      title="Prints full Dr. Chirag Paghdal letterhead with address, Caduceus watermark & medical store footer"
-                    >
-                      <FileText size={14} style={{ marginRight: 5, verticalAlign: 'middle' }} />
-                      <span>Full Letterhead (Plain Paper / PDF)</span>
-                    </button>
-                  </div>
-                </div>
-
-                {/* 3. Dietary Suggestions Selection from Master Data */}
-                <div style={styles.dietaryControlBox}>
-                  <div style={styles.dietaryControlHeader}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                      <UtensilsCrossed size={14} color="var(--primary)" />
-                      <span style={styles.printOptionHeading}>Dietary Advice & Lifestyle (From Master Data):</span>
-                    </div>
-                    {dietaryItems.length > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => handleDietaryInputChange('')}
-                        style={styles.clearDietaryBtn}
-                      >
-                        Clear All
-                      </button>
-                    )}
-                  </div>
-
-                  {/* Autocomplete Input */}
-                  <MasterDataInput
-                    type="dietary"
-                    allowMultiple={true}
-                    value={printDietary}
-                    onChange={(val) => handleDietaryInputChange(val)}
-                    placeholder="Search or enter dietary advice (e.g. Low Salt, Diabetic Diet, Warm Water)..."
-                    inputStyle={styles.dietarySearchInput}
-                  />
-
-                  {/* Quick Master Data Chips (Loaded from clinic_management_db) */}
-                  {masterDietaryList.length > 0 && (
-                    <div style={styles.quickChipsWrapper}>
-                      {/* <span style={styles.quickChipsLabel}>Click Master Data items to add/remove:</span>
-                      <div style={styles.quickChipsRow}>
-                        {masterDietaryList.map((d) => {
-                          const isSelected = dietaryItems.some(
-                            (it) => it.toLowerCase() === d.value.toLowerCase()
-                          );
-                          return (
-                            <button
-                              key={d._id || d.value}
-                              type="button"
-                              onClick={() => handleToggleDietaryChip(d.value)}
-                              style={{
-                                ...styles.masterDietaryChip,
-                                backgroundColor: isSelected ? 'var(--primary)' : 'var(--surface-alt)',
-                                color: isSelected ? '#FFFFFF' : 'var(--primary-dark)',
-                                borderColor: isSelected ? 'var(--primary-dark)' : 'var(--border)',
-                              }}
-                              title={d.shortcut ? `Shortcut: ${d.shortcut}` : ''}
-                            >
-                              <span>{isSelected ? '✓ ' : '+ '}</span>
-                              {d.shortcut && <span style={{ opacity: 0.85, marginRight: '4px' }}>[{d.shortcut}]</span>}
-                              <span>{d.value}</span>
-                            </button>
-                          );
-                        })}
-                      </div> */}
-                    </div>
-                  )}
-
-                  {/* Active Selected Dietary Items Badges */}
-                  {dietaryItems.length > 0 && (
-                    <div style={styles.selectedDietaryPillsRow}>
-                      <span style={{ fontSize: '10px', fontWeight: 700, color: '#047857' }}>
-                        Selected on Prescription:
-                      </span>
-                      {dietaryItems.map((item, idx) => (
-                        <span key={idx} style={styles.activeDietaryTag}>
-                          <span>{item}</span>
-                          <button
-                            type="button"
-                            onClick={() => handleToggleDietaryChip(item)}
-                            style={styles.removeDietaryTagBtn}
-                            title="Remove"
-                          >
-                            &times;
-                          </button>
-                        </span>
-                      ))}
-                    </div>
-                  )}
-                </div>
-
-                {/* <div style={styles.printHelpNotice}>
-                  {printMode === 'full' ? (
-                    <span>ℹ️ <strong>Full Letterhead Mode</strong>: Prints complete <strong>Dr. Chirag Paghdal</strong> letterpad with watermark, patient details, converted Rx dosage, dietary advice & Harsh Medical footer.</span>
-                  ) : (
-                    <span><strong>Pre-Printed Pad Mode</strong>: Letterhead graphics are hidden during print so you can insert your <strong>physical printed paper pad</strong> directly into printer!</span>
-                  )}
-                </div> */}
-              </div>
-
+          <div
+            style={{ position: 'fixed', left: '-9999px', top: 0, width: '148mm', pointerEvents: 'none' }}
+            aria-hidden="true"
+          >
               {/* PRINTABLE PRESCRIPTION PAPER (#printable-rx) */}
               <div
                 style={styles.cleanRxPaper}
@@ -7160,28 +6957,6 @@ export const PatientRecord = ({
                   <span style={styles.photoPharmacyPlus}>+</span>
                 </div>
               </div>
-
-              {/* MODAL BOTTOM ACTION BAR (NON-PRINTABLE) */}
-              <div style={{ ...styles.printModalFooter, justifyContent: 'flex-end' }} className="no-print">
-                <div style={{ display: 'flex', gap: '8px' }}>
-                  <button
-                    type="button"
-                    onClick={() => setShowPrintModal(false)}
-                    style={styles.printFooterCloseBtn}
-                  >
-                    Close
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => window.print()}
-                    style={styles.printTriggerBtn}
-                  >
-                    <Printer size={14} />
-                    <span>Print Prescription</span>
-                  </button>
-                </div>
-              </div>
-            </div>
           </div>
         );
       })()}
