@@ -744,21 +744,63 @@ export const RecentHistory = ({
         });
       }
 
-      // 6. END BOXES (Urine Analysis, USG, X-RAY, CT / MRI, OTHERS — Consistent 'orange' color)
+      // 6. END BOXES (Urine Analysis, USG, X-RAY, CT / MRI, OTHERS — Consistent 'orange' unordered list)
       const flatFindings = extractFlatLabFindings(rep);
       for (const box of LAB_FINDING_BOXES) {
         const nStr = String(flatFindings[box.key] || '').trim();
         if (!nStr) continue;
         const cleanLabel = box.label.replace(/:$/, '').trim().toUpperCase();
+        const findingItems = nStr
+          .split(/\r?\n|•/)
+          .map((s) => s.replace(/^[\s\-*]+/, '').trim())
+          .filter(Boolean);
         alerts.push({
           type: 'lab',
           text: `${cleanLabel} : ${nStr}`,
+          findingLabel: cleanLabel,
+          findingItems,
           variant: 'orange',
         });
       }
     }
 
     return alerts;
+  };
+
+  const renderAlertBadge = (alt, aIdx) => {
+    let badgeStyle = styles.badgeRed;
+    if (alt.variant === 'blue') badgeStyle = styles.badgeBlue;
+    if (alt.variant === 'green') badgeStyle = styles.badgeGreen;
+    if (alt.variant === 'orange') badgeStyle = styles.badgeOrange;
+    if (alt.variant === 'purple') badgeStyle = styles.badgePurple;
+
+    if (alt.findingItems && alt.findingItems.length > 0) {
+      return (
+        <div
+          key={aIdx}
+          style={{
+            ...badgeStyle,
+            flexDirection: 'column',
+            alignItems: 'flex-start',
+            width: '100%',
+            boxSizing: 'border-box',
+          }}
+        >
+          <span>{alt.findingLabel} :</span>
+          <ul style={{ margin: '2px 0 0 0', paddingLeft: '14px', listStyleType: 'disc' }}>
+            {alt.findingItems.map((item, idx) => (
+              <li key={idx} style={{ lineHeight: '1.35' }}>{item}</li>
+            ))}
+          </ul>
+        </div>
+      );
+    }
+
+    return (
+      <span key={aIdx} style={badgeStyle}>
+        {alt.text}
+      </span>
+    );
   };
 
   return (
@@ -1075,18 +1117,7 @@ export const RecentHistory = ({
                     )}
                     {alerts.length > 0 && (
                       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px', marginTop: '2px' }}>
-                        {alerts.map((al, aIdx) => {
-                          let badgeStyle = styles.badgeRed;
-                          if (al.variant === 'blue') badgeStyle = styles.badgeBlue;
-                          if (al.variant === 'green') badgeStyle = styles.badgeGreen;
-                          if (al.variant === 'orange') badgeStyle = styles.badgeOrange;
-                          if (al.variant === 'purple') badgeStyle = styles.badgePurple;
-                          return (
-                            <span key={aIdx} style={badgeStyle}>
-                              {al.text}
-                            </span>
-                          );
-                        })}
+                        {alerts.map((al, aIdx) => renderAlertBadge(al, aIdx))}
                       </div>
                     )}
                   </div>
@@ -1393,19 +1424,7 @@ export const RecentHistory = ({
                             <span style={styles.nilText}>-</span>
                           ) : (
                             <div style={styles.alertsList}>
-                              {alerts.map((alt, aIdx) => {
-                                let badgeStyle = styles.badgeRed;
-                                if (alt.variant === 'blue') badgeStyle = styles.badgeBlue;
-                                if (alt.variant === 'green') badgeStyle = styles.badgeGreen;
-                                if (alt.variant === 'orange') badgeStyle = styles.badgeOrange;
-                                if (alt.variant === 'purple') badgeStyle = styles.badgePurple;
-
-                                return (
-                                  <span key={aIdx} style={badgeStyle}>
-                                    {alt.text}
-                                  </span>
-                                );
-                              })}
+                              {alerts.map((alt, aIdx) => renderAlertBadge(alt, aIdx))}
                             </div>
                           )}
                         </td>
