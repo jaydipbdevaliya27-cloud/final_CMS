@@ -1,8 +1,8 @@
 {
   "$schema": "https://json.schemastore.org/web-manifest-combined.json",
   "id": "/?source=pwa",
-  "name": "Dhyey Clinic Management System",
-  "short_name": "Dhyey CMS",
+  "name": "Dhyey Clinic",
+  "short_name": "Dhyey Clinic",
   "description": "Single Doctor Practice Suite - Patients, Clinical Cases, Prescriptions & Clinic Accounts",
   "start_url": "/",
   "scope": "/",
@@ -38,12 +38,6 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
-    },
-    {
-      "src": "/icons/icon.svg",
-      "sizes": "512x512",
-      "type": "image/svg+xml",
-      "purpose": "any"
     }
   ],
   "shortcuts": [

@@ -1020,12 +1020,24 @@ export const Dashboard = () => {
               )}
             </button>
 
-            <div style={{ ...styles.brandIcon, ...(isMobile ? { width: '32px', height: '32px', borderRadius: '8px' } : {}) }}>
-              <Stethoscope size={isMobile ? 18 : 24} color="#FFFFFF" />
+            <div
+              style={{
+                ...styles.brandIcon,
+                backgroundColor: 'transparent',
+                padding: 0,
+                overflow: 'hidden',
+                ...(isMobile ? { width: '34px', height: '34px', borderRadius: '50%' } : { width: '40px', height: '40px', borderRadius: '50%' }),
+              }}
+            >
+              <img
+                src="/icons/logo.png"
+                alt="Dhyey Clinic"
+                style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+              />
             </div>
             <div style={{ minWidth: 0 }}>
               <h2 style={{ ...styles.brandTitle, ...(isMobile ? { fontSize: '0.95rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '175px' } : {}) }}>
-                {doctor?.clinicName || 'Clinic Management'}
+                {doctor?.clinicName || 'Dhyey Clinic'}
               </h2>
               {!isMobile && doctor?.clinicTagline && (
                 <span style={styles.brandSub}>{doctor.clinicTagline}</span>

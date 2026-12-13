@@ -189,11 +189,15 @@ export const Login = () => {
       <div style={styles.card}>
         {/* Header */}
         <div style={styles.header}>
-          <div style={styles.iconWrapper}>
-            <Stethoscope size={32} color="var(--primary)" />
+          <div style={{ ...styles.iconWrapper, backgroundColor: 'transparent', padding: 0, width: '76px', height: '76px' }}>
+            <img
+              src="/icons/logo.png"
+              alt="Dhyey Clinic"
+              style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }}
+            />
           </div>
-          <h1 style={styles.title}>Doctor Portal</h1>
-          <p style={styles.subtitle}>Single Doctor Clinic Management System</p>
+          <h1 style={styles.title}>Dhyey Clinic</h1>
+          <p style={styles.subtitle}>Doctor Portal &bull; Clinic Management System</p>
           <div style={styles.securityBadge}>
             <ShieldCheck size={13} color="var(--primary)" />
             <span>Encrypted Authentication & Session</span>
