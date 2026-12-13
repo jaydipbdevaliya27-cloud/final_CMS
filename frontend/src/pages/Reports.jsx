@@ -1299,12 +1299,12 @@ export const Reports = ({ onNavigateToPatient, onLock }) => {
         {/* Print Header */}
         <div style={styles.printHeader}>
           <div style={styles.printClinicBrand}>
-            <h1 style={styles.printClinicName}>{doctor?.clinicName || 'DHYEY CLINIC & NURSING HOME'}</h1>
+            <h1 style={styles.printClinicName}>{doctor?.clinicName || ''}</h1>
             <p style={styles.printDoctorName}>
-              {doctor?.name || 'Dr. Chirag Paghdal'}, {doctor?.specialization || 'FAMILY PHYSICIAN (B.H.M.S.)'}
+              {[doctor?.name, doctor?.specialization].filter(Boolean).join(', ')}
             </p>
             <p style={styles.printClinicInfo}>
-              Reg. No: {doctor?.regNo || 'G-9035'} &bull; Phone: {doctor?.phone || '+91 98793 80508'} &bull; Surat, Gujarat
+              {[doctor?.regNo ? `Reg. No: ${doctor.regNo}` : '', doctor?.phone ? `Phone: ${doctor.phone}` : '', doctor?.address || ''].filter(Boolean).join(' • ')}
             </p>
           </div>
           <div style={styles.printMeta}>
@@ -1474,7 +1474,7 @@ export const Reports = ({ onNavigateToPatient, onLock }) => {
         <div style={styles.printSignOff}>
           <div style={styles.printSignLine} />
           <div style={styles.printSignText}>Authorized Medical Practitioner Signature</div>
-          <div style={styles.printSignSub}>{doctor?.name || 'Dr. Chirag Paghdal'} &bull; {doctor?.specialization || 'FAMILY PHYSICIAN (B.H.M.S.)'}</div>
+          <div style={styles.printSignSub}>{[doctor?.name, doctor?.specialization].filter(Boolean).join(' • ')}</div>
         </div>
       </div>
 

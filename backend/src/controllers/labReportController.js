@@ -17,7 +17,7 @@ const formatLabReport = (r) => {
     doctorRef: doc ? doc._id : obj.doctorRef || null,
     patientName: pat?.name || obj.patientName || '',
     familyId: fam?.familyId || obj.familyId || '',
-    doctorName: doc?.name || obj.doctorName || 'Dr. Chirag Paghdal',
+    doctorName: doc?.name || obj.doctorName || '',
   };
 };
 

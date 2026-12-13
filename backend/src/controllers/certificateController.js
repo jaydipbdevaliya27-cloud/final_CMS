@@ -210,11 +210,11 @@ const formatCertificate = (c) => {
     patientName: pat?.name || obj.patientName || '',
     age: pat?.age || obj.age || '',
     gender: pat?.gender || obj.gender || 'Male',
-    clinicName: doc?.clinicName || obj.clinicName || 'Dhyey Clinic & Nursing Home',
-    clinicAddress: doc?.address || obj.clinicAddress || 'Shop No. 1, Mahavir Heights, New Kosad Road, Amroli, Surat',
-    doctorName: doc?.name || obj.doctorName || 'Dr. Chirag Paghdal',
-    doctorRegNo: doc?.regNo || obj.doctorRegNo || 'G-9035',
-    doctorQualifications: doc?.specialization || obj.doctorQualifications || 'FAMILY PHYSICIAN (B.H.M.S.)',
+    clinicName: doc?.clinicName || obj.clinicName || '',
+    clinicAddress: doc?.address || obj.clinicAddress || '',
+    doctorName: doc?.name || obj.doctorName || '',
+    doctorRegNo: doc?.regNo || obj.doctorRegNo || '',
+    doctorQualifications: doc?.specialization || obj.doctorQualifications || '',
   };
 };
 

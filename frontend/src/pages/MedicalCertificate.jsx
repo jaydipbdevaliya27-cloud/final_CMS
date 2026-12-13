@@ -77,7 +77,7 @@ export const MedicalCertificate = () => {
   const [bodyText, setBodyText] = useState('');
 
   // Doctor Digital Signature
-  const [digitalSignature, setDigitalSignature] = useState('Dr. Chirag Paghdal');
+  const [digitalSignature, setDigitalSignature] = useState(() => doctor?.name || '');
   const [isCanvasSignature, setIsCanvasSignature] = useState(false);
 
   // Certificates Registry State
@@ -583,10 +583,10 @@ export const MedicalCertificate = () => {
     restDays,
     showDatesSummaryBox,
     bodyText: currentFormattedBody,
-    clinicName: doctor?.clinicName || 'Dhyey Clinic & Nursing Home',
-    doctorName: doctor?.name || 'Dr. Chirag Paghdal',
-    doctorQualifications: doctor?.specialization || 'FAMILY PHYSICIAN (B.H.M.S.)',
-    doctorRegNo: doctor?.regNo || 'G-9035',
+    clinicName: doctor?.clinicName || '',
+    doctorName: doctor?.name || '',
+    doctorQualifications: doctor?.specialization || '',
+    doctorRegNo: doctor?.regNo || '',
     issueDate: todayStr,
     digitalSignature,
   };
@@ -1156,10 +1156,10 @@ export const MedicalCertificate = () => {
                       <Award size={20} color="#146B5C" />
                     </div>
                     <h2 style={styles.a4ClinicTitle}>
-                      {doctor?.clinicName || 'CLINIC MANAGEMENT SYSTEM'}
+                      {doctor?.clinicName || ''}
                     </h2>
                     <p style={styles.a4ClinicSub}>
-                      Shop No. 1, Mahavir Heights, New Kosad Road, Amroli, Surat &bull; Ph: 9876543210
+                      {[doctor?.address, doctor?.phone ? `Ph: ${doctor.phone}` : ''].filter(Boolean).join(' • ')}
                     </p>
                     <div style={styles.a4OrnamentalDivider}>
                       <div style={styles.a4DividerLineLeft} />
@@ -1248,16 +1248,16 @@ export const MedicalCertificate = () => {
                           />
                         ) : (
                           <span style={styles.cursiveSignature}>
-                            {digitalSignature || 'Dr. Chirag Paghdal'}
+                            {digitalSignature || doctor?.name || ''}
                           </span>
                         )}
                       </div>
                       <div style={styles.a4SignRule} />
-                      <p style={styles.a4DocName}>{doctor?.name || 'Dr. Chirag Paghdal'}</p>
+                      <p style={styles.a4DocName}>{doctor?.name || ''}</p>
                       <p style={styles.a4DocRole}>
-                        {doctor?.specialization || 'FAMILY PHYSICIAN (B.H.M.S.)'}
+                        {doctor?.specialization || ''}
                       </p>
-                      <p style={styles.a4DocReg}>Reg. No. {doctor?.regNo || 'G-9035'}</p>
+                      <p style={styles.a4DocReg}>{doctor?.regNo ? `Reg. No. ${doctor.regNo}` : ''}</p>
                     </div>
                   </div>
                 </div>
@@ -1486,16 +1486,16 @@ export const MedicalCertificate = () => {
                     />
                   ) : (
                     <span style={{ ...styles.printCursiveSig, fontSize: '19px' }}>
-                      {activePrintCert.digitalSignature || 'Dr. Chirag Paghdal'}
+                      {activePrintCert.digitalSignature || activePrintCert.doctorName || ''}
                     </span>
                   )}
                 </div>
                 <div style={{ height: '1px', backgroundColor: '#000000', margin: '4px 0' }} />
                 <p style={{ margin: 0, fontSize: '13px', fontWeight: 800, color: '#000000' }}>
-                  {activePrintCert.doctorName || 'Dr. Chirag Paghdal'}
+                  {activePrintCert.doctorName || ''}
                 </p>
                 <p style={{ margin: 0, fontSize: '11px', fontWeight: 600, color: '#334155' }}>
-                  {activePrintCert.doctorQualifications || 'FAMILY PHYSICIAN (B.H.M.S.)'}
+                  {activePrintCert.doctorQualifications || ''}
                 </p>
               </div>
             </div>
@@ -1697,7 +1697,7 @@ export const MedicalCertificate = () => {
                 <button
                   type="button"
                   onClick={() => {
-                    setDigitalSignature('Dr. Chirag Paghdal');
+                    setDigitalSignature(doctor?.name || '');
                     setIsCanvasSignature(false);
                     setShowSignatureModal(false);
                   }}

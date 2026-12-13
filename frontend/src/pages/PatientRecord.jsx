@@ -6665,12 +6665,12 @@ export const PatientRecord = ({
                     <circle cx="150" cy="150" r="86" fill="none" stroke="#0B63AC" strokeWidth="1.5" />
                     <text fill="#0B63AC" fontSize="13" fontWeight="900" letterSpacing="3.5" textAnchor="middle">
                       <textPath href="#watermarkTopArc" startOffset="50%">
-                        DR. CHIRAG PAGHDAL
+                        {(doctor?.name || '').toUpperCase()}
                       </textPath>
                     </text>
                     <text fill="#0B63AC" fontSize="12" fontWeight="800" letterSpacing="4" textAnchor="middle">
                       <textPath href="#watermarkBottomArc" startOffset="50%">
-                        â˜… DHYEY CLINIC â˜…
+                        {doctor?.clinicName ? `★ ${doctor.clinicName.toUpperCase()} ★` : ''}
                       </textPath>
                     </text>
                     <g transform="translate(150, 150) scale(0.9) translate(-50, -60)" stroke="#0B63AC" fill="none" strokeLinecap="round" strokeLinejoin="round">
@@ -6702,29 +6702,33 @@ export const PatientRecord = ({
                   <div style={styles.letterpadTopRow}>
                     <div>
                       <div className="letterpadDocName" style={styles.letterpadDocName}>
-                        {doctor?.name || 'Dr. Chirag Paghdal'}
-                        <span className="letterpadDocDegree" style={styles.letterpadDocDegree}> ({doctor?.degree || 'B.H.M.S.'})</span>
+                        {doctor?.name || ''}
+                        {doctor?.degree && <span className="letterpadDocDegree" style={styles.letterpadDocDegree}> ({doctor.degree})</span>}
                       </div>
                       <div className="letterpadDocSpecialty" style={styles.letterpadDocSpecialty}>
-                        {doctor?.specialization?.includes('B.H.M.S') ? 'FAMILY PHYSICIAN' : (doctor?.specialization || 'FAMILY PHYSICIAN')}
+                        {doctor?.specialization?.includes('B.H.M.S') ? 'FAMILY PHYSICIAN' : (doctor?.specialization || '')}
                       </div>
                     </div>
 
                     <div style={styles.letterpadRightContact}>
-                      <div className="letterpadContactLine" style={styles.letterpadContactLine}>
-                        <span>Mo.: </span>
-                        <strong>{doctor?.phone || '98793 80508'}</strong>
-                      </div>
-                      <div className="letterpadContactLine" style={styles.letterpadContactLine}>
-                        <span>Reg. No. </span>
-                        <strong>{doctor?.regNo || 'G-9035'}</strong>
-                      </div>
+                      {doctor?.phone && (
+                        <div className="letterpadContactLine" style={styles.letterpadContactLine}>
+                          <span>Mo.: </span>
+                          <strong>{doctor.phone}</strong>
+                        </div>
+                      )}
+                      {doctor?.regNo && (
+                        <div className="letterpadContactLine" style={styles.letterpadContactLine}>
+                          <span>Reg. No. </span>
+                          <strong>{doctor.regNo}</strong>
+                        </div>
+                      )}
                     </div>
                   </div>
 
                   {/* Sleek Grey Clinic Address Banner */}
                   <div className="letterpadAddressBar" style={styles.letterpadAddressBar}>
-                    {doctor?.clinicName || 'Dhyey Clinic & Nursing Home'} : {doctor?.address || 'Shop No. 1, Mahavir Heights, New Kosad Road, Amroli, Surat.'}
+                    {[doctor?.clinicName, doctor?.address].filter(Boolean).join(' : ')}
                   </div>
 
                   {/* Subheader: FOR, _________________ DATE : ______________ */}
@@ -6952,7 +6956,7 @@ export const PatientRecord = ({
                 >
                   <span style={styles.photoPharmacyPlus}>+</span>
                   <span style={styles.photoPharmacyText}>
-                    {doctor?.medicalStore || 'Harsh Medical & General Stores'}
+                    {doctor?.medicalStore || ''}
                   </span>
                   <span style={styles.photoPharmacyPlus}>+</span>
                 </div>
@@ -6965,7 +6969,7 @@ export const PatientRecord = ({
         isOpen={showAddReportModal}
         onClose={() => setShowAddReportModal(false)}
         patient={currentPatient}
-        doctor={{ name: doctor?.name || 'Dr. Chirag Paghdal' }}
+        doctor={{ name: doctor?.name || '' }}
         initialReport={attachedReport}
         attachOnly={true}
         onReportSaved={(reportData) => {
@@ -6981,7 +6985,7 @@ export const PatientRecord = ({
           isOpen={!!viewingPastReport}
           onClose={() => setViewingPastReport(null)}
           patient={currentPatient}
-          doctor={{ name: viewingPastReport.doctorName || 'Dr. Chirag Paghdal' }}
+          doctor={{ name: viewingPastReport.doctorName || doctor?.name || '' }}
           initialReport={viewingPastReport}
           onReportSaved={() => {
             setViewingPastReport(null);

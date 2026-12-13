@@ -6,18 +6,18 @@ import { generateTokenAndSetCookie } from '../utils/generateToken.js';
 const sanitizeDoctor = (doctor) => ({
   id: doctor._id,
   _id: doctor._id,
-  name: doctor.name || 'Dr. Chirag Paghdal',
-  username: doctor.username || 'dhyey',
-  clinicName: doctor.clinicName || 'Dhyey Clinic & Nursing Home',
-  clinicTagline: doctor.clinicTagline || 'Single Doctor Medical Suite',
-  specialization: doctor.specialization || 'FAMILY PHYSICIAN (B.H.M.S.)',
-  degree: doctor.degree || 'B.H.M.S.',
-  regNo: doctor.regNo || 'G-9035',
-  phone: doctor.phone || '98793 80508',
+  name: doctor.name || '',
+  username: doctor.username || '',
+  clinicName: doctor.clinicName || '',
+  clinicTagline: doctor.clinicTagline || '',
+  specialization: doctor.specialization || '',
+  degree: doctor.degree || '',
+  regNo: doctor.regNo || '',
+  phone: doctor.phone || '',
   email: doctor.email || '',
-  address: doctor.address || 'Shop No. 1, Mahavir Heights, New Kosad Road, Amroli, Surat.',
-  medicalStore: doctor.medicalStore || 'Harsh Medical & General Stores',
-  securityQuestion: doctor.securityQuestion || 'What is your Medical Council / Clinic Registration No?',
+  address: doctor.address || '',
+  medicalStore: doctor.medicalStore || '',
+  securityQuestion: doctor.securityQuestion || '',
 });
 
 // Ensure doctor exists in MongoDB and has a secure hashed password
@@ -25,27 +25,24 @@ export const ensureDoctorInitialized = async () => {
   let doctor = await Doctor.findOne();
   if (!doctor) {
     doctor = await Doctor.create({
-      name: 'Dr. Chirag Paghdal',
+      name: '',
       username: 'dhyey',
       password: 'Doctor@123',
-      clinicName: 'Dhyey Clinic & Nursing Home',
+      clinicName: '',
       clinicTagline: '',
-      specialization: 'FAMILY PHYSICIAN (B.H.M.S.)',
-      degree: 'B.H.M.S.',
-      regNo: 'G-9035',
-      phone: '98793 80508',
+      specialization: '',
+      degree: '',
+      regNo: '',
+      phone: '',
       email: '',
-      address: 'Shop No. 1, Mahavir Heights, New Kosad Road, Amroli, Surat.',
-      medicalStore: 'Harsh Medical & General Stores',
-      securityQuestion: 'What is your Medical Council / Clinic Registration No?',
-      securityAnswer: 'G-9035',
+      address: '',
+      medicalStore: '',
+      securityQuestion: '',
+      securityAnswer: '',
     });
   } else if (!doctor.password) {
     // Migrate existing unhashed doctor record to secure hashed password
     doctor.password = 'Doctor@123';
-    if (!doctor.securityQuestion) doctor.securityQuestion = 'What is your Medical Council / Clinic Registration No?';
-    if (!doctor.securityAnswer) doctor.securityAnswer = 'G-9035';
-    if (!doctor.clinicTagline) doctor.clinicTagline = 'Single Doctor Medical Suite';
     await doctor.save();
   }
   return doctor;

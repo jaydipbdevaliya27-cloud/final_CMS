@@ -96,21 +96,19 @@ export const DoctorProfile = () => {
   useEffect(() => {
     if (doctor) {
       setProfileForm({
-        name: doctor.name || 'Dr. Chirag Paghdal',
-        clinicName: doctor.clinicName || 'Dhyey Clinic & Nursing Home',
-        clinicTagline: doctor.clinicTagline || 'Single Doctor Medical Suite',
-        specialization: doctor.specialization || 'FAMILY PHYSICIAN (B.H.M.S.)',
-        degree: doctor.degree || 'B.H.M.S.',
-        regNo: doctor.regNo || 'G-9035',
-        phone: doctor.phone || '98793 80508',
+        name: doctor.name || '',
+        clinicName: doctor.clinicName || '',
+        clinicTagline: doctor.clinicTagline || '',
+        specialization: doctor.specialization || '',
+        degree: doctor.degree || '',
+        regNo: doctor.regNo || '',
+        phone: doctor.phone || '',
         email: doctor.email || '',
-        address: doctor.address || 'Shop No. 1, Mahavir Heights, New Kosad Road, Amroli, Surat.',
-        medicalStore: doctor.medicalStore || 'Harsh Medical & General Stores',
+        address: doctor.address || '',
+        medicalStore: doctor.medicalStore || '',
       });
-      setNewUsername(doctor.username || 'dhyey');
-      setSecurityQuestion(
-        doctor.securityQuestion || 'What is your Medical Council / Clinic Registration No?'
-      );
+      setNewUsername(doctor.username || '');
+      setSecurityQuestion(doctor.securityQuestion || '');
     }
   }, [doctor]);
 
@@ -295,15 +293,14 @@ export const DoctorProfile = () => {
           </div>
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-              <h2 style={styles.heroName}>{doctor?.name || 'Dr. Chirag Paghdal'}</h2>
+              <h2 style={styles.heroName}>{doctor?.name || 'Doctor Profile'}</h2>
               <span style={styles.verifiedBadge}>
                 <ShieldCheck size={12} />
                 <span>Verified Physician</span>
               </span>
             </div>
             <p style={styles.heroSub}>
-              {doctor?.clinicName || 'Dhyey Clinic & Nursing Home'} &bull;{' '}
-              {doctor?.clinicTagline || 'Single Doctor Medical Suite'} &bull; User ID: <strong>{doctor?.username || 'dhyey'}</strong>
+              {[doctor?.clinicName, doctor?.clinicTagline].filter(Boolean).join(' • ') || 'Clinic Details'} &bull; User ID: <strong>{doctor?.username || ''}</strong>
             </p>
           </div>
         </div>

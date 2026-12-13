@@ -1027,8 +1027,8 @@ export const Dashboard = () => {
               <h2 style={{ ...styles.brandTitle, ...(isMobile ? { fontSize: '0.95rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '175px' } : {}) }}>
                 {doctor?.clinicName || 'Clinic Management'}
               </h2>
-              {!isMobile && (
-                <span style={styles.brandSub}>{doctor?.clinicTagline || 'Single Doctor Medical Suite'}</span>
+              {!isMobile && doctor?.clinicTagline && (
+                <span style={styles.brandSub}>{doctor.clinicTagline}</span>
               )}
             </div>
           </div>

@@ -5,7 +5,7 @@ const doctorSchema = new mongoose.Schema(
   {
     name: {
       type: String,
-      default: 'Dr. Chirag Paghdal',
+      default: '',
       trim: true,
     },
     username: {
@@ -21,7 +21,7 @@ const doctorSchema = new mongoose.Schema(
     },
     clinicName: {
       type: String,
-      default: 'Dhyey Clinic & Nursing Home',
+      default: '',
       trim: true,
     },
     clinicTagline: {
@@ -31,22 +31,22 @@ const doctorSchema = new mongoose.Schema(
     },
     specialization: {
       type: String,
-      default: 'FAMILY PHYSICIAN (B.H.M.S.)',
+      default: '',
       trim: true,
     },
     degree: {
       type: String,
-      default: 'B.H.M.S.',
+      default: '',
       trim: true,
     },
     regNo: {
       type: String,
-      default: 'G-9035',
+      default: '',
       trim: true,
     },
     phone: {
       type: String,
-      default: '98793 80508',
+      default: '',
       trim: true,
     },
     email: {
@@ -56,22 +56,22 @@ const doctorSchema = new mongoose.Schema(
     },
     address: {
       type: String,
-      default: 'Shop No. 1, Mahavir Heights, New Kosad Road, Amroli, Surat.',
+      default: '',
       trim: true,
     },
     medicalStore: {
       type: String,
-      default: 'Harsh Medical & General Stores',
+      default: '',
       trim: true,
     },
     securityQuestion: {
       type: String,
-      default: 'What is your Medical Council / Clinic Registration No?',
+      default: '',
       trim: true,
     },
     securityAnswer: {
       type: String,
-      default: 'G-9035',
+      default: '',
       trim: true,
     },
     resetToken: {

@@ -1684,12 +1684,12 @@ export const RecentHistory = ({
                   <circle cx="150" cy="150" r="86" fill="none" stroke="#0B63AC" strokeWidth="1.5" />
                   <text fill="#0B63AC" fontSize="13" fontWeight="900" letterSpacing="3.5" textAnchor="middle">
                     <textPath href="#watermarkTopArcRH" startOffset="50%">
-                      DR. CHIRAG PAGHDAL
+                      {(doctor?.name || '').toUpperCase()}
                     </textPath>
                   </text>
                   <text fill="#0B63AC" fontSize="12" fontWeight="800" letterSpacing="4" textAnchor="middle">
                     <textPath href="#watermarkBottomArcRH" startOffset="50%">
-                      ★ DHYEY CLINIC ★
+                      {doctor?.clinicName ? `★ ${doctor.clinicName.toUpperCase()} ★` : ''}
                     </textPath>
                   </text>
                   <g transform="translate(150, 150) scale(0.9) translate(-50, -60)" stroke="#0B63AC" fill="none" strokeLinecap="round" strokeLinejoin="round">
@@ -1719,22 +1719,22 @@ export const RecentHistory = ({
                 <div style={styles.rhHeaderTopRow}>
                   <div>
                     <div className="letterpadDocName" style={styles.rhDocName}>
-                      {doctor?.name || 'Dr. Chirag Paghdal'}
-                      <span className="letterpadDocDegree" style={styles.rhDocDegree}> ({doctor?.degree || 'B.H.M.S.'})</span>
+                      {doctor?.name || ''}
+                      {doctor?.degree && <span className="letterpadDocDegree" style={styles.rhDocDegree}> ({doctor.degree})</span>}
                     </div>
                     <div className="letterpadDocSpecialty" style={styles.rhDocSpecialty}>
-                      {doctor?.specialization?.includes('B.H.M.S') ? 'FAMILY PHYSICIAN' : (doctor?.specialization || 'FAMILY PHYSICIAN')}
+                      {doctor?.specialization?.includes('B.H.M.S') ? 'FAMILY PHYSICIAN' : (doctor?.specialization || '')}
                     </div>
                   </div>
 
                   <div style={styles.rhRightContact}>
-                    <div className="letterpadContactLine">Mo.: <strong>{doctor?.phone || '98793 80508'}</strong></div>
-                    <div className="letterpadContactLine">Reg. No. <strong>{doctor?.regNo || 'G-9035'}</strong></div>
+                    {doctor?.phone && <div className="letterpadContactLine">Mo.: <strong>{doctor.phone}</strong></div>}
+                    {doctor?.regNo && <div className="letterpadContactLine">Reg. No. <strong>{doctor.regNo}</strong></div>}
                   </div>
                 </div>
 
                 <div className="letterpadAddressBar" style={styles.rhAddressBar}>
-                  {doctor?.clinicName || 'Dhyey Clinic & Nursing Home'} : {doctor?.address || 'Shop No. 1, Mahavir Heights, New Kosad Road, Amroli, Surat.'}
+                  {[doctor?.clinicName, doctor?.address].filter(Boolean).join(' : ')}
                 </div>
 
                 <div className="letterpadForDateRow" style={styles.rhForDateRow}>
@@ -1923,7 +1923,7 @@ export const RecentHistory = ({
               >
                 <span style={{ fontSize: '18px', fontWeight: 900, color: '#0F172A' }}>✚</span>
                 <span style={styles.rhPharmacyText}>
-                  {doctor?.medicalStore || 'Harsh Medical & General Stores'}
+                  {doctor?.medicalStore || ''}
                 </span>
                 <span style={{ fontSize: '18px', fontWeight: 900, color: '#0F172A' }}>✚</span>
               </div>
