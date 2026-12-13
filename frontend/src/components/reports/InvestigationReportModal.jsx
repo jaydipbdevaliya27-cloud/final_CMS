@@ -86,6 +86,28 @@ export const InvestigationReportModal = ({
     setFindings((prev) => ({ ...prev, [key]: val }));
   };
 
+  const handleFindingKeyDown = (key, e) => {
+    if (e.key === 'Enter' && e.shiftKey) {
+      e.preventDefault();
+      const el = e.currentTarget;
+      const start = el.selectionStart ?? el.value.length;
+      const end = el.selectionEnd ?? el.value.length;
+      let val = el.value;
+      const prefixAdded = val.trim() && !val.trimStart().startsWith('•') ? '• ' : '';
+      const before = prefixAdded + val.slice(0, start);
+      const after = val.slice(end);
+      const nextVal = `${before}\n• ${after}`;
+      handleFindingChange(key, nextVal);
+      const nextCursor = before.length + 3;
+      setTimeout(() => {
+        el.selectionStart = nextCursor;
+        el.selectionEnd = nextCursor;
+      }, 0);
+      return;
+    }
+    handleFieldEnterNav(e);
+  };
+
   const handleReset = () => {
     setValues(extractFlatLabValues({}));
     setFindings(extractFlatLabFindings({}));
@@ -319,7 +341,8 @@ export const InvestigationReportModal = ({
                   data-lab-field="true"
                   value={findings[box.key] || ''}
                   onChange={(e) => handleFindingChange(box.key, e.target.value)}
-                  onKeyDown={handleFieldEnterNav}
+                  onKeyDown={(e) => handleFindingKeyDown(box.key, e)}
+                  placeholder="Shift+Enter for bullet list..."
                   style={styles.findingTextarea}
                   rows={3}
                 />
