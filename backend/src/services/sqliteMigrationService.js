@@ -351,7 +351,9 @@ export const importSqliteBuffer = async (buffer, doctorId = null) => {
       }
 
       // Parse visit arrays
-      const complaints = safeJsonParse(row.complaints, []).map((c) => upper(c)).filter(Boolean);
+      const complaints = safeJsonParse(row.complaints, [])
+        .map((c) => upper(c))
+        .filter((c) => c && c !== 'DUE PAYMENT RECEIVED');
       const rawLabs = safeJsonParse(row.labs, []);
       const investigationList = rawLabs
         .map((l) => {
@@ -746,6 +748,17 @@ export const exportMongoToSqliteBuffer = async () => {
             : toSqliteTimestamp(v.createdAt))
         : (v.visitDate ? `${v.visitDate} 00:00:00` : toSqliteTimestamp(new Date()));
 
+      const isDueCollectionExport =
+        Number(v.charge || 0) === 0 &&
+        Number(v.received || 0) > 0 &&
+        (!v.complaintList || v.complaintList.length === 0) &&
+        (!v.treatments || v.treatments.length === 0) &&
+        (!v.prescriptions || v.prescriptions.length === 0) &&
+        (!v.ipdDetails || v.ipdDetails.length === 0);
+      const exportedComplaints = isDueCollectionExport
+        ? ['DUE PAYMENT RECEIVED']
+        : (v.complaintList || []);
+
       insertPatientStmt.run([
         pat.name || '',
         pat.age || '',
@@ -758,7 +771,7 @@ export const exportMongoToSqliteBuffer = async () => {
         pat.houseNo || '',
         pat.area || fam.area || '',
         JSON.stringify(pat.allergies || []),
-        JSON.stringify(v.complaintList || []),
+        JSON.stringify(exportedComplaints),
         JSON.stringify(labsArr),
         JSON.stringify(labDetailsObj),
         JSON.stringify(v.ipdDetails || []),
