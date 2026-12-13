@@ -54,7 +54,7 @@ export const ALL_LAB_TESTS = LAB_COLUMNS.flat();
 
 export const LAB_FINDING_BOXES = [
   { key: 'urine', label: 'Urine Analysis:', legacyKeys: ['urine', 'urine_analysis', 'urineAnalysis', 'urineRm', 'urine_rm'] },
-  { key: 'usg', label: 'USG (Sonography):', legacyKey: 'usg', legacyKeys: ['usg', 'sonography'] },
+  { key: 'usg', label: 'USG:', legacyKey: 'usg', legacyKeys: ['usg', 'sonography'] },
   { key: 'xray', label: 'X-RAY:', legacyKey: 'xray', legacyKeys: ['xray', 'x-ray'] },
   { key: 'ctmri', label: 'CT / MRI:', legacyKey: 'mri', legacyKeys: ['mri', 'ct', 'ctMri', 'ct_mri'] },
   { key: 'others_lab', label: 'OTHERS:', legacyKey: 'stool', legacyKeys: ['others_lab', 'others', 'other', 'stool'] },
