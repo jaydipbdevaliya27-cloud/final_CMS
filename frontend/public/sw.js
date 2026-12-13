@@ -1,17 +1,16 @@
-const CACHE_NAME = 'dhyey-cms-v1';
+const CACHE_NAME = 'dhyey-clinic-v2';
 
 // Core static assets to cache immediately on install
 const PRECACHE_ASSETS = [
   '/',
   '/index.html',
   '/manifest.json',
-  '/favicon.svg',
-  '/icons/icon-192.png',
-  '/icons/icon-512.png',
-  '/icons/icon-maskable-192.png',
-  '/icons/icon-maskable-512.png',
-  '/icons/icon.svg',
-  '/icons/apple-touch-icon.png',
+  '/icons/logo.png',
+  '/icons/icon-192.png?v=2',
+  '/icons/icon-512.png?v=2',
+  '/icons/icon-maskable-192.png?v=2',
+  '/icons/icon-maskable-512.png?v=2',
+  '/icons/apple-touch-icon.png?v=2',
 ];
 
 // Install: Cache shell resources and activate immediately
