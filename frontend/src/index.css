@@ -1,0 +1,1034 @@
+:root {
+  --bg: #F6FAF9;
+  --surface: #FFFFFF;
+  --surface-alt: #EEF6F4;
+  --primary: #146B5C;
+  --primary-dark: #0E4F44;
+  --primary-soft: #DCEFEA;
+  --accent: #D98E3F;
+  --accent-soft: #FBEBD6;
+  --danger: #B3524A;
+  --danger-soft: #F6E3E1;
+  --text: #1B2B29;
+  --text-muted: #5E7572;
+  --border: #DCEAE7;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --shadow-sm: 0 1px 3px rgba(20, 107, 92, 0.05);
+  --shadow-md: 0 6px 16px rgba(20, 107, 92, 0.07);
+  --shadow-lg: 0 12px 30px rgba(20, 107, 92, 0.1);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body, #root {
+  height: 100%;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+body {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background-color: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+}
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+  border: none;
+  outline: none;
+  transition: all 0.2s ease;
+}
+
+button:hover {
+  filter: brightness(0.96);
+}
+
+button:active {
+  transform: scale(0.99);
+}
+
+input, select, textarea {
+  font-family: inherit;
+  outline: none;
+}
+
+input:focus, select:focus, textarea:focus {
+  border-color: var(--primary) !important;
+  box-shadow: 0 0 0 3px var(--primary-soft) !important;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+.spin {
+  animation: spin 0.8s linear infinite;
+}
+
+/* Hide print-only elements from screen */
+@media screen {
+  .print-only,
+  #printable-cert,
+  #printable-report {
+    display: none !important;
+  }
+}
+
+/* Print Optimization for Prescriptions, Reports, and Medical Certificates (Exact A5 Formatted: 148mm x 210mm) */
+@media print {
+  @page {
+    size: A5 portrait;
+    margin: 0;
+  }
+
+  *, *::before, *::after {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    animation: none !important;
+    transition: none !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+  }
+
+  html, body {
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #FFFFFF !important;
+    color: #000000 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    overflow: visible !important;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif !important;
+  }
+
+  body * {
+    visibility: hidden !important;
+  }
+
+  .no-print,
+  .no-print *,
+  aside,
+  nav,
+  header {
+    display: none !important;
+  }
+
+  #printable-rx,
+  #printable-rx *,
+  #printable-report,
+  #printable-report *,
+  #printable-cert,
+  #printable-cert *,
+  #printable-lab-report,
+  #printable-lab-report * {
+    visibility: visible !important;
+  }
+
+  #printable-lab-report {
+    display: block !important;
+    position: absolute !important;
+    left: 0 !important;
+    top: 0 !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 6mm 8mm !important;
+    background: #FFFFFF !important;
+    color: #000000 !important;
+    box-shadow: none !important;
+    z-index: 99999999 !important;
+  }
+
+  #printable-cert {
+    display: flex !important;
+    flex-direction: column !important;
+    position: fixed !important;
+    left: 0 !important;
+    right: 0 !important;
+    top: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: 204mm !important;
+    max-height: 204mm !important;
+    margin: 0 !important;
+    padding: 44mm 9mm 20mm 9mm !important;
+    background: #FFFFFF !important;
+    color: #000000 !important;
+    box-shadow: none !important;
+    z-index: 99999999 !important;
+    box-sizing: border-box !important;
+    overflow: visible !important;
+    page-break-after: avoid !important;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+
+  #printable-cert * {
+    box-sizing: border-box !important;
+  }
+
+  #printable-report {
+    display: block !important;
+    position: absolute !important;
+    left: 0 !important;
+    top: 0 !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 6mm 8mm !important;
+    background: #FFFFFF !important;
+    color: #000000 !important;
+    box-shadow: none !important;
+    z-index: 99999999 !important;
+  }
+
+  /* =========================================================
+     EXACT A5 PRESCRIPTION SHEET (#printable-rx: 148mm x 210mm)
+     Fixed to page viewport with 7mm side padding so borders never clip
+     ========================================================= */
+  #printable-rx {
+    display: flex !important;
+    flex-direction: column !important;
+    position: fixed !important;
+    left: 0 !important;
+    right: 0 !important;
+    top: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    max-height: 204mm !important;
+    margin: 0 !important;
+    padding: 7mm 12mm 8mm 12mm !important;
+    background: #FFFFFF !important;
+    color: #000000 !important;
+    box-shadow: none !important;
+    z-index: 99999999 !important;
+    box-sizing: border-box !important;
+    font-size: 11px !important;
+    line-height: 1.3 !important;
+    overflow: visible !important;
+    page-break-after: avoid !important;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+
+  #printable-rx * {
+    box-sizing: border-box !important;
+  }
+
+  /* Support for Pre-printed Stationery Pad Feed (Letterhead & footer pre-printed on doctor stationery) */
+  #printable-rx.pad-only-mode {
+    padding: 52mm 13mm 18mm 13mm !important;
+  }
+  #printable-rx.pad-only-mode .letterpad-preprinted-header {
+    display: none !important;
+  }
+  #printable-rx.pad-only-mode .letterpad-watermark {
+    display: none !important;
+  }
+  #printable-rx.pad-only-mode .letterpad-preprinted-footer,
+  #printable-rx.pad-only-mode .photoPharmacyBar,
+  #printable-rx.pad-only-mode .rhPharmacyFooter,
+  #printable-rx.pad-only-mode .photoFooterDivider,
+  #printable-rx.pad-only-mode [style*="photoFooterDivider"] {
+    display: none !important;
+  }
+
+  /* Doctor Letterhead Header Scaled for A5 */
+  #printable-rx .letterpadDocName,
+  #printable-rx [style*="letterpadDocName"] {
+    font-size: 19px !important;
+    line-height: 1.15 !important;
+    font-weight: 900 !important;
+  }
+  #printable-rx .letterpadDocSpecialty,
+  #printable-rx [style*="letterpadDocSpecialty"] {
+    font-size: 10px !important;
+    font-weight: 800 !important;
+  }
+  #printable-rx .letterpadDocDegree,
+  #printable-rx [style*="letterpadDocDegree"] {
+    font-size: 9.5px !important;
+  }
+  #printable-rx .letterpadContactLine,
+  #printable-rx [style*="letterpadContactLine"] {
+    font-size: 10px !important;
+  }
+  #printable-rx .letterpadAddressBar,
+  #printable-rx [style*="letterpadAddressBar"],
+  #printable-rx [style*="rhAddressBar"] {
+    font-size: 8.5px !important;
+    padding: 2px 4px !important;
+    margin: 2px 0 3px 0 !important;
+    line-height: 1.2 !important;
+  }
+  #printable-rx .letterpadForDateRow,
+  #printable-rx [style*="letterpadForDateRow"],
+  #printable-rx [style*="rhForDateRow"] {
+    font-size: 11px !important;
+    padding: 1px 0 2px 0 !important;
+  }
+
+  /* Patient Demographics Block Scaled for A5 */
+  #printable-rx .photoPatientInfoBlock,
+  #printable-rx .rhPatientInfoBlock,
+  #printable-rx [style*="photoPatientInfoBlock"],
+  #printable-rx [style*="rhPatientInfoBlock"] {
+    margin: 2px 0 4px 0 !important;
+    padding: 5px 8px !important;
+    border: 1.5px solid #000000 !important;
+    border-radius: 5px !important;
+    gap: 2px !important;
+    font-size: 11.5px !important;
+    font-weight: 700 !important;
+  }
+
+  /* Watermark Scale for A5 */
+  #printable-rx .letterpad-watermark,
+  #printable-rx [style*="opacity: 0.08"] {
+    width: 200px !important;
+    height: 200px !important;
+  }
+  #printable-rx .letterpad-watermark svg,
+  #printable-rx [style*="opacity: 0.08"] svg {
+    width: 200px !important;
+    height: 200px !important;
+  }
+
+  /* Prescription Table on A5 */
+  #printable-rx table {
+    width: 100% !important;
+    max-width: 100% !important;
+    color: #000000 !important;
+    border-collapse: collapse !important;
+    table-layout: fixed !important;
+    box-sizing: border-box !important;
+  }
+  #printable-rx th {
+    padding: 4px 4px !important;
+    font-size: 11.5px !important;
+    font-weight: 800 !important;
+    border-bottom: 1.5px solid #000000 !important;
+    box-sizing: border-box !important;
+    word-break: break-word !important;
+  }
+  #printable-rx td {
+    padding: 4px 4px !important;
+    font-size: 11.5px !important;
+    font-weight: 800 !important;
+    border-bottom: 0.5px solid #E2E8F0 !important;
+    box-sizing: border-box !important;
+    word-break: break-word !important;
+  }
+
+  /* Dose Mini-Grid Table on A5 */
+  #printable-rx .photoDoseMiniTable,
+  #printable-rx .rhDoseMiniTable,
+  #printable-rx [style*="photoDoseMiniTable"],
+  #printable-rx [style*="rhDoseMiniTable"] {
+    border: 1px solid #000000 !important;
+    border-collapse: collapse !important;
+    table-layout: fixed !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+    font-size: 9px !important;
+  }
+  #printable-rx .photoDoseMiniTh,
+  #printable-rx .rhDoseMiniTh,
+  #printable-rx [style*="photoDoseMiniTh"],
+  #printable-rx [style*="rhDoseMiniTh"] {
+    padding: 2px 1px !important;
+    font-size: 8.5px !important;
+    font-weight: 800 !important;
+    border-right: 1px solid #000000 !important;
+    border-bottom: 1px solid #000000 !important;
+    box-sizing: border-box !important;
+    text-align: center !important;
+  }
+  #printable-rx .photoDoseMiniTd,
+  #printable-rx .rhDoseMiniTd,
+  #printable-rx [style*="photoDoseMiniTd"],
+  #printable-rx [style*="rhDoseMiniTd"] {
+    padding: 2px 1px !important;
+    font-size: 10.5px !important;
+    font-weight: 900 !important;
+    border-right: 1px solid #000000 !important;
+    border-bottom: 1px solid #000000 !important;
+    box-sizing: border-box !important;
+    text-align: center !important;
+  }
+
+  /* Dietary Advice Box on A5 (Rendered ONLY if advice given) */
+  #printable-rx .photoAdviceBox,
+  #printable-rx .rhAdviceBox,
+  #printable-rx [style*="photoAdviceBox"],
+  #printable-rx [style*="rhAdviceBox"] {
+    width: 100% !important;
+    box-sizing: border-box !important;
+    margin-top: 6px !important;
+    margin-bottom: 3px !important;
+    padding: 4px 7px !important;
+    font-size: 10px !important;
+    line-height: 1.3 !important;
+    border: 1px solid #000000 !important;
+    border-radius: 3px !important;
+    background-color: transparent !important;
+    page-break-inside: avoid !important;
+    word-break: break-word !important;
+  }
+
+  /* Pharmacy Footer on A5 */
+  #printable-rx .photoPharmacyBar,
+  #printable-rx .rhPharmacyFooter,
+  #printable-rx [style*="photoPharmacyBar"],
+  #printable-rx [style*="rhPharmacyFooter"] {
+    font-size: 9.5px !important;
+    font-weight: 700 !important;
+    padding: 2px 0 0 0 !important;
+  }
+}
+
+/* =========================================================
+   RESPONSIVE LAYOUT & DESKTOP SYSTEM STYLING ENHANCEMENTS
+   ========================================================= */
+
+/* Custom sleek scrollbar for clinic management tables and prescription rows */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgba(0, 0, 0, 0.03);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(20, 107, 92, 0.22);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(20, 107, 92, 0.45);
+}
+
+/* Responsive Practice Workspace Grid */
+.dash-workspace-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+}
+
+@media screen and (max-width: 1100px) {
+  .dash-workspace-grid {
+    display: flex;
+    flex-direction: column;
+  }
+}
+
+/* Responsive Medical Certificate Split View */
+.med-cert-split {
+  display: grid;
+  grid-template-columns: 1.08fr 0.92fr;
+  gap: 12px;
+  flex: 1;
+  height: 100%;
+  min-height: 0;
+}
+
+@media screen and (max-width: 1050px) {
+  .med-cert-split {
+    grid-template-columns: 1fr !important;
+    overflow-y: auto !important;
+  }
+}
+
+/* Ensure no text-selection interference during split resizing */
+.resizing-active {
+  user-select: none !important;
+}
+
+/* =========================================================
+   PATIENT RECORD FULL RESPONSIVE 2-COLUMN CLINICAL WORKSPACE
+   ========================================================= */
+
+.patient-record-container {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  background-color: #F1F5F9;
+  box-sizing: border-box;
+}
+
+.patient-record-main {
+  display: flex;
+  flex-direction: row;
+  width: 100%;
+  height: 100%;
+  flex: 1;
+  min-height: 0;
+  gap: 6px;
+  padding: 3px 5px;
+  box-sizing: border-box;
+  overflow: hidden;
+  background-color: #F1F5F9;
+}
+
+.patient-record-left-col {
+  flex: 1 1 50%;
+  width: 50%;
+  min-width: 360px;
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  overflow-y: auto;
+  padding-right: 2px;
+  box-sizing: border-box;
+}
+
+.patient-record-left-col {
+  flex: 1 1 50%;
+  width: 50%;
+  min-width: 0;
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-right: 2px;
+  box-sizing: border-box;
+}
+
+.patient-record-right-col {
+  flex: 1 1 50%;
+  width: 50%;
+  min-width: 0;
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-right: 2px;
+  box-sizing: border-box;
+}
+
+/* Cards grow to fill screen space equally when sparse, and expand naturally (flex-shrink: 0) as items are added */
+.patient-card-clinic-med,
+.patient-card-prescription,
+.patient-card-ipd,
+.patient-card-left-equal {
+  flex: 1 0 auto;
+  height: auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Responsive breakpoint for tablets and mobile devices */
+@media screen and (max-width: 1024px) {
+  .patient-record-main {
+    flex-direction: column !important;
+    overflow-y: auto !important;
+    height: auto !important;
+  }
+  .patient-record-left-col,
+  .patient-record-right-col {
+    width: 100% !important;
+    flex: none !important;
+    height: auto !important;
+    overflow-y: visible !important;
+    min-width: 0 !important;
+  }
+  .patient-card-clinic-med,
+  .patient-card-prescription {
+    flex: none !important;
+    height: auto !important;
+    min-height: 160px !important;
+  }
+  .patient-card-ipd,
+  .patient-card-left-equal {
+    flex: none !important;
+    height: auto !important;
+    min-height: 0 !important;
+  }
+}
+
+/* ===================================================
+   LAB ENTRY INVESTIGATION REPORT MODAL RESPONSIVENESS
+   =================================================== */
+.lab-modal-container {
+  width: 95vw !important;
+  max-width: 1140px !important;
+  max-height: 94vh !important;
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+}
+
+.lab-header-bar {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 8px 14px !important;
+  box-sizing: border-box !important;
+}
+
+.lab-tab1-container {
+  display: flex !important;
+  gap: 14px !important;
+  align-items: stretch !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  box-sizing: border-box !important;
+}
+
+.lab-cards-grid {
+  flex: 1 !important;
+  display: grid !important;
+  grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)) !important;
+  gap: 12px !important;
+  min-width: 0 !important;
+  width: 100% !important;
+}
+
+.lab-param-card {
+  min-width: 0 !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+}
+
+.lab-actions-column {
+  width: 105px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 8px !important;
+  flex-shrink: 0 !important;
+}
+
+@media screen and (max-width: 980px) {
+  .lab-modal-container {
+    max-height: 96vh !important;
+  }
+
+  .lab-header-bar {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+  
+  .lab-tab1-container {
+    flex-direction: column !important;
+  }
+  
+  .lab-actions-column {
+    width: 100% !important;
+    flex-direction: row !important;
+    flex-wrap: wrap !important;
+    justify-content: flex-end !important;
+    padding-top: 10px !important;
+    border-top: 1px solid #E2E8F0 !important;
+  }
+  
+  .lab-actions-column button {
+    flex: 1 1 120px !important;
+  }
+  
+  .lab-actions-column > div,
+  .lab-exit-btn-wrap {
+    margin-top: 0 !important;
+    padding-top: 0 !important;
+    flex: 1 1 100px !important;
+  }
+}
+
+@media screen and (max-width: 640px) {
+  .lab-modal-container {
+    width: 98vw !important;
+    padding: 8px !important;
+  }
+
+  .lab-header-bar {
+    grid-template-columns: 1fr !important;
+  }
+  
+  .lab-cards-grid {
+    grid-template-columns: 1fr !important;
+  }
+
+  .lab-special-cards-grid {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+/* =========================================================
+   PATIENT RECORD ACTIVE FIELD & SECTION FOCUS HIGHLIGHTING
+   ========================================================= */
+.patient-record-container .pr-section-card {
+  transition: box-shadow 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
+}
+
+.patient-record-container .pr-section-card:focus-within {
+  box-shadow: 0 10px 26px -4px rgba(13, 92, 78, 0.24), 0 0 0 2px rgba(13, 92, 78, 0.35) !important;
+  border-color: #0D5C4E !important;
+  transform: translateY(-1px);
+}
+
+.patient-record-container input,
+.patient-record-container select,
+.patient-record-container textarea,
+.patient-record-container button {
+  transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease !important;
+}
+
+.patient-record-container input:focus,
+.patient-record-container select:focus,
+.patient-record-container textarea:focus {
+  border-color: #0D5C4E !important;
+  outline: none !important;
+  transform: scale(1.018);
+  box-shadow: 0 0 0 3px rgba(13, 92, 78, 0.22), 0 4px 10px rgba(15, 23, 42, 0.14) !important;
+  position: relative;
+  z-index: 5;
+}
+
+.patient-record-container button:focus-visible,
+.patient-record-container button:active:not(:disabled) {
+  outline: none !important;
+  transform: scale(1.04);
+  box-shadow: 0 0 0 2.5px rgba(13, 92, 78, 0.3), 0 4px 10px rgba(15, 23, 42, 0.18) !important;
+}
+
+.patient-record-container .pr-action-btn:focus,
+.patient-record-container .pr-action-btn:focus-visible,
+.patient-record-container .pr-action-btn:hover:not(:disabled) {
+  outline: 2.5px solid #0D5C4E !important;
+  outline-offset: 2px !important;
+  transform: none !important;
+  box-shadow: 0 0 0 4px rgba(13, 92, 78, 0.22), 0 4px 10px rgba(13, 92, 78, 0.22) !important;
+}
+
+.pr-history-card {
+  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+}
+
+.pr-history-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 22px -6px rgba(14, 79, 68, 0.18), 0 4px 8px -2px rgba(20, 107, 92, 0.12) !important;
+  border-color: #146B5C !important;
+}
+
+.pr-history-action-btn {
+  transition: transform 0.12s ease, filter 0.12s ease, box-shadow 0.12s ease;
+}
+
+.pr-history-action-btn:hover {
+  transform: translateY(-1px);
+  filter: brightness(0.96);
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.1);
+}
+
+/* =========================================================
+   MOBILE & PWA RESPONSIVE ARCHITECTURE
+   ========================================================= */
+.cms-pwa-install-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid #0D9488;
+  background: linear-gradient(135deg, #0D5C4E 0%, #0F766E 100%);
+  color: #FFFFFF;
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(13, 92, 78, 0.22);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.cms-pwa-install-btn:active {
+  transform: scale(0.96);
+}
+
+.cms-mobile-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  background: rgba(15, 23, 42, 0.5);
+  backdrop-filter: blur(3px);
+  display: flex;
+  animation: cmsFadeIn 0.18s ease-out;
+}
+
+.cms-mobile-drawer {
+  width: 280px;
+  max-width: 84vw;
+  height: 100%;
+  background: #FFFFFF;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 8px 0 28px rgba(15, 23, 42, 0.22);
+  animation: cmsSlideRight 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.cms-mobile-drawer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 14px 12px 14px;
+  border-bottom: 1px solid #E2E8F0;
+  background: linear-gradient(135deg, #F0FDF9 0%, #FFFFFF 100%);
+}
+
+.cms-mobile-drawer-close {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid #E2E8F0;
+  background: #FFFFFF;
+  color: #475569;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.cms-mobile-drawer-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  -webkit-overflow-scrolling: touch;
+}
+
+.cms-mobile-drawer-item {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #334155;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.cms-mobile-drawer-item:active {
+  transform: scale(0.98);
+}
+
+.cms-mobile-drawer-item.active {
+  background: linear-gradient(135deg, #E6F4F1 0%, #F0FDF9 100%);
+  color: #0D5C4E;
+  font-weight: 800;
+  border-color: #99F6E4;
+  box-shadow: 0 2px 6px rgba(13, 92, 78, 0.1);
+}
+
+.cms-mobile-drawer-footer {
+  padding: 12px 14px;
+  border-top: 1px solid #E2E8F0;
+  background: #F8FAFC;
+}
+
+.cms-mobile-bottom-nav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1500;
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(10px);
+  border-top: 1px solid #CBD5E1;
+  box-shadow: 0 -4px 18px rgba(15, 23, 42, 0.08);
+  padding: 6px 6px calc(6px + env(safe-area-inset-bottom, 0px)) 6px;
+}
+
+.cms-mobile-bottom-btn {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  background: transparent;
+  border: none;
+  padding: 2px 4px;
+  color: #64748B;
+  font-size: 0.68rem;
+  font-weight: 700;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: color 0.15s ease, transform 0.12s ease;
+}
+
+.cms-mobile-bottom-btn:active {
+  transform: scale(0.94);
+}
+
+.cms-mobile-bottom-pill {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 26px;
+  border-radius: 999px;
+  transition: background-color 0.16s ease, color 0.16s ease;
+}
+
+.cms-mobile-bottom-btn.active {
+  color: #0D5C4E;
+  font-weight: 800;
+}
+
+.cms-mobile-bottom-btn.active .cms-mobile-bottom-pill {
+  background-color: #CCFBF1;
+  color: #0D5C4E;
+}
+
+@keyframes cmsFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes cmsSlideRight {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(0); }
+}
+
+@media screen and (max-width: 900px) {
+  html, body {
+    overscroll-behavior-y: contain;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .cms-app-layout {
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    overflow: hidden !important;
+  }
+
+  .cms-mobile-body {
+    height: auto !important;
+    flex: 1 1 0 !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+  }
+
+  .cms-main-mobile {
+    width: 100% !important;
+    flex: 1 1 0 !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    -webkit-overflow-scrolling: touch;
+    display: block !important;
+  }
+
+  .cms-main-mobile > div,
+  .cms-main-mobile > div > div {
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+    flex: none !important;
+  }
+
+  .cms-main-mobile div:has(> table) {
+    overflow-x: auto !important;
+    overflow-y: visible !important;
+    -webkit-overflow-scrolling: touch;
+    max-width: 100% !important;
+  }
+
+  .cms-page-container {
+    height: auto !important;
+    min-height: 0 !important;
+    flex: none !important;
+    overflow: visible !important;
+  }
+
+  .cms-split-container {
+    flex-direction: column !important;
+    height: auto !important;
+    min-height: 0 !important;
+    flex: none !important;
+    gap: 14px !important;
+    overflow: visible !important;
+  }
+
+  .cms-split-pane {
+    width: 100% !important;
+    min-width: 0 !important;
+    flex: none !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+
+  .cms-split-pane form {
+    flex: none !important;
+    height: auto !important;
+    min-height: auto !important;
+  }
+
+  .cms-split-dragger {
+    display: none !important;
+  }
+
+  .patient-record-container {
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  /* Ensure tables & wide toolbars scroll smoothly horizontally on mobile */
+  .cms-main-mobile table {
+    font-size: 0.78rem;
+  }
+
+  .cms-main-mobile input,
+  .cms-main-mobile select,
+  .cms-main-mobile textarea {
+    font-size: 14px;
+  }
+}
+
+@media screen and (max-width: 640px) {
+  .cms-grid-responsive {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+
