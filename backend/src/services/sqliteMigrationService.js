@@ -794,47 +794,6 @@ export const exportMongoToSqliteBuffer = async () => {
       ]);
     }
 
-    // Export non-head patients who have 0 visits (family heads with 0 visits live in master_family_ids/master_names, not as blank patient rows)
-    for (const pat of patients) {
-      if (exportedPatientIds.has(String(pat._id))) continue;
-      const fam = familyById.get(String(pat.familyRef)) || familyByCode.get(pat.familyId) || {};
-      if (pat.isHead || (fam.headPatientId && String(fam.headPatientId) === String(pat._id))) {
-        continue;
-      }
-      insertPatientStmt.run([
-        pat.name || '',
-        pat.age || '',
-        pat.dob || '',
-        '',
-        '',
-        '',
-        pat.phone || fam.phone || '',
-        fam.headName || fam.familyId || '',
-        pat.houseNo || '',
-        pat.area || fam.area || '',
-        JSON.stringify(pat.allergies || []),
-        '[]',
-        '[]',
-        '{}',
-        '[]',
-        '[]',
-        '[]',
-        '',
-        0,
-        0,
-        0,
-        toSqliteTimestamp(pat.createdAt),
-        pat.gender || '',
-        pat.bloodGroup || '',
-        pat.relation || '',
-        Number(pat.deposit || 0),
-        '',
-        0,
-        '',
-        '',
-        0,
-      ]);
-    }
     insertPatientStmt.free();
 
     // Export cuts
