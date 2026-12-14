@@ -332,6 +332,19 @@ export const RecentHistory = ({
       return isNaN(d.getTime()) ? '0000-00-00' : d.toISOString().split('T')[0];
     };
 
+    const latestByPatient = new Map();
+    if (rawSearch) {
+      for (const v of list) {
+        const pKey = String(v.patientId || v.patientName || '');
+        const dStr = getDateKey(v);
+        const tMs = new Date(v.createdAt || v.updatedAt || 0).getTime();
+        const prev = latestByPatient.get(pKey);
+        if (!prev || dStr > prev.dStr || (dStr === prev.dStr && tMs > prev.tMs)) {
+          latestByPatient.set(pKey, { dStr, tMs });
+        }
+      }
+    }
+
     const sorted = [...list].sort((a, b) => {
       if (rawSearch) {
         const aName = (a.patientName || '').toLowerCase();
@@ -347,7 +360,16 @@ export const RecentHistory = ({
         const bIdx = bPos === -1 ? 9999 : bPos;
         if (aIdx !== bIdx) return aIdx - bIdx;
 
-        if (aName !== bName) return aName.localeCompare(bName);
+        const aKey = String(a.patientId || a.patientName || '');
+        const bKey = String(b.patientId || b.patientName || '');
+        if (aKey !== bKey) {
+          const aLat = latestByPatient.get(aKey) || { dStr: '0000-00-00', tMs: 0 };
+          const bLat = latestByPatient.get(bKey) || { dStr: '0000-00-00', tMs: 0 };
+          if (bLat.dStr !== aLat.dStr) return bLat.dStr.localeCompare(aLat.dStr);
+          if (bLat.tMs !== aLat.tMs) return bLat.tMs - aLat.tMs;
+          if (aName !== bName) return aName.localeCompare(bName);
+          return aKey.localeCompare(bKey);
+        }
       }
 
       const aDate = getDateKey(a);

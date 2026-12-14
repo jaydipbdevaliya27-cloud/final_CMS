@@ -216,7 +216,7 @@ export const CutMaster = ({ onNavigateToDashboard, onLock }) => {
               ref={companyInputRef}
               inputRef={companyInputRef}
               type="cut_company"
-              showAllOnFocus={true}
+              showAllOnFocus={false}
               value={companyName}
               onChange={(val) => setCompanyName(val.toUpperCase())}
               onEnterNext={() => amountInputRef.current?.focus()}
@@ -248,6 +248,7 @@ export const CutMaster = ({ onNavigateToDashboard, onLock }) => {
           <div style={{ alignSelf: 'flex-end' }}>
             <button
               type="submit"
+              className="pr-action-btn"
               disabled={isSaving}
               style={styles.saveBtn}
             >
@@ -265,7 +266,7 @@ export const CutMaster = ({ onNavigateToDashboard, onLock }) => {
           <span style={styles.filterLabel}>Search Company:</span>
           <MasterDataInput
             type="cut_company"
-            showAllOnFocus={true}
+            showAllOnFocus={false}
             value={filterCompany}
             onChange={(val) => setFilterCompany((val || '').toUpperCase())}
             onSelectCallback={(val) => {
@@ -297,6 +298,7 @@ export const CutMaster = ({ onNavigateToDashboard, onLock }) => {
           />
           <button
             type="button"
+            className="pr-action-btn"
             onClick={() => fetchCuts()}
             style={styles.filterBtn}
           >
@@ -305,6 +307,7 @@ export const CutMaster = ({ onNavigateToDashboard, onLock }) => {
           </button>
           <button
             type="button"
+            className="pr-action-btn"
             onClick={handleClearFilters}
             style={styles.clearBtn}
           >

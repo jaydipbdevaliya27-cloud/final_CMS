@@ -217,13 +217,15 @@ export const ExpenseMaster = ({ onNavigateToDashboard, onLock }) => {
           setCompanyCategoryMap((prev) => ({ ...prev, [cleanCompany]: cleanCategory }));
         }
 
-        // Reset amount and keep company/category or focus on amount
+        // Clear company name, category, and amount after saving
+        setCompanyName('');
+        setCategory('');
         setAmount('');
         // Re-fetch expenses
         fetchExpenses();
 
-        if (amountInputRef.current) {
-          amountInputRef.current.focus();
+        if (companyInputRef.current) {
+          companyInputRef.current.focus();
         }
       } else {
         showToast(res?.message || 'Failed to save expense', 'error');
@@ -391,7 +393,7 @@ export const ExpenseMaster = ({ onNavigateToDashboard, onLock }) => {
               ref={companyInputRef}
               inputRef={companyInputRef}
               type="expense_company"
-              showAllOnFocus={true}
+              showAllOnFocus={false}
               required
               placeholder="ENTER COMPANY NAME..."
               value={companyName}
@@ -418,7 +420,7 @@ export const ExpenseMaster = ({ onNavigateToDashboard, onLock }) => {
             <label style={styles.fieldLabel}>Category:</label>
             <input
               type="text"
-              list="expense-category-list"
+              list={category.trim() ? 'expense-category-list' : undefined}
               required
               placeholder="ENTER CATEGORY..."
               value={category}
@@ -448,6 +450,7 @@ export const ExpenseMaster = ({ onNavigateToDashboard, onLock }) => {
             <label style={styles.fieldLabelHidden}>Status</label>
             <button
               type="button"
+              className="pr-action-btn"
               onClick={() => setStatus((prev) => (prev === 'Paid' ? 'Unpaid' : 'Paid'))}
               style={{
                 ...styles.statusToggleBtn,
@@ -464,6 +467,7 @@ export const ExpenseMaster = ({ onNavigateToDashboard, onLock }) => {
             <label style={styles.fieldLabelHidden}>Save</label>
             <button
               type="submit"
+              className="pr-action-btn"
               disabled={isSaving}
               style={styles.saveBtn}
             >
@@ -485,7 +489,7 @@ export const ExpenseMaster = ({ onNavigateToDashboard, onLock }) => {
             <span style={styles.filterLabel}>Company:</span>
             <MasterDataInput
               type="expense_company"
-              showAllOnFocus={true}
+              showAllOnFocus={false}
               placeholder="ALL COMPANIES..."
               value={filterCompany}
               onChange={(val) => setFilterCompany((val || '').toUpperCase())}
@@ -537,6 +541,7 @@ export const ExpenseMaster = ({ onNavigateToDashboard, onLock }) => {
           {/* Filter Button */}
           <button
             type="button"
+            className="pr-action-btn"
             onClick={handleApplyFilter}
             style={styles.filterBtn}
           >
@@ -547,6 +552,7 @@ export const ExpenseMaster = ({ onNavigateToDashboard, onLock }) => {
           {/* Clear Button */}
           <button
             type="button"
+            className="pr-action-btn"
             onClick={handleClearFilter}
             style={styles.clearBtn}
           >

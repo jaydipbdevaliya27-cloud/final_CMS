@@ -1141,6 +1141,17 @@ export const getRecentVisits = async (req, res) => {
     }
 
     if (hasSearch && searchUpper) {
+      const latestByPatient = new Map();
+      for (const v of uniqueVisits) {
+        const pKey = String(v.patientId || v.patientName || '');
+        const dStr = String(v.visitDate || '').slice(0, 10);
+        const tMs = new Date(v.createdAt || v.updatedAt || 0).getTime();
+        const prev = latestByPatient.get(pKey);
+        if (!prev || dStr > prev.dStr || (dStr === prev.dStr && tMs > prev.tMs)) {
+          latestByPatient.set(pKey, { dStr, tMs });
+        }
+      }
+
       uniqueVisits.sort((a, b) => {
         const aName = (a.patientName || '').toUpperCase();
         const bName = (b.patientName || '').toUpperCase();
@@ -1155,8 +1166,21 @@ export const getRecentVisits = async (req, res) => {
         const bIdx = bPos === -1 ? 9999 : bPos;
         if (aIdx !== bIdx) return aIdx - bIdx;
 
-        if (aName !== bName) return aName.localeCompare(bName);
-        return String(b.visitDate || '').localeCompare(String(a.visitDate || ''));
+        const aKey = String(a.patientId || a.patientName || '');
+        const bKey = String(b.patientId || b.patientName || '');
+        if (aKey !== bKey) {
+          const aLat = latestByPatient.get(aKey) || { dStr: '', tMs: 0 };
+          const bLat = latestByPatient.get(bKey) || { dStr: '', tMs: 0 };
+          if (bLat.dStr !== aLat.dStr) return bLat.dStr.localeCompare(aLat.dStr);
+          if (bLat.tMs !== aLat.tMs) return bLat.tMs - aLat.tMs;
+          if (aName !== bName) return aName.localeCompare(bName);
+          return aKey.localeCompare(bKey);
+        }
+
+        const aDate = String(a.visitDate || '').slice(0, 10);
+        const bDate = String(b.visitDate || '').slice(0, 10);
+        if (bDate !== aDate) return bDate.localeCompare(aDate);
+        return new Date(b.createdAt || b.updatedAt || 0).getTime() - new Date(a.createdAt || a.updatedAt || 0).getTime();
       });
       uniqueVisits = uniqueVisits.slice(skip, skip + pageLimit);
     }

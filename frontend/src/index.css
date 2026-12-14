@@ -718,6 +718,9 @@ input:focus, select:focus, textarea:focus {
   box-shadow: 0 0 0 2.5px rgba(13, 92, 78, 0.3), 0 4px 10px rgba(15, 23, 42, 0.18) !important;
 }
 
+.pr-action-btn:focus,
+.pr-action-btn:focus-visible,
+.pr-action-btn:hover:not(:disabled),
 .patient-record-container .pr-action-btn:focus,
 .patient-record-container .pr-action-btn:focus-visible,
 .patient-record-container .pr-action-btn:hover:not(:disabled) {
