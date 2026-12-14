@@ -622,7 +622,7 @@ export const PatientRecord = ({
     noon: '',
     evening: '',
     night: '',
-    timing: '',
+    timing: 'AF',
     sosInstruction: '',
   });
   const [editingTreatmentId, setEditingTreatmentId] = useState(null);
@@ -1830,7 +1830,7 @@ export const PatientRecord = ({
       noon: String(rxForm.noon || '').trim(),
       evening: String(rxForm.evening || '').trim(),
       night: String(rxForm.night || '').trim(),
-      timing: rxForm.timing || '',
+      timing: rxForm.timing || 'AF',
       sosInstruction: resolvedSos,
     };
     setVisitForm((prev) => {
@@ -1844,7 +1844,7 @@ export const PatientRecord = ({
       return updated;
     });
     setEditingRxId(null);
-    setRxForm({ medicine: '', qty: '', morning: '', noon: '', evening: '', night: '', timing: '', sosInstruction: '' });
+    setRxForm({ medicine: '', qty: '', morning: '', noon: '', evening: '', night: '', timing: 'AF', sosInstruction: '' });
     setTimeout(() => {
       rxMedInputRef.current?.focus();
     }, 40);
@@ -2355,7 +2355,7 @@ export const PatientRecord = ({
         noon: '',
         evening: '',
         night: '',
-        timing: '',
+        timing: 'AF',
         sosInstruction: '',
       });
       setShowInlineHistory(false);
@@ -4577,7 +4577,6 @@ export const PatientRecord = ({
                     }}
                     style={{ ...styles.photoSelect, fontSize: '11.5px', fontWeight: 700, padding: '0 4px' }}
                   >
-                    <option value="">-- Select --</option>
                     <option value="AF">After Food</option>
                     <option value="BF">Before Food</option>
                     <option value="SOS">SOS</option>
