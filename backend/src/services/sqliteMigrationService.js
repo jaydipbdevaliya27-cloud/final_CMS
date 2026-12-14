@@ -794,10 +794,13 @@ export const exportMongoToSqliteBuffer = async () => {
       ]);
     }
 
-    // Export patients who have 0 visits so no registered patient is lost
+    // Export non-head patients who have 0 visits (family heads with 0 visits live in master_family_ids/master_names, not as blank patient rows)
     for (const pat of patients) {
       if (exportedPatientIds.has(String(pat._id))) continue;
       const fam = familyById.get(String(pat.familyRef)) || familyByCode.get(pat.familyId) || {};
+      if (pat.isHead || (fam.headPatientId && String(fam.headPatientId) === String(pat._id))) {
+        continue;
+      }
       insertPatientStmt.run([
         pat.name || '',
         pat.age || '',
@@ -923,6 +926,10 @@ export const exportMongoToSqliteBuffer = async () => {
       if (p.name) nameStmt.run([p.name]);
       if (p.houseNo) houseStmt.run([p.houseNo]);
       if (p.phone) phoneStmt.run([p.phone]);
+    }
+    for (const f of families) {
+      if (f.headName) nameStmt.run([f.headName]);
+      if (f.phone) phoneStmt.run([f.phone]);
     }
     nameStmt.free();
     houseStmt.free();
