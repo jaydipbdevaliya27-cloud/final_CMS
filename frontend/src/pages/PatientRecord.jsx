@@ -157,7 +157,7 @@ const RX_TRANSLATIONS = {
     noon: 'दोपहर',
     evening: 'शाम',
     night: 'रात',
-    beforeFood: 'खाने से पहले (भूखे पेट)',
+    beforeFood: 'खाने से पहले',
     afterFood: 'खाने के बाद',
     asNeeded: 'ज़रूरत पड़ने पर (SOS)',
     feverSos: 'बुखार आने पर (SOS)',
@@ -6634,332 +6634,332 @@ export const PatientRecord = ({
             style={{ position: 'fixed', left: '-9999px', top: 0, width: '148mm', pointerEvents: 'none' }}
             aria-hidden="true"
           >
-              {/* PRINTABLE PRESCRIPTION PAPER (#printable-rx) */}
+            {/* PRINTABLE PRESCRIPTION PAPER (#printable-rx) */}
+            <div
+              style={styles.cleanRxPaper}
+              id="printable-rx"
+              className={printMode === 'padOnly' ? 'pad-only-mode' : 'full-pad-mode'}
+            >
+              {/* WATERMARK: CADUCEUS SEAL OF DR. CHIRAG PAGHDAL (DHYEY CLINIC) */}
               <div
-                style={styles.cleanRxPaper}
-                id="printable-rx"
-                className={printMode === 'padOnly' ? 'pad-only-mode' : 'full-pad-mode'}
+                className="letterpad-watermark"
+                style={{
+                  position: 'absolute',
+                  top: '50%',
+                  left: '50%',
+                  transform: 'translate(-50%, -50%)',
+                  pointerEvents: 'none',
+                  zIndex: 0,
+                  opacity: 0.08,
+                  display: printMode === 'padOnly' ? 'none' : 'block',
+                }}
               >
-                {/* WATERMARK: CADUCEUS SEAL OF DR. CHIRAG PAGHDAL (DHYEY CLINIC) */}
-                <div
-                  className="letterpad-watermark"
-                  style={{
-                    position: 'absolute',
-                    top: '50%',
-                    left: '50%',
-                    transform: 'translate(-50%, -50%)',
-                    pointerEvents: 'none',
-                    zIndex: 0,
-                    opacity: 0.08,
-                    display: printMode === 'padOnly' ? 'none' : 'block',
-                  }}
-                >
-                  <svg width="270" height="270" viewBox="0 0 300 300">
-                    <defs>
-                      <path id="watermarkTopArc" d="M 45,150 A 105,105 0 0,1 255,150" fill="none" />
-                      <path id="watermarkBottomArc" d="M 255,150 A 105,105 0 0,1 45,150" fill="none" />
-                    </defs>
-                    <circle cx="150" cy="150" r="138" fill="none" stroke="#0B63AC" strokeWidth="2.5" />
-                    <circle cx="150" cy="150" r="128" fill="none" stroke="#0B63AC" strokeWidth="1" strokeDasharray="4 3" />
-                    <circle cx="150" cy="150" r="86" fill="none" stroke="#0B63AC" strokeWidth="1.5" />
-                    <text fill="#0B63AC" fontSize="13" fontWeight="900" letterSpacing="3.5" textAnchor="middle">
-                      <textPath href="#watermarkTopArc" startOffset="50%">
-                        {(doctor?.name || '').toUpperCase()}
-                      </textPath>
-                    </text>
-                    <text fill="#0B63AC" fontSize="12" fontWeight="800" letterSpacing="4" textAnchor="middle">
-                      <textPath href="#watermarkBottomArc" startOffset="50%">
-                        {doctor?.clinicName ? `★ ${doctor.clinicName.toUpperCase()} ★` : ''}
-                      </textPath>
-                    </text>
-                    <g transform="translate(150, 150) scale(0.9) translate(-50, -60)" stroke="#0B63AC" fill="none" strokeLinecap="round" strokeLinejoin="round">
-                      <line x1="50" y1="15" x2="50" y2="105" strokeWidth="3" />
-                      <circle cx="50" cy="12" r="4.5" fill="#0B63AC" />
-                      <polygon points="50,110 47,104 53,104" fill="#0B63AC" />
-                      <path d="M 50,25 C 32,15 15,18 8,28 C 18,32 30,34 50,38" fill="none" strokeWidth="2.2" />
-                      <path d="M 50,25 C 68,15 85,18 92,28 C 82,32 70,34 50,38" fill="none" strokeWidth="2.2" />
-                      <path d="M 50,32 C 36,25 22,27 16,35 C 25,38 36,40 50,44" fill="none" strokeWidth="1.8" />
-                      <path d="M 50,32 C 64,25 78,27 84,35 C 75,38 64,40 50,44" fill="none" strokeWidth="1.8" />
-                      <path d="M 50,42 C 30,48 28,62 50,68 C 72,74 70,88 50,96" strokeWidth="2.2" />
-                      <path d="M 50,42 C 70,48 72,62 50,68 C 28,74 30,88 50,96" strokeWidth="2.2" />
-                      <circle cx="43" cy="40" r="2" fill="#0B63AC" />
-                      <circle cx="57" cy="40" r="2" fill="#0B63AC" />
-                    </g>
-                  </svg>
-                </div>
+                <svg width="270" height="270" viewBox="0 0 300 300">
+                  <defs>
+                    <path id="watermarkTopArc" d="M 45,150 A 105,105 0 0,1 255,150" fill="none" />
+                    <path id="watermarkBottomArc" d="M 255,150 A 105,105 0 0,1 45,150" fill="none" />
+                  </defs>
+                  <circle cx="150" cy="150" r="138" fill="none" stroke="#0B63AC" strokeWidth="2.5" />
+                  <circle cx="150" cy="150" r="128" fill="none" stroke="#0B63AC" strokeWidth="1" strokeDasharray="4 3" />
+                  <circle cx="150" cy="150" r="86" fill="none" stroke="#0B63AC" strokeWidth="1.5" />
+                  <text fill="#0B63AC" fontSize="13" fontWeight="900" letterSpacing="3.5" textAnchor="middle">
+                    <textPath href="#watermarkTopArc" startOffset="50%">
+                      {(doctor?.name || '').toUpperCase()}
+                    </textPath>
+                  </text>
+                  <text fill="#0B63AC" fontSize="12" fontWeight="800" letterSpacing="4" textAnchor="middle">
+                    <textPath href="#watermarkBottomArc" startOffset="50%">
+                      {doctor?.clinicName ? `★ ${doctor.clinicName.toUpperCase()} ★` : ''}
+                    </textPath>
+                  </text>
+                  <g transform="translate(150, 150) scale(0.9) translate(-50, -60)" stroke="#0B63AC" fill="none" strokeLinecap="round" strokeLinejoin="round">
+                    <line x1="50" y1="15" x2="50" y2="105" strokeWidth="3" />
+                    <circle cx="50" cy="12" r="4.5" fill="#0B63AC" />
+                    <polygon points="50,110 47,104 53,104" fill="#0B63AC" />
+                    <path d="M 50,25 C 32,15 15,18 8,28 C 18,32 30,34 50,38" fill="none" strokeWidth="2.2" />
+                    <path d="M 50,25 C 68,15 85,18 92,28 C 82,32 70,34 50,38" fill="none" strokeWidth="2.2" />
+                    <path d="M 50,32 C 36,25 22,27 16,35 C 25,38 36,40 50,44" fill="none" strokeWidth="1.8" />
+                    <path d="M 50,32 C 64,25 78,27 84,35 C 75,38 64,40 50,44" fill="none" strokeWidth="1.8" />
+                    <path d="M 50,42 C 30,48 28,62 50,68 C 72,74 70,88 50,96" strokeWidth="2.2" />
+                    <path d="M 50,42 C 70,48 72,62 50,68 C 28,74 30,88 50,96" strokeWidth="2.2" />
+                    <circle cx="43" cy="40" r="2" fill="#0B63AC" />
+                    <circle cx="57" cy="40" r="2" fill="#0B63AC" />
+                  </g>
+                </svg>
+              </div>
 
-                {/* 1. DOCTOR'S LETTERPAD HEADER (MATCHING AUTHENTIC CLINIC PRESCRIPTION) */}
-                <div
-                  className="letterpad-preprinted-header"
-                  style={{
-                    position: 'relative',
-                    zIndex: 1,
-                    display: printMode === 'padOnly' ? 'none' : 'block',
-                    marginBottom: '4px',
-                  }}
-                >
-                  <div style={styles.letterpadTopRow}>
-                    <div>
-                      <div className="letterpadDocName" style={styles.letterpadDocName}>
-                        {doctor?.name || ''}
-                        {doctor?.degree && <span className="letterpadDocDegree" style={styles.letterpadDocDegree}> ({doctor.degree})</span>}
-                      </div>
-                      <div className="letterpadDocSpecialty" style={styles.letterpadDocSpecialty}>
-                        {doctor?.specialization?.includes('B.H.M.S') ? 'FAMILY PHYSICIAN' : (doctor?.specialization || '')}
-                      </div>
+              {/* 1. DOCTOR'S LETTERPAD HEADER (MATCHING AUTHENTIC CLINIC PRESCRIPTION) */}
+              <div
+                className="letterpad-preprinted-header"
+                style={{
+                  position: 'relative',
+                  zIndex: 1,
+                  display: printMode === 'padOnly' ? 'none' : 'block',
+                  marginBottom: '4px',
+                }}
+              >
+                <div style={styles.letterpadTopRow}>
+                  <div>
+                    <div className="letterpadDocName" style={styles.letterpadDocName}>
+                      {doctor?.name || ''}
+                      {doctor?.degree && <span className="letterpadDocDegree" style={styles.letterpadDocDegree}> ({doctor.degree})</span>}
                     </div>
-
-                    <div style={styles.letterpadRightContact}>
-                      {doctor?.phone && (
-                        <div className="letterpadContactLine" style={styles.letterpadContactLine}>
-                          <span>Mo.: </span>
-                          <strong>{doctor.phone}</strong>
-                        </div>
-                      )}
-                      {doctor?.regNo && (
-                        <div className="letterpadContactLine" style={styles.letterpadContactLine}>
-                          <span>Reg. No. </span>
-                          <strong>{doctor.regNo}</strong>
-                        </div>
-                      )}
+                    <div className="letterpadDocSpecialty" style={styles.letterpadDocSpecialty}>
+                      {doctor?.specialization?.includes('B.H.M.S') ? 'FAMILY PHYSICIAN' : (doctor?.specialization || '')}
                     </div>
                   </div>
 
-                  {/* Sleek Grey Clinic Address Banner */}
-                  <div className="letterpadAddressBar" style={styles.letterpadAddressBar}>
-                    {[doctor?.clinicName, doctor?.address].filter(Boolean).join(' : ')}
-                  </div>
-
-                  {/* Subheader: FOR, _________________ DATE : ______________ */}
-                  <div className="letterpadForDateRow" style={styles.letterpadForDateRow}>
-                    <span style={{ fontWeight: 800, fontSize: '13px', color: '#000000' }}>FOR,</span>
-                    <span style={{ fontWeight: 800, fontSize: '13px', color: '#000000' }}>DATE :</span>
-                  </div>
-                </div>
-
-                {/* 2. PATIENT INFO BLOCK (ALWAYS ENGLISH) */}
-                {(() => {
-                  const rxPatient = printVisit.patient || currentPatient || {};
-                  const resolvedAge =
-                    calculateContinuousAge(
-                      rxPatient.age || printVisit.age || patientAge,
-                      rxPatient.ageRecordedAt || rxPatient.createdAt || rxPatient.updatedAt || printVisit.ageRecordedAt,
-                      rxPatient.dob || printVisit.dob || patientDob,
-                      printVisit.visitDate || visitForm.visitDate || null
-                    ) ||
-                    rxPatient.age ||
-                    printVisit.age ||
-                    patientAge ||
-                    '—';
-                  const resolvedPhone = rxPatient.phone || printVisit.phone || '-';
-
-                  return (
-                    <div className="photoPatientInfoBlock" style={styles.photoPatientInfoBlock}>
-                      <div style={styles.photoPatientInfoRow}>
-                        <div style={styles.photoPatientColLeft}>
-                          <span style={styles.photoPatientLabel}>Patient:</span>{' '}
-                          <span style={styles.photoPatientValueBold}>
-                            {printVisit.patientName || rxPatient.name || '—'}
-                          </span>
-                        </div>
-                        <div style={styles.photoPatientColRight}>
-                          <span style={styles.photoPatientLabel}>Date:</span>{' '}
-                          <span style={styles.photoPatientValue}>
-                            {(() => {
-                              let dPart = '';
-                              const rawDate = printVisit.visitDate;
-                              if (rawDate && rawDate.includes('-')) {
-                                const p = rawDate.split('-');
-                                if (p.length === 3 && p[0].length === 4) {
-                                  dPart = `${p[2]}-${p[1]}-${p[0]}`;
-                                } else {
-                                  dPart = rawDate;
-                                }
-                              } else {
-                                const now = new Date();
-                                const pad = (n) => String(n).padStart(2, '0');
-                                dPart = `${pad(now.getDate())}-${pad(now.getMonth() + 1)}-${now.getFullYear()}`;
-                              }
-                              let tPart = '';
-                              if (printVisit.createdAt) {
-                                try {
-                                  tPart = new Date(printVisit.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true });
-                                } catch (e) { }
-                              }
-                              if (!tPart) {
-                                tPart = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true });
-                              }
-                              return `${dPart}, ${tPart}`;
-                            })()}
-                          </span>
-                        </div>
+                  <div style={styles.letterpadRightContact}>
+                    {doctor?.phone && (
+                      <div className="letterpadContactLine" style={styles.letterpadContactLine}>
+                        <span>Mo.: </span>
+                        <strong>{doctor.phone}</strong>
                       </div>
-
-                      <div style={styles.photoPatientInfoRow}>
-                        <div style={styles.photoPatientColLeft}>
-                          <span style={styles.photoPatientLabel}>Age:</span>{' '}
-                          <span style={styles.photoPatientValue}>{resolvedAge}</span>
-                        </div>
-                        <div style={styles.photoPatientColRight}>
-                          <span style={styles.photoPatientLabel}>B.P.:</span>{' '}
-                          <span style={styles.photoPatientValue}>
-                            {printVisit.bp ? printVisit.bp : '-'}
-                          </span>
-                        </div>
-                      </div>
-
-                      <div style={styles.photoPatientInfoRow}>
-                        <div style={styles.photoPatientColLeft}>
-                          <span style={styles.photoPatientLabel}>Mobile:</span>{' '}
-                          <span style={styles.photoPatientValue}>{resolvedPhone}</span>
-                        </div>
-                        <div style={styles.photoPatientColRight}>
-                          <span style={styles.photoPatientLabel}>Sugar:</span>{' '}
-                          <span style={styles.photoPatientValue}>
-                            {printVisit.sugar ? printVisit.sugar : '-'}
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })()}
-
-                {/* Solid horizontal line across page */}
-                <div style={styles.photoBlackDivider} />
-
-                {/* 3. ℞ SYMBOL & PRESCRIPTION TABLE */}
-                <div style={styles.photoRxRow}>
-                  <span style={styles.photoRxSymbol}>&#8478;</span>
-                </div>
-
-                <table className="photoRxTable" style={styles.photoRxTable}>
-                  <thead>
-                    <tr>
-                      <th style={{ ...styles.photoRxTh, width: '32%', textAlign: 'left', paddingRight: '4px' }}>{t.colMedicine || 'Medicine Name'}</th>
-                      <th style={{ ...styles.photoRxTh, width: '9%', textAlign: 'center', paddingLeft: '2px', paddingRight: '4px' }}>{t.colQty || 'Qty'}</th>
-                      <th style={{ ...styles.photoRxTh, width: '33%', textAlign: 'center' }}>{t.colDose || 'Dose'}</th>
-                      <th style={{ ...styles.photoRxTh, width: '26%', textAlign: 'left', paddingLeft: '8px' }}>{t.colInstruction || 'Instruction'}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {printVisit.prescriptions && printVisit.prescriptions.length > 0 ? (
-                      printVisit.prescriptions.map((rx, idx) => {
-                        const isSos = rx.timing === 'SOS';
-                        const hasDosageNumbers =
-                          (rx.morning && rx.morning !== '0') ||
-                          (rx.noon && rx.noon !== '0') ||
-                          (rx.evening && rx.evening !== '0') ||
-                          (rx.night && rx.night !== '0');
-
-                        // Multilingual instruction text
-                        let instructionText = '-';
-                        if (isSos) {
-                          instructionText = rx.sosInstruction?.trim() || '-';
-                        } else if (rx.timing === 'BF') {
-                          instructionText = t.beforeFood || 'Before Food';
-                        } else if (rx.timing === 'AF') {
-                          instructionText = t.afterFood || 'After Food';
-                        }
-
-                        return (
-                          <tr key={idx} style={styles.photoRxTr}>
-                            {/* 1. Medicine Name */}
-                            <td style={styles.photoRxTdMedName}>
-                              {rx.medicine}
-                            </td>
-
-                            {/* 2. Qty */}
-                            <td style={styles.photoRxTdQty}>
-                              {rx.qty || '-'}
-                            </td>
-
-                            {/* 3. Dose (4-column mini-grid or dash) */}
-                            <td style={styles.photoRxTdDose}>
-                              {!hasDosageNumbers ? (
-                                <span style={styles.photoDashText}>-</span>
-                              ) : (
-                                <table className="photoDoseMiniTable" style={styles.photoDoseMiniTable}>
-                                  <thead>
-                                    <tr>
-                                      <th className="photoDoseMiniTh" style={styles.photoDoseMiniTh}>{t.morning || 'M'}</th>
-                                      <th className="photoDoseMiniTh" style={styles.photoDoseMiniTh}>{t.noon || 'N'}</th>
-                                      <th className="photoDoseMiniTh" style={styles.photoDoseMiniTh}>{t.evening || 'E'}</th>
-                                      <th className="photoDoseMiniTh" style={{ ...styles.photoDoseMiniTh, borderRight: 'none' }}>{t.night || 'Nt'}</th>
-                                    </tr>
-                                  </thead>
-                                  <tbody>
-                                    <tr>
-                                      <td className="photoDoseMiniTd" style={styles.photoDoseMiniTd}>
-                                        {rx.morning && rx.morning !== '0' ? rx.morning : ''}
-                                      </td>
-                                      <td className="photoDoseMiniTd" style={styles.photoDoseMiniTd}>
-                                        {rx.noon && rx.noon !== '0' ? rx.noon : ''}
-                                      </td>
-                                      <td className="photoDoseMiniTd" style={styles.photoDoseMiniTd}>
-                                        {rx.evening && rx.evening !== '0' ? rx.evening : ''}
-                                      </td>
-                                      <td className="photoDoseMiniTd" style={{ ...styles.photoDoseMiniTd, borderRight: 'none' }}>
-                                        {rx.night && rx.night !== '0' ? rx.night : ''}
-                                      </td>
-                                    </tr>
-                                  </tbody>
-                                </table>
-                              )}
-                            </td>
-
-                            {/* 4. Instruction */}
-                            <td style={styles.photoRxTdInstruction}>
-                              {instructionText}
-                            </td>
-                          </tr>
-                        );
-                      })
-                    ) : (
-                      <tr>
-                        <td colSpan={4} style={{ textAlign: 'center', padding: '16px', color: '#64748B', fontStyle: 'italic' }}>
-                          No prescription medicines recorded
-                        </td>
-                      </tr>
                     )}
-                  </tbody>
-                </table>
-
-                {/* 4. ADVICE BOX (સૂચન / પરહેજ (ADVICE)) - ONLY IF GIVEN */}
-                {Boolean(printDietary && printDietary.trim()) && (
-                  <div className="photoAdviceBox" style={styles.photoAdviceBox}>
-                    <span style={styles.photoAdviceTitle}>
-                      {t.adviceTitle || 'સૂચન / પરહેજ (ADVICE):'}{' '}
-                    </span>
-                    <span style={styles.photoAdviceText}>
-                      {printDietary.trim()}
-                    </span>
+                    {doctor?.regNo && (
+                      <div className="letterpadContactLine" style={styles.letterpadContactLine}>
+                        <span>Reg. No. </span>
+                        <strong>{doctor.regNo}</strong>
+                      </div>
+                    )}
                   </div>
-                )}
+                </div>
 
-                {/* Separator line above footer */}
-                <div
-                  className="photoFooterDivider"
-                  style={{
-                    ...styles.photoFooterDivider,
-                    display: printMode === 'padOnly' ? 'none' : 'block',
-                  }}
-                />
+                {/* Sleek Grey Clinic Address Banner */}
+                <div className="letterpadAddressBar" style={styles.letterpadAddressBar}>
+                  {[doctor?.clinicName, doctor?.address].filter(Boolean).join(' : ')}
+                </div>
 
-                {/* 5. PHARMACY FOOTER: + Harsh Medical & General Stores + */}
-                <div
-                  className="letterpad-preprinted-footer photoPharmacyBar"
-                  style={{
-                    ...styles.photoPharmacyBar,
-                    display: printMode === 'padOnly' ? 'none' : 'flex',
-                  }}
-                >
-                  <span style={styles.photoPharmacyPlus}>+</span>
-                  <span style={styles.photoPharmacyText}>
-                    {doctor?.medicalStore || ''}
-                  </span>
-                  <span style={styles.photoPharmacyPlus}>+</span>
+                {/* Subheader: FOR, _________________ DATE : ______________ */}
+                <div className="letterpadForDateRow" style={styles.letterpadForDateRow}>
+                  <span style={{ fontWeight: 800, fontSize: '13px', color: '#000000' }}>FOR,</span>
+                  <span style={{ fontWeight: 800, fontSize: '13px', color: '#000000' }}>DATE :</span>
                 </div>
               </div>
+
+              {/* 2. PATIENT INFO BLOCK (ALWAYS ENGLISH) */}
+              {(() => {
+                const rxPatient = printVisit.patient || currentPatient || {};
+                const resolvedAge =
+                  calculateContinuousAge(
+                    rxPatient.age || printVisit.age || patientAge,
+                    rxPatient.ageRecordedAt || rxPatient.createdAt || rxPatient.updatedAt || printVisit.ageRecordedAt,
+                    rxPatient.dob || printVisit.dob || patientDob,
+                    printVisit.visitDate || visitForm.visitDate || null
+                  ) ||
+                  rxPatient.age ||
+                  printVisit.age ||
+                  patientAge ||
+                  '—';
+                const resolvedPhone = rxPatient.phone || printVisit.phone || '-';
+
+                return (
+                  <div className="photoPatientInfoBlock" style={styles.photoPatientInfoBlock}>
+                    <div style={styles.photoPatientInfoRow}>
+                      <div style={styles.photoPatientColLeft}>
+                        <span style={styles.photoPatientLabel}>Patient:</span>{' '}
+                        <span style={styles.photoPatientValueBold}>
+                          {printVisit.patientName || rxPatient.name || '—'}
+                        </span>
+                      </div>
+                      <div style={styles.photoPatientColRight}>
+                        <span style={styles.photoPatientLabel}>Date:</span>{' '}
+                        <span style={styles.photoPatientValue}>
+                          {(() => {
+                            let dPart = '';
+                            const rawDate = printVisit.visitDate;
+                            if (rawDate && rawDate.includes('-')) {
+                              const p = rawDate.split('-');
+                              if (p.length === 3 && p[0].length === 4) {
+                                dPart = `${p[2]}-${p[1]}-${p[0]}`;
+                              } else {
+                                dPart = rawDate;
+                              }
+                            } else {
+                              const now = new Date();
+                              const pad = (n) => String(n).padStart(2, '0');
+                              dPart = `${pad(now.getDate())}-${pad(now.getMonth() + 1)}-${now.getFullYear()}`;
+                            }
+                            let tPart = '';
+                            if (printVisit.createdAt) {
+                              try {
+                                tPart = new Date(printVisit.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true });
+                              } catch (e) { }
+                            }
+                            if (!tPart) {
+                              tPart = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true });
+                            }
+                            return `${dPart}, ${tPart}`;
+                          })()}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div style={styles.photoPatientInfoRow}>
+                      <div style={styles.photoPatientColLeft}>
+                        <span style={styles.photoPatientLabel}>Age:</span>{' '}
+                        <span style={styles.photoPatientValue}>{resolvedAge}</span>
+                      </div>
+                      <div style={styles.photoPatientColRight}>
+                        <span style={styles.photoPatientLabel}>B.P.:</span>{' '}
+                        <span style={styles.photoPatientValue}>
+                          {printVisit.bp ? printVisit.bp : '-'}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div style={styles.photoPatientInfoRow}>
+                      <div style={styles.photoPatientColLeft}>
+                        <span style={styles.photoPatientLabel}>Mobile:</span>{' '}
+                        <span style={styles.photoPatientValue}>{resolvedPhone}</span>
+                      </div>
+                      <div style={styles.photoPatientColRight}>
+                        <span style={styles.photoPatientLabel}>Sugar:</span>{' '}
+                        <span style={styles.photoPatientValue}>
+                          {printVisit.sugar ? printVisit.sugar : '-'}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })()}
+
+              {/* Solid horizontal line across page */}
+              <div style={styles.photoBlackDivider} />
+
+              {/* 3. ℞ SYMBOL & PRESCRIPTION TABLE */}
+              <div style={styles.photoRxRow}>
+                <span style={styles.photoRxSymbol}>&#8478;</span>
+              </div>
+
+              <table className="photoRxTable" style={styles.photoRxTable}>
+                <thead>
+                  <tr>
+                    <th style={{ ...styles.photoRxTh, width: '32%', textAlign: 'left', paddingRight: '4px' }}>{t.colMedicine || 'Medicine Name'}</th>
+                    <th style={{ ...styles.photoRxTh, width: '9%', textAlign: 'center', paddingLeft: '2px', paddingRight: '4px' }}>{t.colQty || 'Qty'}</th>
+                    <th style={{ ...styles.photoRxTh, width: '33%', textAlign: 'center' }}>{t.colDose || 'Dose'}</th>
+                    <th style={{ ...styles.photoRxTh, width: '26%', textAlign: 'left', paddingLeft: '8px' }}>{t.colInstruction || 'Instruction'}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {printVisit.prescriptions && printVisit.prescriptions.length > 0 ? (
+                    printVisit.prescriptions.map((rx, idx) => {
+                      const isSos = rx.timing === 'SOS';
+                      const hasDosageNumbers =
+                        (rx.morning && rx.morning !== '0') ||
+                        (rx.noon && rx.noon !== '0') ||
+                        (rx.evening && rx.evening !== '0') ||
+                        (rx.night && rx.night !== '0');
+
+                      // Multilingual instruction text
+                      let instructionText = '-';
+                      if (isSos) {
+                        instructionText = rx.sosInstruction?.trim() || '-';
+                      } else if (rx.timing === 'BF') {
+                        instructionText = t.beforeFood || 'Before Food';
+                      } else if (rx.timing === 'AF') {
+                        instructionText = t.afterFood || 'After Food';
+                      }
+
+                      return (
+                        <tr key={idx} style={styles.photoRxTr}>
+                          {/* 1. Medicine Name */}
+                          <td style={styles.photoRxTdMedName}>
+                            {rx.medicine}
+                          </td>
+
+                          {/* 2. Qty */}
+                          <td style={styles.photoRxTdQty}>
+                            {rx.qty || '-'}
+                          </td>
+
+                          {/* 3. Dose (4-column mini-grid or dash) */}
+                          <td style={styles.photoRxTdDose}>
+                            {!hasDosageNumbers ? (
+                              <span style={styles.photoDashText}>-</span>
+                            ) : (
+                              <table className="photoDoseMiniTable" style={styles.photoDoseMiniTable}>
+                                <thead>
+                                  <tr>
+                                    <th className="photoDoseMiniTh" style={styles.photoDoseMiniTh}>{t.morning || 'M'}</th>
+                                    <th className="photoDoseMiniTh" style={styles.photoDoseMiniTh}>{t.noon || 'N'}</th>
+                                    <th className="photoDoseMiniTh" style={styles.photoDoseMiniTh}>{t.evening || 'E'}</th>
+                                    <th className="photoDoseMiniTh" style={{ ...styles.photoDoseMiniTh, borderRight: 'none' }}>{t.night || 'Nt'}</th>
+                                  </tr>
+                                </thead>
+                                <tbody>
+                                  <tr>
+                                    <td className="photoDoseMiniTd" style={styles.photoDoseMiniTd}>
+                                      {rx.morning && rx.morning !== '0' ? rx.morning : ''}
+                                    </td>
+                                    <td className="photoDoseMiniTd" style={styles.photoDoseMiniTd}>
+                                      {rx.noon && rx.noon !== '0' ? rx.noon : ''}
+                                    </td>
+                                    <td className="photoDoseMiniTd" style={styles.photoDoseMiniTd}>
+                                      {rx.evening && rx.evening !== '0' ? rx.evening : ''}
+                                    </td>
+                                    <td className="photoDoseMiniTd" style={{ ...styles.photoDoseMiniTd, borderRight: 'none' }}>
+                                      {rx.night && rx.night !== '0' ? rx.night : ''}
+                                    </td>
+                                  </tr>
+                                </tbody>
+                              </table>
+                            )}
+                          </td>
+
+                          {/* 4. Instruction */}
+                          <td style={styles.photoRxTdInstruction}>
+                            {instructionText}
+                          </td>
+                        </tr>
+                      );
+                    })
+                  ) : (
+                    <tr>
+                      <td colSpan={4} style={{ textAlign: 'center', padding: '16px', color: '#64748B', fontStyle: 'italic' }}>
+                        No prescription medicines recorded
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+
+              {/* 4. ADVICE BOX (સૂચન / પરહેજ (ADVICE)) - ONLY IF GIVEN */}
+              {Boolean(printDietary && printDietary.trim()) && (
+                <div className="photoAdviceBox" style={styles.photoAdviceBox}>
+                  <span style={styles.photoAdviceTitle}>
+                    {t.adviceTitle || 'સૂચન / પરહેજ (ADVICE):'}{' '}
+                  </span>
+                  <span style={styles.photoAdviceText}>
+                    {printDietary.trim()}
+                  </span>
+                </div>
+              )}
+
+              {/* Separator line above footer */}
+              <div
+                className="photoFooterDivider"
+                style={{
+                  ...styles.photoFooterDivider,
+                  display: printMode === 'padOnly' ? 'none' : 'block',
+                }}
+              />
+
+              {/* 5. PHARMACY FOOTER: + Harsh Medical & General Stores + */}
+              <div
+                className="letterpad-preprinted-footer photoPharmacyBar"
+                style={{
+                  ...styles.photoPharmacyBar,
+                  display: printMode === 'padOnly' ? 'none' : 'flex',
+                }}
+              >
+                <span style={styles.photoPharmacyPlus}>+</span>
+                <span style={styles.photoPharmacyText}>
+                  {doctor?.medicalStore || ''}
+                </span>
+                <span style={styles.photoPharmacyPlus}>+</span>
+              </div>
+            </div>
           </div>
         );
       })()}
