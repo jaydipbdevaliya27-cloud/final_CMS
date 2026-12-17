@@ -376,6 +376,8 @@ export const PatientRecord = ({
   const rxNightRef = useRef(null);
   const rxTimingRef = useRef(null);
   const rxSosInputRef = useRef(null);
+  const familyHeadSearchSeqRef = useRef(0);
+  const familyHeadSearchTimerRef = useRef(null);
 
   // --- Modals State ---
   const [showEditModal, setShowEditModal] = useState(false);
@@ -1377,31 +1379,60 @@ export const PatientRecord = ({
   };
 
   // --- Search & Select Family Head for New Patient ---
-  const handleFamilyHeadSearchChange = async (val) => {
+  const handleFamilyHeadSearchChange = (val) => {
     setFamilyHeadName(val);
     setSelectedFamily(null);
     setFamilyHeadHighlightIndex(-1);
+
+    const seq = ++familyHeadSearchSeqRef.current;
+    if (familyHeadSearchTimerRef.current) {
+      clearTimeout(familyHeadSearchTimerRef.current);
+      familyHeadSearchTimerRef.current = null;
+    }
+
     const instantFams = searchFamiliesInMemory(val, 20);
     setFamilyHeadResults(instantFams);
     setShowFamilyHeadDropdown(true);
 
-    if (val && val.trim().length >= 2) {
-      try {
-        const res = await familyAPI.getAll(val.trim());
-        if (res?.success && Array.isArray(res.data)) {
-          const mapped = res.data.slice(0, 20).map((f) => ({
-            familyId: f.familyId,
-            headName: f.headName || 'Family Head',
-            area: f.area || '',
-            houseNo: f.houseNo || '',
-            phone: f.phone || '',
-            familyDue: f.familyDue ?? 0,
-          }));
-          setFamilyHeadResults(mapped);
+    const trimmed = (val || '').trim();
+    if (trimmed.length >= 2) {
+      const queryUpper = trimmed.toUpperCase();
+      const tokens = queryUpper.split(/\s+/).filter(Boolean);
+      familyHeadSearchTimerRef.current = setTimeout(async () => {
+        try {
+          const res = await familyAPI.getAll(trimmed);
+          if (seq !== familyHeadSearchSeqRef.current) return;
+          if (res?.success && Array.isArray(res.data)) {
+            const mapped = res.data
+              .map((f) => ({
+                familyId: f.familyId,
+                headName: f.headName || 'Family Head',
+                area: f.area || '',
+                houseNo: f.houseNo || '',
+                phone: f.phone || '',
+                familyDue: f.familyDue ?? 0,
+              }))
+              .filter((f) => {
+                const hay = `${f.headName} FAM-${f.familyId} ${f.familyId} ${f.phone} ${f.area}`.toUpperCase();
+                return tokens.every((t) => hay.includes(t));
+              })
+              .sort((a, b) => {
+                const aHead = (a.headName || '').toUpperCase();
+                const bHead = (b.headName || '').toUpperCase();
+                const aPos = aHead.indexOf(queryUpper);
+                const bPos = bHead.indexOf(queryUpper);
+                const aIdx = aPos === -1 ? 9999 : aPos;
+                const bIdx = bPos === -1 ? 9999 : bPos;
+                if (aIdx !== bIdx) return aIdx - bIdx;
+                return aHead.localeCompare(bHead);
+              })
+              .slice(0, 20);
+            setFamilyHeadResults(mapped);
+          }
+        } catch (err) {
+          // Keep instant RAM matches on network failure
         }
-      } catch (err) {
-        // Keep instant RAM matches on network failure
-      }
+      }, 200);
     }
   };
 
