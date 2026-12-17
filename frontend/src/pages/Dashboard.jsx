@@ -87,6 +87,12 @@ export const Dashboard = () => {
   const dateInputRef = useRef(null);
   const [dashboardData, setDashboardData] = useState(null);
   const [loadingDashboard, setLoadingDashboard] = useState(false);
+  const [opdPage, setOpdPage] = useState(1);
+  const OPD_PAGE_SIZE = 15;
+
+  useEffect(() => {
+    setOpdPage(1);
+  }, [selectedPeriod, selectedDate]);
 
   // PWA Install State & Network Status
   const [installPrompt, setInstallPrompt] = useState(null);
@@ -424,6 +430,11 @@ export const Dashboard = () => {
         const activeReceived = stats.periodReceived !== undefined ? stats.periodReceived : stats.todayReceived;
         const activeCharge = stats.periodCharge !== undefined ? stats.periodCharge : stats.todayCharge;
         const activeDue = stats.periodDue !== undefined ? stats.periodDue : stats.todayDue;
+        const activeCutIncome = stats.periodCutIncome !== undefined ? stats.periodCutIncome : (stats.todayCutIncome || 0);
+        const opdTotalPages = Math.max(1, Math.ceil(recentVisits.length / OPD_PAGE_SIZE));
+        const safeOpdPage = Math.min(opdPage, opdTotalPages);
+        const opdStartIdx = (safeOpdPage - 1) * OPD_PAGE_SIZE;
+        const paginatedOpdVisits = recentVisits.slice(opdStartIdx, opdStartIdx + OPD_PAGE_SIZE);
 
         return (
           <div style={{ ...styles.tabContentContainer, overflowY: 'auto', gap: '12px', paddingRight: '2px' }}>
@@ -537,7 +548,7 @@ export const Dashboard = () => {
             {/* 3. 5 TOP KPI METRICS STRIP */}
             <div style={styles.dashKpiGrid}>
               {/* Metric 1: Selected Period's Consultations */}
-              <div style={styles.dashKpiCard}>
+              <div style={{ ...styles.dashKpiCard, borderTop: '3px solid #0D5C4E' }}>
                 <div style={styles.dashKpiTop}>
                   <span style={styles.dashKpiLabel}>{periodLabel.toUpperCase()} VISITS</span>
                   <div style={{ ...styles.dashKpiIconWrap, backgroundColor: '#DCEFEA', color: '#0E4F44' }}>
@@ -556,7 +567,7 @@ export const Dashboard = () => {
 
               {/* Metric 2: Total Registered Patients */}
               <div
-                style={{ ...styles.dashKpiCard, cursor: 'pointer' }}
+                style={{ ...styles.dashKpiCard, borderTop: '3px solid #1E40AF', cursor: 'pointer' }}
                 onClick={() => {
                   setSelectedPatientId('');
                   setActiveTab('patient-record');
@@ -581,7 +592,7 @@ export const Dashboard = () => {
 
               {/* Metric 3: Families Enrolled */}
               <div
-                style={{ ...styles.dashKpiCard, cursor: 'pointer' }}
+                style={{ ...styles.dashKpiCard, borderTop: '3px solid #15803D', cursor: 'pointer' }}
                 onClick={() => setActiveTab('family-head')}
                 title="Manage Families"
               >
@@ -603,7 +614,7 @@ export const Dashboard = () => {
 
               {/* Metric 4: Selected Period's Collections */}
               <div
-                style={{ ...styles.dashKpiCard, cursor: 'pointer' }}
+                style={{ ...styles.dashKpiCard, borderTop: '3px solid #D97706', cursor: 'pointer' }}
                 onClick={() => setActiveTab('reports')}
                 title="Open Revenue Reports"
               >
@@ -616,8 +627,16 @@ export const Dashboard = () => {
                 <div style={styles.dashKpiValueRow}>
                   <h2 style={styles.dashKpiValue}>₹{activeReceived.toLocaleString('en-IN')}</h2>
                 </div>
-                <div style={styles.dashKpiFooter}>
-                  <span>Billed: ₹{activeCharge.toLocaleString('en-IN')} &bull; Due: ₹{activeDue.toLocaleString('en-IN')}</span>
+                <div style={{ ...styles.dashKpiFooter, flexWrap: 'wrap', gap: '5px' }}>
+                  <span style={{ backgroundColor: '#F1F5F9', color: '#334155', padding: '1px 6px', borderRadius: '4px', fontWeight: 600 }}>
+                    Billed: ₹{activeCharge.toLocaleString('en-IN')}
+                  </span>
+                  <span style={{ backgroundColor: activeDue > 0 ? '#FEE2E2' : '#F1F5F9', color: activeDue > 0 ? '#B91C1C' : '#475569', padding: '1px 6px', borderRadius: '4px', fontWeight: 600 }}>
+                    Due: ₹{activeDue.toLocaleString('en-IN')}
+                  </span>
+                  <span style={{ backgroundColor: '#ECFDF5', color: '#0D5C4E', padding: '1px 6px', borderRadius: '4px', fontWeight: 600 }}>
+                    Cut Master: ₹{activeCutIncome.toLocaleString('en-IN')}
+                  </span>
                 </div>
               </div>
 
@@ -625,6 +644,7 @@ export const Dashboard = () => {
               <div
                 style={{
                   ...styles.dashKpiCard,
+                  borderTop: `3px solid ${stats.overallDue > 0 ? '#DC2626' : '#15803D'}`,
                   borderColor: stats.overallDue > 0 ? '#FCA5A5' : 'var(--border)',
                   backgroundColor: stats.overallDue > 0 ? '#FFF7F7' : 'var(--surface)',
                   cursor: 'pointer',
@@ -689,7 +709,9 @@ export const Dashboard = () => {
                             style={{
                               ...styles.trendBar,
                               height: `${heightPercent}%`,
-                              backgroundColor: isHighlighted ? 'var(--primary)' : '#99D5C9',
+                              background: isHighlighted
+                                ? 'linear-gradient(180deg, #146B5C 0%, #0D5C4E 100%)'
+                                : 'linear-gradient(180deg, #7CC9BA 0%, #56B5A2 100%)',
                             }}
                             title={`${day.date}: ${day.count} visits, ₹${day.received} collected`}
                           >
@@ -765,7 +787,7 @@ export const Dashboard = () => {
                         </tr>
                       </thead>
                       <tbody>
-                        {recentVisits.map((v) => {
+                        {paginatedOpdVisits.map((v, rIdx) => {
                           const pName = v.patientName || v.patient?.name || 'Walk-in Patient';
                           const pId = v.patientId || v.patient?.patientId || '-';
                           const feePaid = v.received !== undefined ? v.received : (v.fees?.amountReceived || 0);
@@ -776,7 +798,13 @@ export const Dashboard = () => {
                             : '-';
 
                           return (
-                            <tr key={v._id} style={styles.dashTr}>
+                            <tr
+                              key={v._id}
+                              style={{
+                                ...styles.dashTr,
+                                backgroundColor: rIdx % 2 === 0 ? '#FFFFFF' : '#F8FAFC',
+                              }}
+                            >
                               <td style={styles.dashTd}>
                                 <div style={{ display: 'flex', flexDirection: 'column' }}>
                                   <strong style={{ fontSize: '13px', color: 'var(--text)' }}>{pName}</strong>
@@ -824,6 +852,63 @@ export const Dashboard = () => {
                         })}
                       </tbody>
                     </table>
+                    {recentVisits.length > OPD_PAGE_SIZE && (
+                      <div
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          padding: '10px 14px',
+                          borderTop: '1px solid var(--border)',
+                          backgroundColor: '#F8FAFC',
+                          flexWrap: 'wrap',
+                          gap: '8px',
+                        }}
+                      >
+                        <span style={{ fontSize: '12px', color: 'var(--text-muted)', fontWeight: 600 }}>
+                          Showing {opdStartIdx + 1}–{Math.min(opdStartIdx + OPD_PAGE_SIZE, recentVisits.length)} of {recentVisits.length} visits
+                        </span>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                          <button
+                            type="button"
+                            disabled={safeOpdPage <= 1}
+                            onClick={() => setOpdPage((p) => Math.max(1, p - 1))}
+                            style={{
+                              padding: '4px 10px',
+                              borderRadius: '6px',
+                              border: '1px solid var(--border)',
+                              backgroundColor: safeOpdPage <= 1 ? '#F1F5F9' : '#FFFFFF',
+                              color: safeOpdPage <= 1 ? '#94A3B8' : 'var(--text)',
+                              fontSize: '12px',
+                              fontWeight: 600,
+                              cursor: safeOpdPage <= 1 ? 'not-allowed' : 'pointer',
+                            }}
+                          >
+                            Prev
+                          </button>
+                          <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--primary-dark)', padding: '0 4px' }}>
+                            Page {safeOpdPage} of {opdTotalPages}
+                          </span>
+                          <button
+                            type="button"
+                            disabled={safeOpdPage >= opdTotalPages}
+                            onClick={() => setOpdPage((p) => Math.min(opdTotalPages, p + 1))}
+                            style={{
+                              padding: '4px 10px',
+                              borderRadius: '6px',
+                              border: '1px solid var(--border)',
+                              backgroundColor: safeOpdPage >= opdTotalPages ? '#F1F5F9' : '#FFFFFF',
+                              color: safeOpdPage >= opdTotalPages ? '#94A3B8' : 'var(--text)',
+                              fontSize: '12px',
+                              fontWeight: 600,
+                              cursor: safeOpdPage >= opdTotalPages ? 'not-allowed' : 'pointer',
+                            }}
+                          >
+                            Next
+                          </button>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
@@ -2260,18 +2345,18 @@ const styles = {
   // 5 Top KPI Cards Grid
   dashKpiGrid: {
     display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-    gap: '10px',
+    gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
+    gap: '12px',
   },
   dashKpiCard: {
     backgroundColor: '#FFFFFF',
     border: '1px solid var(--border)',
-    borderRadius: '10px',
-    padding: '12px 14px',
+    borderRadius: '12px',
+    padding: '14px 16px',
     display: 'flex',
     flexDirection: 'column',
-    gap: '4px',
-    boxShadow: 'var(--shadow-sm)',
+    gap: '6px',
+    boxShadow: '0 2px 8px rgba(15, 23, 42, 0.05)',
     transition: 'transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease',
   },
   dashKpiTop: {
@@ -2403,9 +2488,9 @@ const styles = {
   dashCard: {
     backgroundColor: '#FFFFFF',
     border: '1px solid var(--border)',
-    borderRadius: '10px',
-    padding: '12px 14px',
-    boxShadow: 'var(--shadow-sm)',
+    borderRadius: '12px',
+    padding: '16px 18px',
+    boxShadow: '0 2px 8px rgba(15, 23, 42, 0.05)',
     display: 'flex',
     flexDirection: 'column',
   },
@@ -2458,8 +2543,8 @@ const styles = {
     display: 'flex',
     alignItems: 'flex-end',
     justifyContent: 'space-between',
-    height: '110px',
-    padding: '8px 4px 4px 4px',
+    height: '142px',
+    padding: '10px 6px 4px 6px',
     gap: '8px',
   },
   trendCol: {
@@ -2473,13 +2558,13 @@ const styles = {
   },
   trendBarContainer: {
     width: '100%',
-    height: '70px',
+    height: '96px',
     display: 'flex',
     alignItems: 'flex-end',
     justifyContent: 'center',
-    backgroundColor: 'var(--surface-alt)',
-    borderRadius: '5px',
-    padding: '2px',
+    backgroundColor: '#F3F8F6',
+    borderRadius: '6px',
+    padding: '3px',
   },
   trendBar: {
     width: '100%',
@@ -2514,29 +2599,31 @@ const styles = {
     minHeight: 0,
     overflowY: 'auto',
     overflowX: 'auto',
+    border: '1px solid var(--border)',
+    borderRadius: '8px',
   },
   dashTable: {
     width: '100%',
     borderCollapse: 'collapse',
-    fontSize: '0.76rem',
+    fontSize: '0.80rem',
   },
   dashTh: {
     textAlign: 'left',
-    padding: '6px 8px',
-    fontSize: '0.66rem',
+    padding: '9px 12px',
+    fontSize: '0.68rem',
     fontWeight: 700,
-    color: 'var(--text-muted)',
+    color: '#0A3D34',
     textTransform: 'uppercase',
     letterSpacing: '0.4px',
-    borderBottom: '1px solid var(--border)',
-    backgroundColor: 'var(--surface-alt)',
+    borderBottom: '1.5px solid #B8DBD3',
+    backgroundColor: '#ECF6F4',
   },
   dashTr: {
     borderBottom: '1px solid #F1F5F9',
     transition: 'background-color 0.15s ease',
   },
   dashTd: {
-    padding: '8px 8px',
+    padding: '10px 12px',
     verticalAlign: 'middle',
   },
   dashDuePill: {
