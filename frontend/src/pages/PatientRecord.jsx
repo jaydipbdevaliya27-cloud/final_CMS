@@ -1432,7 +1432,7 @@ export const PatientRecord = ({
         } catch (err) {
           // Keep instant RAM matches on network failure
         }
-      }, 200);
+      }, 60);
     }
   };
 
