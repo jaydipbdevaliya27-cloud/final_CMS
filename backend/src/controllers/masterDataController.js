@@ -106,10 +106,10 @@ const cascadeMasterChange = async ({ resolvedType, oldValue, newValue = '', isDe
     const res = isDelete
       ? await Visit.updateMany({ ipdDetails: { $regex: exactRegex } }, { $pull: { ipdDetails: { $regex: exactRegex } } })
       : await Visit.updateMany(
-          { ipdDetails: { $regex: exactRegex } },
-          { $set: { 'ipdDetails.$[i]': newValue } },
-          { arrayFilters: [{ i: { $regex: exactRegex } }] }
-        );
+        { ipdDetails: { $regex: exactRegex } },
+        { $set: { 'ipdDetails.$[i]': newValue } },
+        { arrayFilters: [{ i: { $regex: exactRegex } }] }
+      );
     affected += res.modifiedCount || 0;
   } else if (resolvedType === 'investigation') {
     if (isDelete) {
