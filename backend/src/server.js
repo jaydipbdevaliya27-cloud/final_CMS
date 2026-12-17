@@ -19,6 +19,7 @@ import expenseRoutes from './routes/expenseRoutes.js';
 import cutRoutes from './routes/cutRoutes.js';
 import migrationRoutes from './routes/migrationRoutes.js';
 import { cleanupCompositeMasterData } from './controllers/masterDataController.js';
+import { ensureDefaultDoctor } from './controllers/authController.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -28,6 +29,7 @@ dotenv.config({ path: path.join(__dirname, '../.env') });
 
 // Connect Database
 connectDB().then(async () => {
+  await ensureDefaultDoctor();
   await cleanupCompositeMasterData();
 });
 
