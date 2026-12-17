@@ -375,6 +375,7 @@ export const PatientRecord = ({
   const rxEveningRef = useRef(null);
   const rxNightRef = useRef(null);
   const rxTimingRef = useRef(null);
+  const rxSosInputRef = useRef(null);
 
   // --- Modals State ---
   const [showEditModal, setShowEditModal] = useState(false);
@@ -4563,11 +4564,23 @@ export const PatientRecord = ({
                   <select
                     ref={rxTimingRef}
                     value={rxForm.timing}
-                    onChange={(e) => setRxForm((prev) => ({ ...prev, timing: e.target.value }))}
+                    onChange={(e) => {
+                      const nextTiming = e.target.value;
+                      setRxForm((prev) => ({ ...prev, timing: nextTiming }));
+                      if (nextTiming === 'SOS') {
+                        setTimeout(() => {
+                          rxSosInputRef.current?.focus();
+                        }, 20);
+                      }
+                    }}
                     onKeyDown={(e) => {
-                      if (e.key === 'Enter' && rxForm.timing !== 'SOS') {
+                      if (e.key === 'Enter') {
                         e.preventDefault();
-                        handleAddPrescriptionItem();
+                        if (rxForm.timing === 'SOS') {
+                          rxSosInputRef.current?.focus();
+                        } else {
+                          handleAddPrescriptionItem();
+                        }
                       } else if (e.key === 'Tab' && !e.shiftKey && rxForm.timing !== 'SOS') {
                         if (rxForm.medicine && rxForm.medicine.trim()) {
                           e.preventDefault();
@@ -4587,6 +4600,7 @@ export const PatientRecord = ({
                 {rxForm.timing === 'SOS' && (
                   <div style={{ width: '165px', flexShrink: 0 }}>
                     <MasterDataInput
+                      inputRef={rxSosInputRef}
                       type="sos"
                       value={rxForm.sosInstruction || ''}
                       onChange={(val) => setRxForm((prev) => ({ ...prev, sosInstruction: val }))}

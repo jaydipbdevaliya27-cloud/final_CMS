@@ -162,7 +162,7 @@ export const importSqliteBuffer = async (buffer, doctorId = null) => {
       ['ipd', 'master_ipd_details_list', (r) => ({ value: upper(r.val), shortcut: '' })],
       ['investigation', 'master_lab_types', (r) => ({ value: upper(r.val), shortcut: '' })],
       ['allergy', 'master_allergies', (r) => ({ value: upper(r.val), shortcut: '' })],
-      ['sos', 'master_sos_instructions', (r) => ({ value: upper(r.val), shortcut: '' })],
+      ['sos', 'master_sos_instructions', (r) => ({ value: upper(r.val), shortcut: upper(r.shortcut) })],
       ['dietary', 'master_advice_templates', (r) => ({ value: String(r.content || '').trim(), shortcut: upper(r.code) })],
       ['lab_name', 'master_lab_names', (r) => ({ value: upper(r.val), shortcut: '' })],
       ['cut_company', 'master_cut_companies', (r) => ({ value: upper(r.val), shortcut: '' })],
@@ -651,7 +651,7 @@ export const exportMongoToSqliteBuffer = async () => {
       CREATE TABLE master_others_list (val TEXT PRIMARY KEY);
       CREATE TABLE master_phones (val TEXT PRIMARY KEY);
       CREATE TABLE master_societies (val TEXT PRIMARY KEY);
-      CREATE TABLE master_sos_instructions (val TEXT PRIMARY KEY);
+      CREATE TABLE master_sos_instructions (val TEXT PRIMARY KEY, shortcut TEXT);
       CREATE TABLE master_sugars (val TEXT PRIMARY KEY);
     `);
 
@@ -838,7 +838,6 @@ export const exportMongoToSqliteBuffer = async () => {
       ['ipd', 'master_ipd_details_list'],
       ['investigation', 'master_lab_types'],
       ['allergy', 'master_allergies'],
-      ['sos', 'master_sos_instructions'],
       ['lab_name', 'master_lab_names'],
       ['cut_company', 'master_cut_companies'],
       ['expense_company', 'master_expense_companies'],
@@ -853,6 +852,14 @@ export const exportMongoToSqliteBuffer = async () => {
       }
       stmt.free();
     }
+
+    // Export sos -> master_sos_instructions (preserving shortcut)
+    const sosDocs = await getMasterModel('sos').find({}).lean();
+    const sosStmt = sqlDb.prepare('INSERT OR IGNORE INTO master_sos_instructions (val, shortcut) VALUES (?, ?)');
+    for (const d of sosDocs) {
+      if (d.value) sosStmt.run([String(d.value), String(d.shortcut || '')]);
+    }
+    sosStmt.free();
 
     // Export dietary -> master_advice_templates
     const dietaryDocs = await getMasterModel('dietary').find({}).lean();
