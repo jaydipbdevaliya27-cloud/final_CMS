@@ -586,7 +586,7 @@ export const Dashboard = () => {
                 </div>
                 <div style={styles.dashKpiFooter}>
                   <ArrowRight size={12} color="#1E40AF" />
-                  <span style={{ color: '#1E40AF', fontWeight: 600 }}>Open Case Entry (F3)</span>
+                  <span style={{ color: '#1E40AF', fontWeight: 600 }}>Open Case Entry (F4)</span>
                 </div>
               </div>
 
@@ -771,7 +771,7 @@ export const Dashboard = () => {
                       }}
                     >
                       <UserPlus size={14} />
-                      <span>Start New Consultation (F3)</span>
+                      <span>Start New Consultation (F4)</span>
                     </button>
                   </div>
                 ) : (

@@ -854,10 +854,9 @@ export const PatientRecord = ({
         return;
       }
 
-      // 1. Open New Case: Alt+N or F3
+      // 1. Open New Case: Alt+N
       const isAltN = e.altKey && (e.key === 'n' || e.key === 'N');
-      const isF3 = e.key === 'F3';
-      if (isAltN || isF3) {
+      if (isAltN) {
         if (!showNewCaseFormRef.current) {
           e.preventDefault();
           e.stopPropagation();
