@@ -5333,11 +5333,8 @@ export const PatientRecord = ({
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '1px' }}>
                   <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 900, color: '#0A3D34' }}>
-                    Past Consultations &amp; Visits — {currentPatient?.name || 'Patient'}
+                    Past Consultations :- {currentPatient?.name || 'Patient'}
                   </h3>
-                  <span style={{ fontSize: '11px', fontWeight: 700, color: '#0E4F44' }}>
-                    Click any card header to expand/collapse details, or edit/print directly
-                  </span>
                 </div>
                 <span
                   style={{
