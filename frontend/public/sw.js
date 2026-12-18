@@ -1,4 +1,4 @@
-const CACHE_NAME = 'medicure-v6';
+const CACHE_NAME = 'medicure-v7';
 
 const CORE_ASSETS = [
   '/',
@@ -7,11 +7,11 @@ const CORE_ASSETS = [
   '/dashboard',
   '/manifest.json',
   '/icons/logo.png',
-  '/icons/icon-192.png?v=3',
-  '/icons/icon-512.png?v=3',
-  '/icons/icon-maskable-192.png?v=3',
-  '/icons/icon-maskable-512.png?v=3',
-  '/icons/apple-touch-icon.png?v=3',
+  '/icons/icon-192.png?v=4',
+  '/icons/icon-512.png?v=4',
+  '/icons/icon-maskable-192.png?v=4',
+  '/icons/icon-maskable-512.png?v=4',
+  '/icons/apple-touch-icon.png?v=4',
 ];
 
 // Extract Vite-built JS/CSS asset URLs from index.html so the full UI loads offline

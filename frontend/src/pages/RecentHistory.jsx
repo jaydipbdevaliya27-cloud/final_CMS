@@ -35,6 +35,20 @@ import {
   MessageCircle,
 } from 'lucide-react';
 
+// Official-style WhatsApp logo SVG for icon-only action button
+const WhatsAppLogoIcon = ({ size = 15 }) => (
+  <svg width={size} height={size} viewBox="0 0 32 32" fill="none" aria-hidden="true">
+    <path
+      d="M16 3C8.82 3 3 8.82 3 16c0 2.31.61 4.56 1.76 6.53L3.1 28.9l6.54-1.72A12.93 12.93 0 0 0 16 29c7.18 0 13-5.82 13-13S23.18 3 16 3Z"
+      fill="#25D366"
+    />
+    <path
+      d="M22.4 18.85c-.35-.18-2.06-1.02-2.38-1.13-.32-.12-.55-.18-.78.18-.23.35-.9 1.13-1.1 1.36-.2.23-.4.26-.75.09-.35-.18-1.47-.54-2.8-1.73-1.03-.92-1.73-2.06-1.93-2.41-.2-.35-.02-.54.15-.71.16-.16.35-.4.52-.61.18-.2.23-.35.35-.58.12-.23.06-.44-.03-.61-.09-.18-.78-1.89-1.07-2.59-.28-.68-.57-.59-.78-.6h-.67c-.23 0-.61.09-.93.44-.32.35-1.22 1.19-1.22 2.9s1.25 3.36 1.42 3.59c.18.23 2.46 3.76 5.96 5.27.83.36 1.48.57 1.99.73.84.27 1.6.23 2.2.14.67-.1 2.06-.84 2.35-1.65.29-.81.29-1.51.2-1.65-.09-.15-.32-.23-.67-.41Z"
+      fill="#FFFFFF"
+    />
+  </svg>
+);
+
 // In-memory cache & persistent filter state across tab switches
 let recentVisitsCache = null; // { key, visits, totalCount, hasMore }
 let persistedSearchQuery = '';
@@ -589,7 +603,6 @@ export const RecentHistory = ({
   // Open IPD vs Prescription WhatsApp share modal
   const handleActionWhatsApp = (visit, ipdList = []) => {
     const rxMeds = Array.isArray(visit?.prescriptions) ? visit.prescriptions : [];
-    if ((!Array.isArray(ipdList) || ipdList.length === 0) && rxMeds.length === 0) return;
     setWhatsappChoiceTarget({ visit, ipdList: ipdList || [], rxMeds });
   };
 
@@ -1347,17 +1360,15 @@ export const RecentHistory = ({
                       <Trash2 size={13} color="#DC2626" />
                       <span>Del</span>
                     </button>
-                    {!isDueCollection && (ipdList.length > 0 || rxMeds.length > 0) && (
-                      <button
-                        type="button"
-                        onClick={() => handleActionWhatsApp(visit, ipdList)}
-                        style={{ ...styles.btnWhatsApp, flex: 1, width: 'auto', padding: '6px 8px', fontSize: '11px' }}
-                        title="Share IPD or Prescription on WhatsApp"
-                      >
-                        <MessageCircle size={13} color="#15803D" />
-                        <span>WhatsApp</span>
-                      </button>
-                    )}
+                    <button
+                      type="button"
+                      onClick={() => handleActionWhatsApp(visit, ipdList)}
+                      style={{ ...styles.btnWhatsApp, flex: '0 0 36px', width: '36px', padding: '6px' }}
+                      title="Share via WhatsApp (IPD or Prescription)"
+                      aria-label="Share via WhatsApp"
+                    >
+                      <WhatsAppLogoIcon size={17} />
+                    </button>
                   </div>
                 </div>
               );
@@ -1754,18 +1765,16 @@ export const RecentHistory = ({
                               <Trash2 size={14} color="#DC2626" />
                             </button>
 
-                            {/* Button 5: WhatsApp (Green - Shown when IPD details or Prescription exist) */}
-                            {!isDueCollection && (ipdList.length > 0 || rxMeds.length > 0) && (
-                              <button
-                                type="button"
-                                onClick={() => handleActionWhatsApp(visit, ipdList)}
-                                style={styles.btnWhatsApp}
-                                title="Share IPD or Prescription via WhatsApp"
-                              >
-                                <MessageCircle size={12} color="#15803D" />
-                                <span>WhatsApp</span>
-                              </button>
-                            )}
+                            {/* Button 5: WhatsApp (Icon-only, shown on every row) */}
+                            <button
+                              type="button"
+                              onClick={() => handleActionWhatsApp(visit, ipdList)}
+                              style={styles.btnWhatsApp}
+                              title="Share via WhatsApp (IPD or Prescription)"
+                              aria-label="Share via WhatsApp"
+                            >
+                              <WhatsAppLogoIcon size={16} />
+                            </button>
                           </div>
                         </td>
                       </tr>
@@ -2918,21 +2927,16 @@ const styles = {
     transition: 'all 0.15s ease',
   },
   btnWhatsApp: {
+    width: '28px',
     height: '28px',
-    padding: '0 7px',
     borderRadius: '5px',
     border: '1px solid #86EFAC',
-    backgroundColor: '#DCFCE7',
-    color: '#15803D',
-    fontSize: '10.5px',
-    fontWeight: 700,
+    backgroundColor: '#F0FDF4',
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: '4px',
     cursor: 'pointer',
     transition: 'all 0.15s ease',
-    whiteSpace: 'nowrap',
   },
   nilText: {
     color: '#94A3B8',
