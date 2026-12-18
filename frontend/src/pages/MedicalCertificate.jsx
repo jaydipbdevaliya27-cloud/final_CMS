@@ -1007,7 +1007,7 @@ export const MedicalCertificate = () => {
                     />
                   </div>
 
-                  <div style={{ flex: 1 }}>
+                  <div>
                     <div style={styles.fieldHeader}>
                       <label style={styles.label}>Joining Date</label>
                       <span style={styles.autoTag}>Auto</span>
@@ -1042,7 +1042,7 @@ export const MedicalCertificate = () => {
                       onChange={(e) => setShowDatesSummaryBox(e.target.checked)}
                       style={{ width: '15px', height: '15px', accentColor: '#146B5C', cursor: 'pointer' }}
                     />
-                    <span>Show Dates Summary Row (From Date, To Date, Rest Period, Joining Date) on Certificate</span>
+                    <span>Show Dates Summary Row on Certificate</span>
                   </label>
                 </div>
 
