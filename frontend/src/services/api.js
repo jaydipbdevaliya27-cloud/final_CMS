@@ -70,7 +70,12 @@ export const authAPI = {
     return response.data;
   },
   getProfile: async () => {
-    const response = await api.get('/auth/me');
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      const err = new Error('Offline');
+      err.offline = true;
+      throw err;
+    }
+    const response = await api.get('/auth/me', { timeout: 3500 });
     return response.data;
   },
   updateProfile: async (profileData) => {

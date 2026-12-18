@@ -1,8 +1,10 @@
-const CACHE_NAME = 'dhyey-clinic-v3';
+const CACHE_NAME = 'dhyey-clinic-v4';
 
 const CORE_ASSETS = [
   '/',
   '/index.html',
+  '/login',
+  '/dashboard',
   '/manifest.json',
   '/icons/logo.png',
   '/icons/icon-192.png?v=2',
@@ -25,47 +27,60 @@ const extractHtmlAssetUrls = (html) => {
   return Array.from(urls);
 };
 
-const precacheAppShell = async () => {
-  const cache = await caches.open(CACHE_NAME);
-
-  // 1. Always fetch and cache the root HTML shell as both '/' and '/index.html'
-  let htmlText = '';
+const fetchWithTimeout = async (request, timeoutMs = 2500) => {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const res = await fetch('/index.html', { cache: 'no-cache' });
-    if (res && res.ok) {
-      htmlText = await res.clone().text();
-      await cache.put('/index.html', res.clone());
-      await cache.put('/', res);
-    }
-  } catch {
-    // Fallback to '/' if '/index.html' fetch fails
-    try {
-      const rootRes = await fetch('/', { cache: 'no-cache' });
-      if (rootRes && rootRes.ok) {
-        htmlText = await rootRes.clone().text();
-        await cache.put('/', rootRes.clone());
-        await cache.put('/index.html', rootRes);
-      }
-    } catch {
-      // Ignore during offline install
-    }
+    return await fetch(request, { signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
   }
+};
 
-  // 2. Cache core icons/manifest plus every JS/CSS bundle referenced in index.html
-  const assetUrls = new Set([...CORE_ASSETS, ...(htmlText ? extractHtmlAssetUrls(htmlText) : [])]);
+const cacheUrlsSafely = async (cache, urls) => {
   await Promise.allSettled(
-    Array.from(assetUrls).map(async (url) => {
-      if (url === '/' || url === '/index.html') return;
+    urls.map(async (rawUrl) => {
       try {
-        const res = await fetch(url, { cache: 'no-cache' });
+        const parsed = new URL(rawUrl, self.location.origin);
+        if (parsed.origin !== self.location.origin) return;
+        if (parsed.pathname.startsWith('/api')) return;
+        const res = await fetch(parsed.href, { cache: 'no-cache' });
         if (res && res.ok) {
-          await cache.put(url, res);
+          await cache.put(parsed.href, res);
         }
       } catch {
-        // Continue caching remaining assets even if one optional icon fails
+        // Ignore individual asset failures
       }
     })
   );
+};
+
+const precacheAppShell = async (extraUrls = []) => {
+  const cache = await caches.open(CACHE_NAME);
+
+  let htmlText = '';
+  for (const shellPath of ['/index.html', '/']) {
+    try {
+      const res = await fetch(shellPath, { cache: 'no-cache' });
+      if (res && res.ok) {
+        htmlText = await res.clone().text();
+        await cache.put('/index.html', res.clone());
+        await cache.put('/', res.clone());
+        await cache.put('/login', res.clone());
+        await cache.put('/dashboard', res);
+        break;
+      }
+    } catch {
+      // Try next shell path
+    }
+  }
+
+  const assetUrls = new Set([
+    ...CORE_ASSETS.filter((u) => !['/index.html', '/', '/login', '/dashboard'].includes(u)),
+    ...(htmlText ? extractHtmlAssetUrls(htmlText) : []),
+    ...extraUrls,
+  ]);
+  await cacheUrlsSafely(cache, Array.from(assetUrls));
 };
 
 // Install: Cache full app shell + Vite JS/CSS bundles and activate immediately
@@ -97,9 +112,18 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-const getCachedAppShell = async () => {
+const getCachedAppShell = async (request = null) => {
   const cache = await caches.open(CACHE_NAME);
-  return (await cache.match('/index.html')) || (await cache.match('/')) || (await caches.match('/index.html'));
+  if (request) {
+    const exact = await cache.match(request, { ignoreSearch: true });
+    if (exact) return exact;
+  }
+  return (
+    (await cache.match('/index.html')) ||
+    (await cache.match('/')) ||
+    (await cache.match('/login')) ||
+    (await cache.match('/dashboard'))
+  );
 };
 
 self.addEventListener('fetch', (event) => {
@@ -130,20 +154,27 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // B. HTML Navigation (/, /dashboard, /login): Network-First with awaited cached shell fallback
+  // B. HTML Navigation (/, /login, /dashboard, /?source=pwa):
+  // When offline, serve cached shell immediately; otherwise Network-First with 2.5s timeout fallback
   if (request.mode === 'navigate') {
     event.respondWith(
       (async () => {
+        if (self.navigator && self.navigator.onLine === false) {
+          const offlineShell = await getCachedAppShell(request);
+          if (offlineShell) return offlineShell;
+        }
         try {
-          const networkResponse = await fetch(request);
+          const networkResponse = await fetchWithTimeout(request, 2500);
           if (networkResponse && networkResponse.ok) {
             const cache = await caches.open(CACHE_NAME);
             cache.put('/index.html', networkResponse.clone()).catch(() => { });
             cache.put('/', networkResponse.clone()).catch(() => { });
+            cache.put(request, networkResponse.clone()).catch(() => { });
+            return networkResponse;
           }
-          return networkResponse;
+          throw new Error(`Navigation returned ${networkResponse?.status}`);
         } catch {
-          const cachedShell = await getCachedAppShell();
+          const cachedShell = await getCachedAppShell(request);
           if (cachedShell) return cachedShell;
           return new Response('Offline shell not cached yet. Connect once to initialize.', {
             status: 503,
@@ -155,7 +186,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // C. Static Assets (JS bundles, CSS, icons, manifest): Cache-first with background refresh
+  // C. Static Assets & Dev Modules (JS, CSS, JSX, icons, manifest): Cache-first with background refresh
   event.respondWith(
     (async () => {
       const cache = await caches.open(CACHE_NAME);
@@ -180,6 +211,7 @@ self.addEventListener('message', (event) => {
   if (event.data && event.data.type === 'SKIP_WAITING') {
     self.skipWaiting();
   } else if (event.data && event.data.type === 'WARM_CACHE') {
-    event.waitUntil(precacheAppShell());
+    const urls = Array.isArray(event.data.urls) ? event.data.urls : [];
+    event.waitUntil(precacheAppShell(urls));
   }
 });

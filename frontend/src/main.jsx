@@ -20,6 +20,20 @@ createRoot(document.getElementById('root')).render(
 // Register PWA Service Worker for Offline Caching & App Installation
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
+    const sendLoadedAssetsToSw = (sw) => {
+      if (!sw) return;
+      try {
+        const origin = window.location.origin;
+        const resourceUrls = performance
+          .getEntriesByType('resource')
+          .map((entry) => entry.name)
+          .filter((name) => name.startsWith(origin) && !name.includes('/api/'));
+        sw.postMessage({ type: 'WARM_CACHE', urls: resourceUrls });
+      } catch {
+        sw.postMessage({ type: 'WARM_CACHE', urls: [] });
+      }
+    };
+
     navigator.serviceWorker
       .register('/sw.js')
       .then((reg) => {
@@ -36,9 +50,10 @@ if ('serviceWorker' in navigator) {
             }
           });
         });
-        if (navigator.serviceWorker.controller) {
-          navigator.serviceWorker.controller.postMessage({ type: 'WARM_CACHE' });
-        }
+
+        setTimeout(() => {
+          sendLoadedAssetsToSw(navigator.serviceWorker.controller || reg.active);
+        }, 1200);
       })
       .catch((err) => {
         console.warn('[PWA] Service Worker registration failed:', err);
