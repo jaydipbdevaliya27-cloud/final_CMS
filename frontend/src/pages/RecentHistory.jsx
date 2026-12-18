@@ -32,6 +32,7 @@ import {
   ArrowRight,
   Filter,
   Languages,
+  MessageCircle,
 } from 'lucide-react';
 
 // In-memory cache & persistent filter state across tab switches
@@ -122,6 +123,11 @@ export const RecentHistory = ({
   const [printModalOpen, setPrintModalOpen] = useState(false);
   const [visitToPrint, setVisitToPrint] = useState(null);
   const [showLanguageModal, setShowLanguageModal] = useState(false);
+  const [languageModalMode, setLanguageModalMode] = useState('print'); // 'print' | 'whatsapp'
+  const [whatsappChoiceTarget, setWhatsappChoiceTarget] = useState(null); // { visit, ipdList, rxMeds }
+  const [pdfRenderTarget, setPdfRenderTarget] = useState(null); // { visit, langKey }
+  const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
+  const printableRxRef = useRef(null);
   const [printLanguage, setPrintLanguage] = useState(() => {
     try {
       return localStorage.getItem('cms_print_language') || 'gu';
@@ -448,14 +454,14 @@ export const RecentHistory = ({
           e.preventDefault();
           e.stopPropagation();
           const chosen = PRINT_LANGUAGES[languageHighlightIndexRef.current] || PRINT_LANGUAGES[0];
-          if (chosen) triggerPrintInLanguage(chosen.key, true);
+          if (chosen) handleLanguageSelected(chosen.key);
           return;
         }
         if (e.key === 'p' || e.key === 'P') {
           e.preventDefault();
           e.stopPropagation();
           const chosen = PRINT_LANGUAGES[languageHighlightIndexRef.current] || PRINT_LANGUAGES[0];
-          if (chosen) triggerPrintInLanguage(chosen.key, false);
+          if (chosen) handleLanguageSelected(chosen.key);
           return;
         }
         if (e.key === '1' || e.key === '2' || e.key === '3') {
@@ -463,7 +469,7 @@ export const RecentHistory = ({
           e.stopPropagation();
           const idx = parseInt(e.key, 10) - 1;
           const chosen = PRINT_LANGUAGES[idx];
-          if (chosen) triggerPrintInLanguage(chosen.key, true);
+          if (chosen) handleLanguageSelected(chosen.key);
           return;
         }
         if (e.key === 'Escape') {
@@ -471,6 +477,15 @@ export const RecentHistory = ({
           e.stopPropagation();
           setShowLanguageModal(false);
           return;
+        }
+        return;
+      }
+
+      if (whatsappChoiceTarget) {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          e.stopPropagation();
+          setWhatsappChoiceTarget(null);
         }
         return;
       }
@@ -492,7 +507,7 @@ export const RecentHistory = ({
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [showLanguageModal, printModalOpen, deleteModalOpen]);
+  }, [showLanguageModal, languageModalMode, whatsappChoiceTarget, printModalOpen, deleteModalOpen]);
 
   // Handle open delete modal
   const handleOpenDelete = (visit) => {
@@ -556,14 +571,161 @@ export const RecentHistory = ({
     }
   };
 
-  // Handle Action 3: Print
-  const handleActionPrint = (visit) => {
+  const openLanguagePicker = (visit, mode = 'print') => {
     setVisitToPrint(visit);
+    setLanguageModalMode(mode);
     const idx = PRINT_LANGUAGES.findIndex((l) => l.key === printLanguage);
     const startIdx = idx >= 0 ? idx : 0;
     setLanguageHighlightIndex(startIdx);
     languageHighlightIndexRef.current = startIdx;
     setShowLanguageModal(true);
+  };
+
+  // Handle Action 3: Print
+  const handleActionPrint = (visit) => {
+    openLanguagePicker(visit, 'print');
+  };
+
+  // Open IPD vs Prescription WhatsApp share modal
+  const handleActionWhatsApp = (visit, ipdList = []) => {
+    const rxMeds = Array.isArray(visit?.prescriptions) ? visit.prescriptions : [];
+    if ((!Array.isArray(ipdList) || ipdList.length === 0) && rxMeds.length === 0) return;
+    setWhatsappChoiceTarget({ visit, ipdList: ipdList || [], rxMeds });
+  };
+
+  const openWhatsAppWithText = (message) => {
+    const url = `https://wa.me/?text=${encodeURIComponent(message)}`;
+    window.open(url, '_blank', 'noopener,noreferrer');
+  };
+
+  const handleShareIpdOnWhatsApp = () => {
+    if (!whatsappChoiceTarget) return;
+    const { visit, ipdList } = whatsappChoiceTarget;
+    if (!ipdList || ipdList.length === 0) return;
+    const patientName = String(visit?.patientName || 'Patient').trim();
+    const message = `Patient Name: ${patientName}\nIPD Details: ${ipdList.join(', ')}`;
+    setWhatsappChoiceTarget(null);
+    openWhatsAppWithText(message);
+  };
+
+  const handleChoosePrescriptionForWhatsApp = () => {
+    if (!whatsappChoiceTarget) return;
+    const { visit, rxMeds } = whatsappChoiceTarget;
+    if (!rxMeds || rxMeds.length === 0) return;
+    setWhatsappChoiceTarget(null);
+    openLanguagePicker(visit, 'whatsapp');
+  };
+
+  const sharePrescriptionOnWhatsApp = (visit, langKey) => {
+    if (!visit || isGeneratingPdf) return;
+    setPrintLanguage(langKey);
+    try {
+      localStorage.setItem('cms_print_language', langKey);
+    } catch (e) { }
+    setShowLanguageModal(false);
+    setIsGeneratingPdf(true);
+    showToast('Generating prescription PDF...', 'success');
+    setPdfRenderTarget({ visit, langKey });
+  };
+
+  useEffect(() => {
+    if (!pdfRenderTarget) return;
+    let cancelled = false;
+
+    const generateAndSharePdf = async () => {
+      try {
+        if (document.fonts?.ready) {
+          await document.fonts.ready;
+        }
+        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+        await new Promise((r) => setTimeout(r, 80));
+        if (cancelled || !printableRxRef.current) return;
+
+        const [{ default: html2canvas }, { jsPDF }] = await Promise.all([
+          import('html2canvas'),
+          import('jspdf'),
+        ]);
+
+        const canvas = await html2canvas(printableRxRef.current, {
+          scale: 2.5,
+          useCORS: true,
+          backgroundColor: '#FFFFFF',
+          logging: false,
+        });
+
+        const imgData = canvas.toDataURL('image/png');
+        const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a5' });
+        const pageW = pdf.internal.pageSize.getWidth(); // 148mm
+        const pageH = pdf.internal.pageSize.getHeight(); // 210mm
+        const imgW = pageW;
+        const imgH = (canvas.height * imgW) / canvas.width;
+
+        if (imgH <= pageH) {
+          pdf.addImage(imgData, 'PNG', 0, 0, imgW, imgH, undefined, 'FAST');
+        } else {
+          const fitScale = pageH / imgH;
+          const scaledW = imgW * fitScale;
+          const xOffset = (pageW - scaledW) / 2;
+          pdf.addImage(imgData, 'PNG', xOffset, 0, scaledW, pageH, undefined, 'FAST');
+        }
+
+        const safeName = String(pdfRenderTarget.visit?.patientName || 'Patient')
+          .trim()
+          .replace(/[^a-zA-Z0-9_-]+/g, '_');
+        const safeDate = String(pdfRenderTarget.visit?.visitDate || new Date().toISOString().split('T')[0]);
+        const fileName = `Prescription_${safeName}_${safeDate}.pdf`;
+        const pdfBlob = pdf.output('blob');
+        const pdfFile = new File([pdfBlob], fileName, { type: 'application/pdf' });
+
+        if (typeof navigator !== 'undefined' && navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
+          try {
+            await navigator.share({
+              files: [pdfFile],
+              title: `Prescription - ${pdfRenderTarget.visit?.patientName || 'Patient'}`,
+            });
+            showToast('Prescription PDF shared!', 'success');
+            return;
+          } catch (shareErr) {
+            if (shareErr?.name === 'AbortError') return;
+            // Fall through to download + open WhatsApp if native share was blocked
+          }
+        }
+
+        // Fallback (Desktop browsers without direct file share): download PDF & open WhatsApp
+        const blobUrl = URL.createObjectURL(pdfBlob);
+        const link = document.createElement('a');
+        link.href = blobUrl;
+        link.download = fileName;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
+
+        window.open('https://wa.me/', '_blank', 'noopener,noreferrer');
+        showToast(`PDF "${fileName}" downloaded — attach and send in WhatsApp!`, 'success');
+      } catch (err) {
+        console.error('Error generating prescription PDF:', err);
+        showToast('Failed to generate prescription PDF.', 'error');
+      } finally {
+        if (!cancelled) {
+          setPdfRenderTarget(null);
+          setIsGeneratingPdf(false);
+        }
+      }
+    };
+
+    generateAndSharePdf();
+    return () => {
+      cancelled = true;
+    };
+  }, [pdfRenderTarget]);
+
+  const handleLanguageSelected = (langKey) => {
+    if (languageModalMode === 'whatsapp') {
+      sharePrescriptionOnWhatsApp(visitToPrint, langKey);
+    } else {
+      triggerPrintInLanguage(langKey);
+    }
   };
 
   const triggerPrintInLanguage = (langKey) => {
@@ -1185,6 +1347,17 @@ export const RecentHistory = ({
                       <Trash2 size={13} color="#DC2626" />
                       <span>Del</span>
                     </button>
+                    {!isDueCollection && (ipdList.length > 0 || rxMeds.length > 0) && (
+                      <button
+                        type="button"
+                        onClick={() => handleActionWhatsApp(visit, ipdList)}
+                        style={{ ...styles.btnWhatsApp, flex: 1, width: 'auto', padding: '6px 8px', fontSize: '11px' }}
+                        title="Share IPD or Prescription on WhatsApp"
+                      >
+                        <MessageCircle size={13} color="#15803D" />
+                        <span>WhatsApp</span>
+                      </button>
+                    )}
                   </div>
                 </div>
               );
@@ -1580,6 +1753,19 @@ export const RecentHistory = ({
                             >
                               <Trash2 size={14} color="#DC2626" />
                             </button>
+
+                            {/* Button 5: WhatsApp (Green - Shown when IPD details or Prescription exist) */}
+                            {!isDueCollection && (ipdList.length > 0 || rxMeds.length > 0) && (
+                              <button
+                                type="button"
+                                onClick={() => handleActionWhatsApp(visit, ipdList)}
+                                style={styles.btnWhatsApp}
+                                title="Share IPD or Prescription via WhatsApp"
+                              >
+                                <MessageCircle size={12} color="#15803D" />
+                                <span>WhatsApp</span>
+                              </button>
+                            )}
                           </div>
                         </td>
                       </tr>
@@ -1677,16 +1863,22 @@ export const RecentHistory = ({
         </div>
       )}
 
-      {/* HIDDEN PRINTABLE PRESCRIPTION (#printable-rx) FOR DIRECT PRINT */}
-      {printModalOpen && visitToPrint && (
+      {/* HIDDEN PRINTABLE PRESCRIPTION (#printable-rx) FOR DIRECT PRINT & WHATSAPP PDF */}
+      {(() => {
+        const activePrintVisit = pdfRenderTarget?.visit || (printModalOpen ? visitToPrint : null);
+        if (!activePrintVisit) return null;
+        const activeLangKey = pdfRenderTarget?.langKey || printLanguage;
+        const effectivePrintMode = pdfRenderTarget ? 'full' : printMode;
+        return (
         <div
-          style={{ position: 'fixed', left: '-9999px', top: 0, width: '148mm', pointerEvents: 'none' }}
+          style={{ position: 'fixed', left: '-9999px', top: 0, width: '148mm', minHeight: '210mm', backgroundColor: '#FFFFFF', pointerEvents: 'none' }}
           aria-hidden="true"
         >
             <div
-              style={styles.printMemoSheet}
+              ref={printableRxRef}
+              style={{ ...styles.printMemoSheet, minHeight: pdfRenderTarget ? '210mm' : undefined }}
               id="printable-rx"
-              className={printMode === 'padOnly' ? 'pad-only-mode' : 'full-pad-mode'}
+              className={effectivePrintMode === 'padOnly' ? 'pad-only-mode' : 'full-pad-mode'}
             >
               {/* WATERMARK: DR. CHIRAG PAGHDAL SEAL */}
               <div
@@ -1699,7 +1891,7 @@ export const RecentHistory = ({
                   pointerEvents: 'none',
                   zIndex: 0,
                   opacity: 0.08,
-                  display: printMode === 'padOnly' ? 'none' : 'block',
+                  display: effectivePrintMode === 'padOnly' ? 'none' : 'block',
                 }}
               >
                 <svg width="270" height="270" viewBox="0 0 300 300">
@@ -1741,7 +1933,7 @@ export const RecentHistory = ({
                 className="letterpad-preprinted-header rhLetterpadHeader"
                 style={{
                   ...styles.rhLetterpadHeader,
-                  display: printMode === 'padOnly' ? 'none' : 'block',
+                  display: effectivePrintMode === 'padOnly' ? 'none' : 'block',
                 }}
               >
                 <div style={styles.rhHeaderTopRow}>
@@ -1773,7 +1965,7 @@ export const RecentHistory = ({
 
               {/* 2. PATIENT INFO BLOCK */}
               {(() => {
-                const t = PRINT_TRANSLATIONS[printLanguage] || PRINT_TRANSLATIONS.gu;
+                const t = PRINT_TRANSLATIONS[activeLangKey] || PRINT_TRANSLATIONS.gu;
                 return (
                   <>
                     <div className="rhPatientInfoBlock" style={styles.rhPatientInfoBlock}>
@@ -1781,22 +1973,22 @@ export const RecentHistory = ({
                         <div style={{ width: '58%', display: 'flex', gap: '4px' }}>
                           <span style={{ fontWeight: 700 }}>Patient:</span>{' '}
                           <span style={{ fontWeight: 800, textTransform: 'uppercase' }}>
-                            {visitToPrint.patientName}
+                            {activePrintVisit.patientName}
                           </span>
                         </div>
                         <div style={{ width: '42%', display: 'flex', gap: '4px' }}>
                           <span style={{ fontWeight: 700 }}>Date:</span>{' '}
                           <span>
                             {(() => {
-                              let d = visitToPrint.visitDate || '';
+                              let d = activePrintVisit.visitDate || '';
                               if (d.includes('-')) {
                                 const p = d.split('-');
                                 if (p.length === 3 && p[0].length === 4) d = `${p[2]}-${p[1]}-${p[0]}`;
                               }
                               let tm = '';
-                              if (visitToPrint.createdAt) {
+                              if (activePrintVisit.createdAt) {
                                 try {
-                                  tm = new Date(visitToPrint.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true });
+                                  tm = new Date(activePrintVisit.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true });
                                 } catch (e) { }
                               }
                               return tm ? `${d}, ${tm}` : d;
@@ -1810,27 +2002,27 @@ export const RecentHistory = ({
                           <span style={{ fontWeight: 700 }}>Age:</span>{' '}
                           <span>
                             {calculateContinuousAge(
-                              visitToPrint.age || visitToPrint.patient?.age,
-                              visitToPrint.ageRecordedAt || visitToPrint.patient?.ageRecordedAt || visitToPrint.patient?.createdAt,
-                              visitToPrint.dob || visitToPrint.patient?.dob,
-                              visitToPrint.visitDate || null
-                            ) || visitToPrint.age || visitToPrint.patient?.age || '—'}
+                              activePrintVisit.age || activePrintVisit.patient?.age,
+                              activePrintVisit.ageRecordedAt || activePrintVisit.patient?.ageRecordedAt || activePrintVisit.patient?.createdAt,
+                              activePrintVisit.dob || activePrintVisit.patient?.dob,
+                              activePrintVisit.visitDate || null
+                            ) || activePrintVisit.age || activePrintVisit.patient?.age || '—'}
                           </span>
                         </div>
                         <div style={{ width: '42%', display: 'flex', gap: '4px' }}>
                           <span style={{ fontWeight: 700 }}>B.P.:</span>{' '}
-                          <span>{visitToPrint.bp || '-'}</span>
+                          <span>{activePrintVisit.bp || '-'}</span>
                         </div>
                       </div>
 
                       <div style={styles.rhPatientRow}>
                         <div style={{ width: '58%', display: 'flex', gap: '4px' }}>
                           <span style={{ fontWeight: 700 }}>Mobile:</span>{' '}
-                          <span>{visitToPrint.phone || visitToPrint.patient?.phone || '-'}</span>
+                          <span>{activePrintVisit.phone || activePrintVisit.patient?.phone || '-'}</span>
                         </div>
                         <div style={{ width: '42%', display: 'flex', gap: '4px' }}>
                           <span style={{ fontWeight: 700 }}>Sugar:</span>{' '}
-                          <span>{visitToPrint.sugar || '-'}</span>
+                          <span>{activePrintVisit.sugar || '-'}</span>
                         </div>
                       </div>
                     </div>
@@ -1853,8 +2045,8 @@ export const RecentHistory = ({
                         </tr>
                       </thead>
                       <tbody>
-                        {visitToPrint.prescriptions && visitToPrint.prescriptions.length > 0 ? (
-                          visitToPrint.prescriptions.map((p, idx) => {
+                        {activePrintVisit.prescriptions && activePrintVisit.prescriptions.length > 0 ? (
+                          activePrintVisit.prescriptions.map((p, idx) => {
                             const isSos = p.timing === 'SOS';
                             const hasDose = (p.morning && p.morning !== '0') || (p.noon && p.noon !== '0') || (p.evening && p.evening !== '0') || (p.night && p.night !== '0');
                             let instr = '-';
@@ -1915,13 +2107,13 @@ export const RecentHistory = ({
                     </table>
 
                     {/* 4. ADVICE BOX - ONLY IF GIVEN */}
-                    {Boolean(visitToPrint.dietary && visitToPrint.dietary.trim()) && (
+                    {Boolean(activePrintVisit.dietary && activePrintVisit.dietary.trim()) && (
                       <div className="rhAdviceBox" style={styles.rhAdviceBox}>
                         <span style={{ fontWeight: 800, textDecoration: 'underline' }}>
                           {t.adviceTitle}{' '}
                         </span>
                         <span style={{ fontWeight: 700 }}>
-                          {visitToPrint.dietary.trim()}
+                          {activePrintVisit.dietary.trim()}
                         </span>
                       </div>
                     )}
@@ -1937,7 +2129,7 @@ export const RecentHistory = ({
                   backgroundColor: '#CBD5E1',
                   width: '100%',
                   margin: '12px 0 6px',
-                  display: printMode === 'padOnly' ? 'none' : 'block',
+                  display: effectivePrintMode === 'padOnly' ? 'none' : 'block',
                 }}
               />
 
@@ -1946,7 +2138,7 @@ export const RecentHistory = ({
                 className="letterpad-preprinted-footer rhPharmacyFooter"
                 style={{
                   ...styles.rhPharmacyFooter,
-                  display: printMode === 'padOnly' ? 'none' : 'flex',
+                  display: effectivePrintMode === 'padOnly' ? 'none' : 'flex',
                 }}
               >
                 <span style={{ fontSize: '18px', fontWeight: 900, color: '#0F172A' }}>✚</span>
@@ -1957,9 +2149,120 @@ export const RecentHistory = ({
               </div>
             </div>
         </div>
+        );
+      })()}
+
+      {/* MODAL: WHATSAPP SHARE TYPE SELECTION (IPD vs PRESCRIPTION) */}
+      {whatsappChoiceTarget && (
+        <div style={styles.modalOverlay} onClick={() => setWhatsappChoiceTarget(null)}>
+          <div
+            style={{
+              backgroundColor: '#FFFFFF',
+              borderRadius: '12px',
+              boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.35)',
+              width: '92%',
+              maxWidth: '420px',
+              overflow: 'hidden',
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div
+              style={{
+                padding: '14px 18px',
+                backgroundColor: '#F0FDF4',
+                borderBottom: '1.5px solid #BBF7D0',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '9px' }}>
+                <MessageCircle size={20} color="#15803D" />
+                <div>
+                  <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 800, color: '#166534' }}>
+                    Share via WhatsApp
+                  </h3>
+                  <div style={{ fontSize: '11px', color: '#15803D', fontWeight: 600 }}>
+                    {whatsappChoiceTarget.visit?.patientName || 'Patient'}
+                  </div>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setWhatsappChoiceTarget(null)}
+                style={styles.modalCloseBtn}
+                title="Cancel (Esc)"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <div style={{ padding: '16px 18px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              <button
+                type="button"
+                disabled={whatsappChoiceTarget.ipdList.length === 0}
+                onClick={handleShareIpdOnWhatsApp}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  padding: '13px 16px',
+                  backgroundColor: whatsappChoiceTarget.ipdList.length > 0 ? '#FFF7ED' : '#F8FAFC',
+                  border: whatsappChoiceTarget.ipdList.length > 0 ? '1.5px solid #FDBA74' : '1.5px solid #E2E8F0',
+                  borderRadius: '8px',
+                  cursor: whatsappChoiceTarget.ipdList.length > 0 ? 'pointer' : 'not-allowed',
+                  opacity: whatsappChoiceTarget.ipdList.length > 0 ? 1 : 0.5,
+                  textAlign: 'left',
+                }}
+              >
+                <div>
+                  <div style={{ fontWeight: 800, fontSize: '14px', color: '#9A3412' }}>
+                    IPD Details
+                  </div>
+                  <div style={{ fontSize: '11.5px', color: '#64748B', marginTop: '2px' }}>
+                    {whatsappChoiceTarget.ipdList.length > 0
+                      ? whatsappChoiceTarget.ipdList.join(', ')
+                      : 'No IPD details recorded for this visit'}
+                  </div>
+                </div>
+                <MessageCircle size={18} color="#C2410C" />
+              </button>
+
+              <button
+                type="button"
+                disabled={whatsappChoiceTarget.rxMeds.length === 0}
+                onClick={handleChoosePrescriptionForWhatsApp}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  padding: '13px 16px',
+                  backgroundColor: whatsappChoiceTarget.rxMeds.length > 0 ? '#F0FDF4' : '#F8FAFC',
+                  border: whatsappChoiceTarget.rxMeds.length > 0 ? '1.5px solid #86EFAC' : '1.5px solid #E2E8F0',
+                  borderRadius: '8px',
+                  cursor: whatsappChoiceTarget.rxMeds.length > 0 ? 'pointer' : 'not-allowed',
+                  opacity: whatsappChoiceTarget.rxMeds.length > 0 ? 1 : 0.5,
+                  textAlign: 'left',
+                }}
+              >
+                <div>
+                  <div style={{ fontWeight: 800, fontSize: '14px', color: '#166534' }}>
+                    Prescription (Rx)
+                  </div>
+                  <div style={{ fontSize: '11.5px', color: '#64748B', marginTop: '2px' }}>
+                    {whatsappChoiceTarget.rxMeds.length > 0
+                      ? `${whatsappChoiceTarget.rxMeds.length} medicine(s) · Choose language next`
+                      : 'No prescription recorded for this visit'}
+                  </div>
+                </div>
+                <Languages size={18} color="#15803D" />
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
-      {/* MODAL: PRESCRIPTION PRINT LANGUAGE SELECTION */}
+      {/* MODAL: PRESCRIPTION PRINT / WHATSAPP LANGUAGE SELECTION */}
       {showLanguageModal && visitToPrint && (
         <div style={styles.modalOverlay} onClick={() => setShowLanguageModal(false)}>
           <div
@@ -1987,7 +2290,9 @@ export const RecentHistory = ({
                 <Languages size={20} color="#15803D" />
                 <div>
                   <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 800, color: '#166534' }}>
-                    Select Prescription Language
+                    {languageModalMode === 'whatsapp'
+                      ? 'Select Language for WhatsApp Prescription'
+                      : 'Select Prescription Language'}
                   </h3>
                 </div>
               </div>
@@ -2009,7 +2314,7 @@ export const RecentHistory = ({
                   <button
                     key={lang.key}
                     type="button"
-                    onClick={() => triggerPrintInLanguage(lang.key, true)}
+                    onClick={() => handleLanguageSelected(lang.key)}
                     onMouseEnter={() => {
                       setLanguageHighlightIndex(idx);
                       languageHighlightIndexRef.current = idx;
@@ -2044,7 +2349,11 @@ export const RecentHistory = ({
                         </div>
                       </div>
                     </div>
-                    <Printer size={18} color={lang.color} />
+                    {languageModalMode === 'whatsapp' ? (
+                      <MessageCircle size={18} color={lang.color} />
+                    ) : (
+                      <Printer size={18} color={lang.color} />
+                    )}
                   </button>
                 );
               })}
@@ -2607,6 +2916,23 @@ const styles = {
     justifyContent: 'center',
     cursor: 'pointer',
     transition: 'all 0.15s ease',
+  },
+  btnWhatsApp: {
+    height: '28px',
+    padding: '0 7px',
+    borderRadius: '5px',
+    border: '1px solid #86EFAC',
+    backgroundColor: '#DCFCE7',
+    color: '#15803D',
+    fontSize: '10.5px',
+    fontWeight: 700,
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: '4px',
+    cursor: 'pointer',
+    transition: 'all 0.15s ease',
+    whiteSpace: 'nowrap',
   },
   nilText: {
     color: '#94A3B8',

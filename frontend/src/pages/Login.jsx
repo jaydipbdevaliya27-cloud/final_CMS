@@ -206,11 +206,11 @@ export const Login = () => {
           <div style={{ ...styles.iconWrapper, backgroundColor: 'transparent', padding: 0, width: '76px', height: '76px' }}>
             <img
               src="/icons/logo.png"
-              alt="Dhyey Clinic"
+              alt="Medicure"
               style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }}
             />
           </div>
-          <h1 style={styles.title}>Dhyey Clinic</h1>
+          <h1 style={styles.title}>Medicure</h1>
           <p style={styles.subtitle}>Doctor Portal &bull; Clinic Management System</p>
           <div style={styles.securityBadge}>
             <ShieldCheck size={13} color="var(--primary)" />

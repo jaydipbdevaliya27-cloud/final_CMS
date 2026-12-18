@@ -40,11 +40,11 @@ $wsh = New-Object -ComObject WScript.Shell
 
 # 1. Desktop shortcut: clicking Dhyey Clinic logo starts both servers automatically and opens the PWA window
 $desktopDir = [Environment]::GetFolderPath('Desktop')
-$desktopShortcut = $wsh.CreateShortcut((Join-Path $desktopDir 'Dhyey Clinic.lnk'))
+$desktopShortcut = $wsh.CreateShortcut((Join-Path $desktopDir 'Medicure.lnk'))
 $desktopShortcut.TargetPath = 'wscript.exe'
 $desktopShortcut.Arguments = "`"$vbsPath`""
 $desktopShortcut.WorkingDirectory = $repoDir
-$desktopShortcut.Description = 'Start Dhyey Clinic Servers & Open App'
+$desktopShortcut.Description = 'Start Medicure Servers & Open App'
 if (Test-Path $icoPath) {
   $desktopShortcut.IconLocation = $icoPath
 }
@@ -52,14 +52,14 @@ $desktopShortcut.Save()
 
 # 2. Windows Startup shortcut: silently ensures backend + frontend run in background at sign-in
 $startupDir = [Environment]::GetFolderPath('Startup')
-$startupShortcut = $wsh.CreateShortcut((Join-Path $startupDir 'Dhyey Clinic Servers.lnk'))
+$startupShortcut = $wsh.CreateShortcut((Join-Path $startupDir 'Medicure Servers.lnk'))
 $startupShortcut.TargetPath = 'wscript.exe'
 $startupShortcut.Arguments = "`"$vbsPath`" --no-open"
 $startupShortcut.WorkingDirectory = $repoDir
-$startupShortcut.Description = 'Auto-start Dhyey Clinic local servers in background'
+$startupShortcut.Description = 'Auto-start Medicure local servers in background'
 if (Test-Path $icoPath) {
   $startupShortcut.IconLocation = $icoPath
 }
 $startupShortcut.Save()
 
-Write-Host "[Setup Complete] Created Desktop shortcut 'Dhyey Clinic' and Startup server auto-starter."
+Write-Host "[Setup Complete] Created Desktop shortcut 'Medicure' and Startup server auto-starter."

@@ -1240,13 +1240,13 @@ export const Dashboard = () => {
             >
               <img
                 src="/icons/logo.png"
-                alt="Dhyey Clinic"
-                style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                alt="Medicure"
+                style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }}
               />
             </div>
             <div style={{ minWidth: 0 }}>
               <h2 style={{ ...styles.brandTitle, ...(isMobile ? { fontSize: '0.95rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '175px' } : {}) }}>
-                {doctor?.clinicName || 'Dhyey Clinic'}
+                {doctor?.clinicName || 'Medicure'}
               </h2>
               {!isMobile && doctor?.clinicTagline && (
                 <span style={styles.brandSub}>{doctor.clinicTagline}</span>
@@ -1262,7 +1262,7 @@ export const Dashboard = () => {
                   type="button"
                   onClick={handleInstallPWA}
                   className="cms-pwa-install-btn"
-                  title="Install Dhyey CMS App"
+                  title="Install Medicure App"
                 >
                   <Download size={13} />
                   <span>Install</span>
@@ -1514,7 +1514,7 @@ export const Dashboard = () => {
                 type="button"
                 onClick={handleInstallPWA}
                 style={styles.pwaInstallNavBtn}
-                title="Install Dhyey Clinic Management System as a desktop/mobile native app"
+                title="Install Medicure as a desktop/mobile native app"
               >
                 <Download size={13} />
                 <span>Install App</span>
@@ -1569,12 +1569,12 @@ export const Dashboard = () => {
           <aside className="cms-mobile-drawer" onClick={(e) => e.stopPropagation()}>
             <div className="cms-mobile-drawer-header">
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <div style={{ ...styles.brandIcon, width: '36px', height: '36px' }}>
-                  <Stethoscope size={20} color="#FFFFFF" />
+                <div style={{ ...styles.brandIcon, width: '36px', height: '36px', backgroundColor: 'transparent', padding: 0, overflow: 'hidden' }}>
+                  <img src="/icons/logo.png" alt="Medicure" style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }} />
                 </div>
                 <div>
                   <div style={{ fontWeight: 800, fontSize: '0.95rem', color: '#0F172A' }}>
-                    {doctor?.clinicName || 'Dhyey CMS'}
+                    {doctor?.clinicName || 'Medicure'}
                   </div>
                   <div style={{ fontSize: '0.72rem', color: '#64748B', fontWeight: 600 }}>
                     {doctor?.name || 'Dr. Dhyey'} &bull; {doctor?.specialization || 'Physician'}
