@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { masterDataAPI } from '../services/api';
 import { useDebounce } from '../hooks/useDebounce';
+import { useRealtimeRefresh } from '../hooks/useRealtimeRefresh';
 import { invalidateMasterCache } from '../components/common/MasterDataInput';
 import {
   Search,
@@ -400,6 +401,10 @@ export const MasterDataManagement = () => {
   useEffect(() => {
     loadData();
   }, [activeCategory, debouncedSearch, page, rowsPerPage]);
+
+  useRealtimeRefresh(['masterData'], () => {
+    loadData();
+  });
 
   const handleCategoryChange = (cat) => {
     setActiveCategory(cat);

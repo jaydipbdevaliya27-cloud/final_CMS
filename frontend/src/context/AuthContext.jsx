@@ -19,9 +19,9 @@ export const AuthProvider = ({ children }) => {
   const [loading, setLoading] = useState(true);
 
   // Check active session on initial load, with offline fallback to cached session
-  const checkAuth = async () => {
+  const checkAuth = async (silent = false) => {
     try {
-      setLoading(true);
+      if (!silent) setLoading(true);
       const res = await authAPI.getProfile();
       if (res.success && res.doctor) {
         setDoctor(res.doctor);

@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { visitAPI, patientAPI } from '../services/api';
 import { useDebounce } from '../hooks/useDebounce';
+import { useRealtimeRefresh } from '../hooks/useRealtimeRefresh';
 import {
   ALL_LAB_TESTS,
   LAB_FINDING_BOXES,
@@ -276,11 +277,16 @@ export const RecentHistory = ({
     fetchRecentVisits();
   }, [debouncedSearch, selectedPeriod, selectedDate]);
 
-  // Synchronize live with any visit saved, updated, or paid from anywhere in the application
+  // Synchronize live with any visit saved, updated, or deleted locally or via WebSocket
+  useRealtimeRefresh(['visit', 'patient', 'family', 'labReport'], () => {
+    recentVisitsCache = null;
+    fetchRecentVisits(true);
+  });
+
   useEffect(() => {
     const handleLiveVisitSync = () => {
       recentVisitsCache = null;
-      fetchRecentVisits();
+      fetchRecentVisits(true);
     };
     window.addEventListener('cms_visit_saved', handleLiveVisitSync);
     window.addEventListener('cms_patient_deleted', handleLiveVisitSync);

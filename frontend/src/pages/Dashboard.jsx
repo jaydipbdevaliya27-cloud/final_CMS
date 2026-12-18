@@ -65,7 +65,7 @@ import {
 } from 'lucide-react';
 
 export const Dashboard = () => {
-  const { doctor, isOfflineSession, login, logout } = useAuth();
+  const { doctor, isOfflineSession, login, logout, checkAuth } = useAuth();
   const [activeTab, setActiveTab] = useState('dashboard');
   const [isFinanceUnlocked, setIsFinanceUnlocked] = useState(false);
   const [selectedFamilyId, setSelectedFamilyId] = useState('');
@@ -256,7 +256,10 @@ export const Dashboard = () => {
     return () => stopWs();
   }, []);
 
-  useRealtimeRefresh(['visit', 'patient', 'family', 'cut', 'expense', 'certificate'], () => {
+  useRealtimeRefresh(['visit', 'patient', 'family', 'cut', 'expense', 'certificate', 'doctor'], (detail) => {
+    if (detail?.entity === 'doctor' && detail?.fromRemote) {
+      checkAuth(true).catch(() => { });
+    }
     if (activeTab === 'dashboard' && isFinanceUnlocked) {
       fetchDashboardData();
     }

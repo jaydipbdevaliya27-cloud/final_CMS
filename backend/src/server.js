@@ -90,13 +90,18 @@ app.use('/api', (req, res, next) => {
 
   res.on('finish', () => {
     if (res.statusCode >= 200 && res.statusCode < 400) {
-      const seg = (req.path || '').split('/').filter(Boolean)[0] || '';
-      const entity = ENTITY_ROUTE_MAP[seg];
+      const cleanPath = (req.originalUrl || req.url || '').split('?')[0];
+      const parts = cleanPath.replace(/^\/api\/?/, '').split('/').filter(Boolean);
+      const seg = parts[0] || '';
+      let entity = ENTITY_ROUTE_MAP[seg];
+      if (!entity && seg === 'auth' && (parts[1] === 'profile' || parts[1] === 'change-credentials')) {
+        entity = 'doctor';
+      }
       if (entity) {
         broadcastDataChange({
           entity,
           action: entity === 'sync' ? 'sync' : action,
-          path: req.originalUrl,
+          path: cleanPath,
         });
       }
     }

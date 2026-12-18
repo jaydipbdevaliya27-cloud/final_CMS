@@ -1,7 +1,6 @@
-const CACHE_NAME = 'dhyey-clinic-v2';
+const CACHE_NAME = 'dhyey-clinic-v3';
 
-// Core static assets to cache immediately on install
-const PRECACHE_ASSETS = [
+const CORE_ASSETS = [
   '/',
   '/index.html',
   '/manifest.json',
@@ -13,12 +12,66 @@ const PRECACHE_ASSETS = [
   '/icons/apple-touch-icon.png?v=2',
 ];
 
-// Install: Cache shell resources and activate immediately
+// Extract Vite-built JS/CSS asset URLs from index.html so the full UI loads offline on first launch
+const extractHtmlAssetUrls = (html) => {
+  const urls = new Set();
+  const attrRegex = /(?:src|href)=["']([^"']+)["']/gi;
+  let match;
+  while ((match = attrRegex.exec(html)) !== null) {
+    const raw = match[1];
+    if (!raw || raw.startsWith('http') || raw.startsWith('data:') || raw.startsWith('#')) continue;
+    urls.add(raw.startsWith('/') ? raw : `/${raw}`);
+  }
+  return Array.from(urls);
+};
+
+const precacheAppShell = async () => {
+  const cache = await caches.open(CACHE_NAME);
+
+  // 1. Always fetch and cache the root HTML shell as both '/' and '/index.html'
+  let htmlText = '';
+  try {
+    const res = await fetch('/index.html', { cache: 'no-cache' });
+    if (res && res.ok) {
+      htmlText = await res.clone().text();
+      await cache.put('/index.html', res.clone());
+      await cache.put('/', res);
+    }
+  } catch {
+    // Fallback to '/' if '/index.html' fetch fails
+    try {
+      const rootRes = await fetch('/', { cache: 'no-cache' });
+      if (rootRes && rootRes.ok) {
+        htmlText = await rootRes.clone().text();
+        await cache.put('/', rootRes.clone());
+        await cache.put('/index.html', rootRes);
+      }
+    } catch {
+      // Ignore during offline install
+    }
+  }
+
+  // 2. Cache core icons/manifest plus every JS/CSS bundle referenced in index.html
+  const assetUrls = new Set([...CORE_ASSETS, ...(htmlText ? extractHtmlAssetUrls(htmlText) : [])]);
+  await Promise.allSettled(
+    Array.from(assetUrls).map(async (url) => {
+      if (url === '/' || url === '/index.html') return;
+      try {
+        const res = await fetch(url, { cache: 'no-cache' });
+        if (res && res.ok) {
+          await cache.put(url, res);
+        }
+      } catch {
+        // Continue caching remaining assets even if one optional icon fails
+      }
+    })
+  );
+};
+
+// Install: Cache full app shell + Vite JS/CSS bundles and activate immediately
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches
-      .open(CACHE_NAME)
-      .then((cache) => cache.addAll(PRECACHE_ASSETS))
+    precacheAppShell()
       .then(() => self.skipWaiting())
       .catch((err) => {
         console.warn('[PWA SW] Precache failed:', err);
@@ -26,103 +79,107 @@ self.addEventListener('install', (event) => {
   );
 });
 
-// Activate: Clean up older cache versions and claim clients
+// Activate: Clean up older cache versions and claim all open windows/tabs
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((cacheNames) => {
-        return Promise.all(
+      .then((cacheNames) =>
+        Promise.all(
           cacheNames.map((name) => {
             if (name !== CACHE_NAME) {
-              console.log('[PWA SW] Removing outdated cache:', name);
               return caches.delete(name);
             }
           })
-        );
-      })
+        )
+      )
       .then(() => self.clients.claim())
   );
 });
 
-// Fetch Strategy:
-// 1. API calls (/api/*): Network-First (always freshest medical data, offline fallback JSON)
-// 2. Navigation: Network-First falling back to cached /index.html
-// 3. Static Assets: Stale-While-Revalidate (instant load + background refresh)
+const getCachedAppShell = async () => {
+  const cache = await caches.open(CACHE_NAME);
+  return (await cache.match('/index.html')) || (await cache.match('/')) || (await caches.match('/index.html'));
+};
+
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   const url = new URL(request.url);
 
-  // Ignore non-GET requests (e.g. POST/PUT/DELETE mutations shouldn't be handled by cache)
-  if (request.method !== 'GET') {
-    return;
-  }
+  if (request.method !== 'GET') return;
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') return;
+  if (url.origin !== self.location.origin) return;
 
-  // A. API Calls: Network-First
+  // A. API Calls: Network-First with structured offline JSON
   if (url.pathname.startsWith('/api')) {
     event.respondWith(
-      fetch(request)
-        .then((response) => {
-          return response;
-        })
-        .catch(() => {
-          return new Response(
-            JSON.stringify({
-              success: false,
-              offline: true,
-              message: 'You are currently working offline. Reconnect to sync medical records.',
-            }),
-            {
-              status: 503,
-              headers: { 'Content-Type': 'application/json' },
-            }
-          );
-        })
+      fetch(request).catch(() =>
+        new Response(
+          JSON.stringify({
+            success: false,
+            offline: true,
+            message: 'You are currently working offline. Reconnect to sync medical records.',
+          }),
+          {
+            status: 503,
+            headers: { 'Content-Type': 'application/json' },
+          }
+        )
+      )
     );
     return;
   }
 
-  // B. HTML Navigation: Network-First falling back to /index.html
+  // B. HTML Navigation (/, /dashboard, /login): Network-First with awaited cached shell fallback
   if (request.mode === 'navigate') {
     event.respondWith(
-      fetch(request).catch(() => {
-        return caches.match('/index.html') || caches.match('/');
-      })
+      (async () => {
+        try {
+          const networkResponse = await fetch(request);
+          if (networkResponse && networkResponse.ok) {
+            const cache = await caches.open(CACHE_NAME);
+            cache.put('/index.html', networkResponse.clone()).catch(() => { });
+            cache.put('/', networkResponse.clone()).catch(() => { });
+          }
+          return networkResponse;
+        } catch {
+          const cachedShell = await getCachedAppShell();
+          if (cachedShell) return cachedShell;
+          return new Response('Offline shell not cached yet. Connect once to initialize.', {
+            status: 503,
+            headers: { 'Content-Type': 'text/plain' },
+          });
+        }
+      })()
     );
     return;
   }
 
-  // C. Static Assets & Scripts: Stale-While-Revalidate
+  // C. Static Assets (JS bundles, CSS, icons, manifest): Cache-first with background refresh
   event.respondWith(
-    caches.match(request).then((cachedResponse) => {
-      const fetchPromise = fetch(request)
+    (async () => {
+      const cache = await caches.open(CACHE_NAME);
+      const cachedResponse =
+        (await cache.match(request)) || (await cache.match(request, { ignoreSearch: true }));
+
+      const networkFetch = fetch(request)
         .then((networkResponse) => {
-          if (
-            networkResponse &&
-            networkResponse.status === 200 &&
-            networkResponse.type === 'basic'
-          ) {
-            const responseToCache = networkResponse.clone();
-            caches.open(CACHE_NAME).then((cache) => {
-              cache.put(request, responseToCache);
-            });
+          if (networkResponse && networkResponse.status === 200) {
+            cache.put(request, networkResponse.clone()).catch(() => { });
           }
           return networkResponse;
         })
-        .catch(() => {
-          // If offline and not in cache, return cached index if suitable
-          return cachedResponse;
-        });
+        .catch(() => cachedResponse);
 
-      return cachedResponse || fetchPromise;
-    })
+      return cachedResponse || (await networkFetch) || Response.error();
+    })()
   );
 });
 
-// Message listener for manual app updates
 self.addEventListener('message', (event) => {
   if (event.data && event.data.type === 'SKIP_WAITING') {
     self.skipWaiting();
+  } else if (event.data && event.data.type === 'WARM_CACHE') {
+    event.waitUntil(precacheAppShell());
   }
 });
-

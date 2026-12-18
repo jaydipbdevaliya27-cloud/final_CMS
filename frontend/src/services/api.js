@@ -421,10 +421,12 @@ export const certificateAPI = {
   },
   createTemplate: async (data) => {
     const response = await api.post('/certificates/templates', data);
+    if (response.data?.success) emitRealtimeDataChange('certificate', 'create');
     return response.data;
   },
   deleteTemplate: async (idOrKey) => {
     const response = await api.delete(`/certificates/templates/${encodeURIComponent(idOrKey)}`);
+    if (response.data?.success) emitRealtimeDataChange('certificate', 'delete');
     return response.data;
   },
   getAll: async (search = '', page = 1, limit = 10) => {
@@ -435,6 +437,7 @@ export const certificateAPI = {
   },
   issue: async (data) => {
     const response = await api.post('/certificates', data);
+    if (response.data?.success) emitRealtimeDataChange('certificate', 'create');
     return response.data;
   },
   verify: async (certId) => {
@@ -443,6 +446,7 @@ export const certificateAPI = {
   },
   delete: async (id) => {
     const response = await api.delete(`/certificates/${id}`);
+    if (response.data?.success) emitRealtimeDataChange('certificate', 'delete');
     return response.data;
   },
 };
@@ -450,6 +454,7 @@ export const certificateAPI = {
 export const labReportAPI = {
   create: async (data) => {
     const response = await api.post('/lab-reports', data);
+    if (response.data?.success) emitRealtimeDataChange('labReport', 'create');
     return response.data;
   },
   getAll: async (params = {}) => {
@@ -462,10 +467,12 @@ export const labReportAPI = {
   },
   update: async (id, data) => {
     const response = await api.put(`/lab-reports/${id}`, data);
+    if (response.data?.success) emitRealtimeDataChange('labReport', 'update');
     return response.data;
   },
   delete: async (id) => {
     const response = await api.delete(`/lab-reports/${id}`);
+    if (response.data?.success) emitRealtimeDataChange('labReport', 'delete');
     return response.data;
   },
 };

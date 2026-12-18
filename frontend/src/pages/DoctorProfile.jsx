@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { migrationAPI } from '../services/api';
+import { useRealtimeRefresh } from '../hooks/useRealtimeRefresh';
 import { clearPatientCache, preloadPatients } from '../utils/patientCache';
 import {
   User,
@@ -91,6 +92,10 @@ export const DoctorProfile = () => {
   useEffect(() => {
     loadDbStats();
   }, []);
+
+  useRealtimeRefresh(['doctor', 'patient', 'family', 'visit', 'certificate'], () => {
+    loadDbStats();
+  });
 
   // Sync state from doctor object in AuthContext
   useEffect(() => {
