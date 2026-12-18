@@ -1026,11 +1026,33 @@ input:focus, select:focus, textarea:focus {
   .cms-main-mobile textarea {
     font-size: 14px;
   }
+
+  .dp-cards-grid {
+    grid-template-columns: 1fr !important;
+    gap: 14px !important;
+  }
+
+  .dp-container {
+    padding: 12px 10px !important;
+    gap: 14px !important;
+  }
 }
 
 @media screen and (max-width: 640px) {
   .cms-grid-responsive {
     grid-template-columns: 1fr !important;
+  }
+
+  .dp-hero-banner {
+    padding: 14px !important;
+  }
+
+  .dp-form-row-2 {
+    grid-template-columns: 1fr !important;
+  }
+
+  .dp-stats-grid {
+    grid-template-columns: repeat(2, 1fr) !important;
   }
 }
 

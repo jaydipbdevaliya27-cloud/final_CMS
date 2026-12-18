@@ -284,10 +284,10 @@ export const DoctorProfile = () => {
   };
 
   return (
-    <div style={styles.container}>
+    <div className="dp-container" style={styles.container}>
       {/* Top Banner / Identity Summary */}
-      <div style={styles.heroBanner}>
-        <div style={styles.heroLeft}>
+      <div className="dp-hero-banner" style={styles.heroBanner}>
+        <div style={{ ...styles.heroLeft, flexWrap: 'wrap', minWidth: 0 }}>
           <div style={styles.avatarWrap}>
             <Stethoscope size={30} color="#FFFFFF" />
           </div>
@@ -307,7 +307,7 @@ export const DoctorProfile = () => {
       </div>
 
       {/* Grid: Left Stack (Clinic Identity + DB Migration) & Right Stack (Credentials + Recovery) */}
-      <div style={styles.cardsGrid}>
+      <div className="dp-cards-grid" style={styles.cardsGrid}>
         <div style={styles.sideStack}>
           {/* CARD 1: Clinic Identity & Practice Details */}
           <div style={styles.card}>
@@ -340,7 +340,7 @@ export const DoctorProfile = () => {
             )}
 
             <form onSubmit={handleSaveProfile} style={styles.cardBody}>
-              <div style={styles.formRow2}>
+              <div className="dp-form-row-2" style={styles.formRow2}>
                 <div style={styles.fieldCol}>
                   <label style={styles.label}>Clinic Name *</label>
                   <input
@@ -365,7 +365,7 @@ export const DoctorProfile = () => {
                 </div>
               </div>
 
-              <div style={styles.formRow2}>
+              <div className="dp-form-row-2" style={styles.formRow2}>
                 <div style={styles.fieldCol}>
                   <label style={styles.label}>Doctor Full Name *</label>
                   <input
@@ -390,7 +390,7 @@ export const DoctorProfile = () => {
                 </div>
               </div>
 
-              <div style={styles.formRow2}>
+              <div className="dp-form-row-2" style={styles.formRow2}>
                 <div style={styles.fieldCol}>
                   <label style={styles.label}>Specialization</label>
                   <input
@@ -414,7 +414,7 @@ export const DoctorProfile = () => {
                 </div>
               </div>
 
-              <div style={styles.formRow2}>
+              <div className="dp-form-row-2" style={styles.formRow2}>
                 <div style={styles.fieldCol}>
                   <label style={styles.label}>Clinic Phone / Mobile</label>
                   <input
@@ -519,6 +519,7 @@ export const DoctorProfile = () => {
               {/* Live MongoDB Counts */}
               {dbStats && (
                 <div
+                  className="dp-stats-grid"
                   style={{
                     display: 'grid',
                     gridTemplateColumns: 'repeat(3, 1fr)',
@@ -691,7 +692,7 @@ export const DoctorProfile = () => {
               </div>
 
               {/* NEW PASSWORD */}
-              <div style={styles.formRow2}>
+              <div className="dp-form-row-2" style={styles.formRow2}>
                 <div style={styles.fieldCol}>
                   <label style={styles.label}>New Password (Optional)</label>
                   <div style={styles.inputContainer}>
@@ -894,7 +895,7 @@ const styles = {
   },
   cardsGrid: {
     display: 'grid',
-    gridTemplateColumns: 'minmax(320px, 1.25fr) minmax(320px, 1fr)',
+    gridTemplateColumns: 'minmax(0, 1.25fr) minmax(0, 1fr)',
     gap: '20px',
     alignItems: 'start',
   },
@@ -902,6 +903,7 @@ const styles = {
     display: 'flex',
     flexDirection: 'column',
     gap: '20px',
+    minWidth: 0,
   },
   card: {
     backgroundColor: '#FFFFFF',
@@ -909,6 +911,7 @@ const styles = {
     border: '1px solid var(--border)',
     boxShadow: 'var(--shadow-sm)',
     overflow: 'hidden',
+    minWidth: 0,
   },
   cardHeader: {
     display: 'flex',
@@ -976,6 +979,7 @@ const styles = {
     display: 'flex',
     flexDirection: 'column',
     gap: '5px',
+    minWidth: 0,
   },
   label: {
     fontSize: '12px',
