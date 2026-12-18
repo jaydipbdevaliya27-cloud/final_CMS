@@ -227,12 +227,12 @@ export const Login = () => {
               borderColor: offlineReady ? '#FDE68A' : '#FECACA',
             }}
           >
-            <AlertCircle size={18} color={offlineReady ? '#D97706' : '#DC2626'} style={{ flexShrink: 0 }} />
-            <span style={{ ...styles.successText, color: offlineReady ? '#92400E' : '#991B1B' }}>
+            {/* <AlertCircle size={18} color={offlineReady ? '#D97706' : '#DC2626'} style={{ flexShrink: 0 }} /> */}
+            {/* <span style={{ ...styles.successText, color: offlineReady ? '#92400E' : '#991B1B' }}>
               {offlineReady
                 ? ' '
                 : 'Offline Mode: Please connect to the internet for your first login on this browser.'}
-            </span>
+            </span> */}
           </div>
         )}
 
