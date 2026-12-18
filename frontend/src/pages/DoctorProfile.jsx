@@ -29,6 +29,7 @@ import {
 
 export const DoctorProfile = () => {
   const { doctor, updateProfile, changeCredentials } = useAuth();
+  const ACTIONS_DISABLED = true;
 
   // Clinic and Doctor Profile Form State
   const [profileForm, setProfileForm] = useState({
@@ -125,6 +126,7 @@ export const DoctorProfile = () => {
   // Handle Practice & Clinic Details Update
   const handleSaveProfile = async (e) => {
     e.preventDefault();
+    if (ACTIONS_DISABLED) return;
     try {
       setProfileSaving(true);
       await updateProfile(profileForm);
@@ -142,6 +144,7 @@ export const DoctorProfile = () => {
 
   // Handle SQLite (.db) -> MongoDB Import
   const handleImportSqlite = async () => {
+    if (ACTIONS_DISABLED) return;
     if (!selectedDbFile) {
       showNotification(setMigrationToast, 'Please select a .db file first.', 'error');
       return;
@@ -179,6 +182,7 @@ export const DoctorProfile = () => {
 
   // Handle Database (.db) Export
   const handleExportSqlite = async () => {
+    if (ACTIONS_DISABLED) return;
     try {
       setExportingSqlite(true);
       const response = await migrationAPI.exportSqlite();
@@ -207,6 +211,7 @@ export const DoctorProfile = () => {
   // Handle Credentials Change (Requires Current Password)
   const handleChangeCredentials = async (e) => {
     e.preventDefault();
+    if (ACTIONS_DISABLED) return;
 
     if (!currentPassword) {
       showNotification(
@@ -264,6 +269,7 @@ export const DoctorProfile = () => {
   // Handle Security Question & Answer Update
   const handleSaveRecovery = async (e) => {
     e.preventDefault();
+    if (ACTIONS_DISABLED) return;
     if (!securityAnswer.trim()) {
       showNotification(setRecoveryToast, 'Please provide an answer for the security question.', 'error');
       return;
@@ -465,7 +471,11 @@ export const DoctorProfile = () => {
                 />
               </div>
 
-              <button type="submit" disabled={profileSaving} style={styles.primaryBtn}>
+              <button
+                type="submit"
+                disabled={ACTIONS_DISABLED || profileSaving}
+                style={{ ...styles.primaryBtn, ...(ACTIONS_DISABLED || profileSaving ? styles.disabledBtn : {}) }}
+              >
                 <Save size={15} />
                 <span>{profileSaving ? 'Saving...' : 'Save Practice & Clinic Details'}</span>
               </button>
@@ -485,7 +495,7 @@ export const DoctorProfile = () => {
               <button
                 type="button"
                 onClick={loadDbStats}
-                disabled={statsLoading}
+                disabled={ACTIONS_DISABLED || statsLoading}
                 title="Refresh database counts"
                 style={{
                   background: '#FFFFFF',
@@ -496,6 +506,7 @@ export const DoctorProfile = () => {
                   display: 'flex',
                   alignItems: 'center',
                   color: 'var(--text-muted)',
+                  ...(ACTIONS_DISABLED || statsLoading ? styles.disabledBtn : {}),
                 }}
               >
                 <RefreshCw size={14} />
@@ -565,8 +576,8 @@ export const DoctorProfile = () => {
                 <button
                   type="button"
                   onClick={handleExportSqlite}
-                  disabled={exportingSqlite || importingSqlite}
-                  style={styles.secondaryBtn}
+                  disabled={ACTIONS_DISABLED || exportingSqlite || importingSqlite}
+                  style={{ ...styles.secondaryBtn, ...(ACTIONS_DISABLED || exportingSqlite || importingSqlite ? styles.disabledBtn : {}) }}
                 >
                   <Download size={15} />
                   <span>{exportingSqlite ? 'Generating .db Backup...' : 'Download Backup (.db)'}</span>
@@ -595,18 +606,18 @@ export const DoctorProfile = () => {
                   ref={fileInputRef}
                   type="file"
                   accept=".db,.sqlite,.sqlite3"
+                  disabled={ACTIONS_DISABLED}
                   onChange={(e) => setSelectedDbFile(e.target.files?.[0] || null)}
-                  style={{ fontSize: '12.5px', color: 'var(--text)' }}
+                  style={{ fontSize: '12.5px', color: 'var(--text)', ...(ACTIONS_DISABLED ? styles.disabledBtn : {}) }}
                 />
                 <button
                   type="button"
                   onClick={handleImportSqlite}
-                  disabled={!selectedDbFile || importingSqlite || exportingSqlite}
+                  disabled={ACTIONS_DISABLED || !selectedDbFile || importingSqlite || exportingSqlite}
                   style={{
                     ...styles.primaryBtn,
                     backgroundColor: '#B45309',
-                    opacity: !selectedDbFile || importingSqlite ? 0.6 : 1,
-                    cursor: !selectedDbFile || importingSqlite ? 'not-allowed' : 'pointer',
+                    ...(ACTIONS_DISABLED || !selectedDbFile || importingSqlite || exportingSqlite ? styles.disabledBtn : {}),
                   }}
                 >
                   <Upload size={15} />
@@ -673,8 +684,9 @@ export const DoctorProfile = () => {
                   />
                   <button
                     type="button"
+                    disabled={ACTIONS_DISABLED}
                     onClick={() => setShowCurrentPass(!showCurrentPass)}
-                    style={styles.eyeBtn}
+                    style={{ ...styles.eyeBtn, ...(ACTIONS_DISABLED ? styles.disabledBtn : {}) }}
                   >
                     {showCurrentPass ? <EyeOff size={16} color="var(--text-muted)" /> : <Eye size={16} color="var(--text-muted)" />}
                   </button>
@@ -709,8 +721,9 @@ export const DoctorProfile = () => {
                     />
                     <button
                       type="button"
+                      disabled={ACTIONS_DISABLED}
                       onClick={() => setShowNewPass(!showNewPass)}
-                      style={styles.eyeBtn}
+                      style={{ ...styles.eyeBtn, ...(ACTIONS_DISABLED ? styles.disabledBtn : {}) }}
                     >
                       {showNewPass ? <EyeOff size={16} color="var(--text-muted)" /> : <Eye size={16} color="var(--text-muted)" />}
                     </button>
@@ -732,11 +745,10 @@ export const DoctorProfile = () => {
 
               <button
                 type="submit"
-                disabled={credentialsSaving || !currentPassword}
+                disabled={ACTIONS_DISABLED || credentialsSaving || !currentPassword}
                 style={{
                   ...styles.primaryBtn,
-                  opacity: !currentPassword ? 0.6 : 1,
-                  cursor: !currentPassword ? 'not-allowed' : 'pointer',
+                  ...(ACTIONS_DISABLED || credentialsSaving || !currentPassword ? styles.disabledBtn : {}),
                 }}
               >
                 <ShieldCheck size={15} />
@@ -811,8 +823,9 @@ export const DoctorProfile = () => {
                   />
                   <button
                     type="button"
+                    disabled={ACTIONS_DISABLED}
                     onClick={() => setShowSecurityAnswer(!showSecurityAnswer)}
-                    style={styles.eyeBtn}
+                    style={{ ...styles.eyeBtn, ...(ACTIONS_DISABLED ? styles.disabledBtn : {}) }}
                   >
                     {showSecurityAnswer ? <EyeOff size={16} color="var(--text-muted)" /> : <Eye size={16} color="var(--text-muted)" />}
                   </button>
@@ -822,7 +835,11 @@ export const DoctorProfile = () => {
                 </span>
               </div>
 
-              <button type="submit" disabled={recoverySaving} style={styles.secondaryBtn}>
+              <button
+                type="submit"
+                disabled={ACTIONS_DISABLED || recoverySaving}
+                style={{ ...styles.secondaryBtn, ...(ACTIONS_DISABLED || recoverySaving ? styles.disabledBtn : {}) }}
+              >
                 <Save size={15} />
                 <span>{recoverySaving ? 'Saving...' : 'Save Recovery Question'}</span>
               </button>
@@ -1071,6 +1088,10 @@ const styles = {
     fontWeight: '600',
     cursor: 'pointer',
     marginTop: '6px',
+  },
+  disabledBtn: {
+    opacity: 0.55,
+    cursor: 'not-allowed',
   },
 };
 
