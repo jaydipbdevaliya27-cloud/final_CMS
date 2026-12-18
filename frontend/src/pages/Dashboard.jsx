@@ -1239,7 +1239,7 @@ export const Dashboard = () => {
               }}
             >
               <img
-                src="/icons/logo.png"
+                src="/icons/logo.png?v=5"
                 alt="Medicure"
                 style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }}
               />
@@ -1570,7 +1570,7 @@ export const Dashboard = () => {
             <div className="cms-mobile-drawer-header">
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                 <div style={{ ...styles.brandIcon, width: '36px', height: '36px', backgroundColor: 'transparent', padding: 0, overflow: 'hidden' }}>
-                  <img src="/icons/logo.png" alt="Medicure" style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }} />
+                  <img src="/icons/logo.png?v=5" alt="Medicure" style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }} />
                 </div>
                 <div>
                   <div style={{ fontWeight: 800, fontSize: '0.95rem', color: '#0F172A' }}>

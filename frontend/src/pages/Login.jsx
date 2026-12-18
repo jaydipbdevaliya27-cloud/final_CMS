@@ -205,7 +205,7 @@ export const Login = () => {
         <div style={styles.header}>
           <div style={{ ...styles.iconWrapper, backgroundColor: 'transparent', padding: 0, width: '76px', height: '76px' }}>
             <img
-              src="/icons/logo.png"
+              src="/icons/logo.png?v=5"
               alt="Medicure"
               style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }}
             />
