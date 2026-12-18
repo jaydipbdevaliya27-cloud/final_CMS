@@ -1,5 +1,6 @@
 import axios from 'axios';
 import { isNetworkOrOfflineError } from '../utils/offlineAuth.js';
+import { emitRealtimeDataChange } from '../utils/realtimeSync.js';
 
 // Support both single-origin ('/api') and separate-service deployment (e.g. VITE_API_URL=https://my-backend.onrender.com/api)
 const baseURL = import.meta.env?.VITE_API_URL || '/api';
@@ -32,21 +33,32 @@ const getPatientCacheModule = () => {
  * Shared wrapper: tries online API call when connected, runs onOnlineSuccess to keep
  * offline cache warm, and seamlessly falls back to local IndexedDB/RAM when offline.
  */
-const withOfflineFallback = async (onlineCall, offlineCall, onOnlineSuccess = null) => {
+const withOfflineFallback = async (onlineCall, offlineCall, onOnlineSuccess = null, mutationMeta = null) => {
   if (typeof navigator !== 'undefined' && navigator.onLine === false) {
     const store = await getOfflineStore();
-    return offlineCall(store);
+    const res = await offlineCall(store);
+    if (mutationMeta && res?.success) {
+      emitRealtimeDataChange(mutationMeta.entity, mutationMeta.action, { offline: true });
+    }
+    return res;
   }
   try {
     const data = await onlineCall();
     if (onOnlineSuccess && data) {
-      Promise.resolve(onOnlineSuccess(data, await getOfflineStore())).catch(() => { });
+      await Promise.resolve(onOnlineSuccess(data, await getOfflineStore())).catch(() => { });
+    }
+    if (mutationMeta && data?.success) {
+      emitRealtimeDataChange(mutationMeta.entity, mutationMeta.action, { offline: false });
     }
     return data;
   } catch (err) {
     if (isNetworkOrOfflineError(err)) {
       const store = await getOfflineStore();
-      return offlineCall(store);
+      const res = await offlineCall(store);
+      if (mutationMeta && res?.success) {
+        emitRealtimeDataChange(mutationMeta.entity, mutationMeta.action, { offline: true });
+      }
+      return res;
     }
     throw err;
   }
@@ -129,7 +141,8 @@ export const familyAPI = {
           const pc = await getPatientCacheModule();
           pc.updateCachedPatient({ ...res.patient, family: res.family });
         }
-      }
+      },
+      { entity: 'family', action: 'create' }
     ),
   getAll: (search = '', limit = 50) =>
     withOfflineFallback(
@@ -164,12 +177,21 @@ export const familyAPI = {
         if (res?.success && res.family) {
           await s.cacheFamiliesList([res.family]);
         }
-      }
+      },
+      { entity: 'family', action: 'update' }
     ),
-  delete: async (familyId) => {
-    const response = await api.delete(`/families/${familyId}`);
-    return response.data;
-  },
+  delete: (familyId) =>
+    withOfflineFallback(
+      async () => (await api.delete(`/families/${familyId}`)).data,
+      (s) => s.offlineDeleteFamily(familyId),
+      async (res) => {
+        if (res?.success) {
+          const pc = await getPatientCacheModule();
+          pc.removeCachedFamily(familyId);
+        }
+      },
+      { entity: 'family', action: 'delete' }
+    ),
 };
 
 export const masterDataAPI = {
@@ -195,16 +217,19 @@ export const masterDataAPI = {
     ),
   addItem: async (data) => {
     const response = await api.post('/master-data', data);
+    if (response.data?.success) emitRealtimeDataChange('masterData', 'create');
     return response.data;
   },
   updateItem: async (id, data) => {
     const response = await api.put(`/master-data/${id}`, data);
+    if (response.data?.success) emitRealtimeDataChange('masterData', 'update');
     return response.data;
   },
   deleteItem: async (id, type = '') => {
     const response = await api.delete(`/master-data/${id}`, {
       params: type ? { type } : {},
     });
+    if (response.data?.success) emitRealtimeDataChange('masterData', 'delete');
     return response.data;
   },
 };
@@ -219,7 +244,8 @@ export const patientAPI = {
           const pc = await getPatientCacheModule();
           pc.updateCachedPatient({ ...res.patient, family: res.family || null });
         }
-      }
+      },
+      { entity: 'patient', action: 'create' }
     ),
   getAll: (search = '', familyId = '') =>
     withOfflineFallback(
@@ -249,14 +275,26 @@ export const patientAPI = {
       async (res) => {
         if (res?.success && res.patient) {
           const pc = await getPatientCacheModule();
-          pc.updateCachedPatient(res.patient);
+          pc.updateCachedPatient({
+            ...res.patient,
+            ...(res.family !== undefined ? { family: res.family } : {}),
+          });
         }
-      }
+      },
+      { entity: 'patient', action: 'update' }
     ),
-  delete: async (id) => {
-    const response = await api.delete(`/patients/${id}`);
-    return response.data;
-  },
+  delete: (id) =>
+    withOfflineFallback(
+      async () => (await api.delete(`/patients/${id}`)).data,
+      (s) => s.offlineDeletePatient(id),
+      async (res) => {
+        if (res?.success) {
+          const pc = await getPatientCacheModule();
+          pc.removeCachedPatient(id, id);
+        }
+      },
+      { entity: 'patient', action: 'delete' }
+    ),
 };
 
 export const visitAPI = {
@@ -268,20 +306,23 @@ export const visitAPI = {
         if (res?.success && res.visit) {
           await s.cacheVisitsList([res.visit]);
         }
-      }
+      },
+      { entity: 'visit', action: 'create' }
     ),
   getRecent: (params = {}) =>
     withOfflineFallback(
       async () => (await api.get('/visits/recent', { params })).data,
       (s) => s.offlineGetRecentVisits(params),
       async (res, s) => {
-        if (res?.success && Array.isArray(res.data) && !params.search && (!params.page || params.page === 1)) {
-          await s.cacheVisitsList(res.data, (params.limit || 0) >= 250);
+        const list = res?.visits || res?.data;
+        if (res?.success && Array.isArray(list) && !params.search && (!params.page || params.page === 1)) {
+          await s.cacheVisitsList(list, (params.limit || 0) >= 250);
         }
       }
     ),
   collectDue: async (data) => {
     const response = await api.post('/visits/collect-due', data);
+    if (response.data?.success) emitRealtimeDataChange('visit', 'update');
     return response.data;
   },
   getByPatient: (patientId, params = {}) =>
@@ -312,18 +353,23 @@ export const visitAPI = {
         if (res?.success && res.visit) {
           await s.cacheVisitsList([res.visit]);
         }
-      }
+      },
+      { entity: 'visit', action: 'update' }
     ),
-  delete: async (id) => {
-    const response = await api.delete(`/visits/${id}`);
-    return response.data;
-  },
-  deleteWithPassword: async (id, password) => {
-    const response = await api.delete(`/visits/${id}`, {
-      data: { password },
-    });
-    return response.data;
-  },
+  delete: (id) =>
+    withOfflineFallback(
+      async () => (await api.delete(`/visits/${id}`)).data,
+      (s) => s.offlineDeleteVisit(id, null),
+      null,
+      { entity: 'visit', action: 'delete' }
+    ),
+  deleteWithPassword: (id, password) =>
+    withOfflineFallback(
+      async () => (await api.delete(`/visits/${id}`, { data: { password } })).data,
+      (s) => s.offlineDeleteVisit(id, password),
+      null,
+      { entity: 'visit', action: 'delete' }
+    ),
 };
 
 export const syncAPI = {
@@ -425,49 +471,97 @@ export const labReportAPI = {
 };
 
 export const expenseAPI = {
-  getAll: async (params = {}) => {
-    const response = await api.get('/expenses', { params });
-    return response.data;
-  },
-  getSummary: async () => {
-    const response = await api.get('/expenses/summary');
-    return response.data;
-  },
-  create: async (data) => {
-    const response = await api.post('/expenses', data);
-    return response.data;
-  },
-  update: async (id, data) => {
-    const response = await api.put(`/expenses/${id}`, data);
-    return response.data;
-  },
-  delete: async (id) => {
-    const response = await api.delete(`/expenses/${id}`);
-    return response.data;
-  },
+  getAll: (params = {}) =>
+    withOfflineFallback(
+      async () => (await api.get('/expenses', { params })).data,
+      (s) => s.offlineGetExpenses(params),
+      async (res, s) => {
+        if (res?.success && Array.isArray(res.expenses) && !params.companyName && !params.from && !params.to && !params.search) {
+          await s.cacheExpensesList(res.expenses, (params.limit || 0) >= 400);
+        }
+      }
+    ),
+  getSummary: () =>
+    withOfflineFallback(
+      async () => (await api.get('/expenses/summary')).data,
+      (s) => s.offlineGetExpenseSummary()
+    ),
+  create: (data) =>
+    withOfflineFallback(
+      async () => (await api.post('/expenses', data)).data,
+      (s) => s.offlineCreateExpense(data),
+      async (res, s) => {
+        if (res?.success && res.expense) {
+          await s.cacheExpensesList([res.expense]);
+        }
+      },
+      { entity: 'expense', action: 'create' }
+    ),
+  update: (id, data) =>
+    withOfflineFallback(
+      async () => (await api.put(`/expenses/${id}`, data)).data,
+      (s) => s.offlineUpdateExpense(id, data),
+      async (res, s) => {
+        if (res?.success && res.expense) {
+          await s.cacheExpensesList([res.expense]);
+        }
+      },
+      { entity: 'expense', action: 'update' }
+    ),
+  delete: (id) =>
+    withOfflineFallback(
+      async () => (await api.delete(`/expenses/${id}`)).data,
+      (s) => s.offlineDeleteExpense(id),
+      null,
+      { entity: 'expense', action: 'delete' }
+    ),
 };
 
 export const cutAPI = {
-  getAll: async (params = {}) => {
-    const response = await api.get('/cuts', { params });
-    return response.data;
-  },
-  getSummary: async () => {
-    const response = await api.get('/cuts/summary');
-    return response.data;
-  },
-  create: async (data) => {
-    const response = await api.post('/cuts', data);
-    return response.data;
-  },
-  update: async (id, data) => {
-    const response = await api.put(`/cuts/${id}`, data);
-    return response.data;
-  },
-  delete: async (id) => {
-    const response = await api.delete(`/cuts/${id}`);
-    return response.data;
-  },
+  getAll: (params = {}) =>
+    withOfflineFallback(
+      async () => (await api.get('/cuts', { params })).data,
+      (s) => s.offlineGetCuts(params),
+      async (res, s) => {
+        if (res?.success && Array.isArray(res.cuts) && !params.centerName && !params.from && !params.to && !params.search) {
+          await s.cacheCutsList(res.cuts, (params.limit || 0) >= 400);
+        }
+      }
+    ),
+  getSummary: () =>
+    withOfflineFallback(
+      async () => (await api.get('/cuts/summary')).data,
+      (s) => s.offlineGetCutSummary()
+    ),
+  create: (data) =>
+    withOfflineFallback(
+      async () => (await api.post('/cuts', data)).data,
+      (s) => s.offlineCreateCut(data),
+      async (res, s) => {
+        if (res?.success && res.cut) {
+          await s.cacheCutsList([res.cut]);
+        }
+      },
+      { entity: 'cut', action: 'create' }
+    ),
+  update: (id, data) =>
+    withOfflineFallback(
+      async () => (await api.put(`/cuts/${id}`, data)).data,
+      (s) => s.offlineUpdateCut(id, data),
+      async (res, s) => {
+        if (res?.success && res.cut) {
+          await s.cacheCutsList([res.cut]);
+        }
+      },
+      { entity: 'cut', action: 'update' }
+    ),
+  delete: (id) =>
+    withOfflineFallback(
+      async () => (await api.delete(`/cuts/${id}`)).data,
+      (s) => s.offlineDeleteCut(id),
+      null,
+      { entity: 'cut', action: 'delete' }
+    ),
 };
 
 export const migrationAPI = {

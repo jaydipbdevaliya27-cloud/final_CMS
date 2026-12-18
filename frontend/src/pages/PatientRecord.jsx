@@ -16,6 +16,7 @@ import {
   removeCachedPatient,
 } from '../utils/patientCache';
 import { useDebounce } from '../hooks/useDebounce';
+import { useRealtimeRefresh } from '../hooks/useRealtimeRefresh';
 import { calculateContinuousAge, getPatientDisplayAge } from '../utils/ageUtils';
 import { InvestigationReportModal } from '../components/reports/InvestigationReportModal';
 import {
@@ -1316,6 +1317,19 @@ export const PatientRecord = ({
       setPatientVisits([]);
     }
   }, [currentPatient?.patientId]);
+
+  useRealtimeRefresh(['visit', 'patient', 'family'], () => {
+    const pid = currentPatientRef.current?.patientId;
+    if (pid && pid !== 'NEW') {
+      loadPatientVisits(pid);
+      patientAPI.getById(pid).then((res) => {
+        if (res?.success && res.patient) {
+          const merged = { ...res.patient, family: res.family ?? res.patient.family ?? null };
+          setCurrentPatient((prev) => (prev && prev.patientId === pid ? { ...prev, ...merged } : prev));
+        }
+      }).catch(() => { });
+    }
+  });
 
   const handleSelectPatient = (patient, autoStartCase = true) => {
     if (!patient) return;

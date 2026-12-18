@@ -7,6 +7,11 @@ import { cacheMasterItems, getCachedMasterItems } from '../../utils/offlineStore
 export const masterDataCache = {};
 if (typeof window !== 'undefined') {
   window.masterDataCache = masterDataCache;
+  window.addEventListener('cms_master_cache_invalidate', () => {
+    Object.keys(masterDataCache).forEach((k) => {
+      delete masterDataCache[k];
+    });
+  });
 }
 const cacheFetchPromises = {};
 

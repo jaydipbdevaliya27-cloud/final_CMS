@@ -6,6 +6,8 @@ import { preloadMasterData } from '../components/common/MasterDataInput';
 import { preloadPatients, searchPatientsInMemory, updateCachedPatient } from '../utils/patientCache';
 import { ensureOfflineHydrated, getPendingSyncCount } from '../utils/offlineStore';
 import { preloadOfflineWorkspace, syncThenRefresh } from '../utils/syncManager';
+import { startRealtimeWebSocket } from '../utils/realtimeSync';
+import { useRealtimeRefresh } from '../hooks/useRealtimeRefresh';
 import { SidebarTabs, SIDEBAR_TABS, useNavigationShortcuts } from '../components/common/SidebarTabs';
 import { FamilyHeadRegistration } from './FamilyHeadRegistration';
 import { MasterDataManagement } from './MasterDataManagement';
@@ -248,6 +250,17 @@ export const Dashboard = () => {
     setSelectedDate(dateVal);
     fetchDashboardData('custom', dateVal);
   };
+
+  useEffect(() => {
+    const stopWs = startRealtimeWebSocket();
+    return () => stopWs();
+  }, []);
+
+  useRealtimeRefresh(['visit', 'patient', 'family', 'cut', 'expense', 'certificate'], () => {
+    if (activeTab === 'dashboard' && isFinanceUnlocked) {
+      fetchDashboardData();
+    }
+  });
 
   useEffect(() => {
     if (activeTab === 'dashboard' && isFinanceUnlocked) {

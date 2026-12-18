@@ -1,4 +1,5 @@
 import express from 'express';
+import http from 'http';
 import dotenv from 'dotenv';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
@@ -6,6 +7,7 @@ import path from 'path';
 import fs from 'fs';
 import { fileURLToPath } from 'url';
 import connectDB from './config/db.js';
+import { initWebSocketHub, broadcastDataChange } from './utils/wsHub.js';
 import authRoutes from './routes/authRoutes.js';
 import familyRoutes from './routes/familyRoutes.js';
 import masterDataRoutes from './routes/masterDataRoutes.js';
@@ -61,6 +63,46 @@ app.use(
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
+
+// Automatically broadcast WebSocket live-refresh events on successful CRUD mutations
+const ENTITY_ROUTE_MAP = {
+  families: 'family',
+  patients: 'patient',
+  visits: 'visit',
+  cuts: 'cut',
+  expenses: 'expense',
+  'master-data': 'masterData',
+  certificates: 'certificate',
+  'lab-reports': 'labReport',
+  sync: 'sync',
+};
+
+const METHOD_ACTION_MAP = {
+  POST: 'create',
+  PUT: 'update',
+  PATCH: 'update',
+  DELETE: 'delete',
+};
+
+app.use('/api', (req, res, next) => {
+  const action = METHOD_ACTION_MAP[req.method];
+  if (!action) return next();
+
+  res.on('finish', () => {
+    if (res.statusCode >= 200 && res.statusCode < 400) {
+      const seg = (req.path || '').split('/').filter(Boolean)[0] || '';
+      const entity = ENTITY_ROUTE_MAP[seg];
+      if (entity) {
+        broadcastDataChange({
+          entity,
+          action: entity === 'sync' ? 'sync' : action,
+          path: req.originalUrl,
+        });
+      }
+    }
+  });
+  next();
+});
 
 // Mount Routes
 app.use('/api/auth', authRoutes);
@@ -131,7 +173,9 @@ app.use((err, req, res, next) => {
 });
 
 const PORT = process.env.PORT || 5001;
+const server = http.createServer(app);
+initWebSocketHub(server);
 
-app.listen(PORT, () => {
-  console.log(`[CMS Server] Running on http://localhost:${PORT}`);
+server.listen(PORT, () => {
+  console.log(`[CMS Server] Running on http://localhost:${PORT} (WebSocket at /ws)`);
 });

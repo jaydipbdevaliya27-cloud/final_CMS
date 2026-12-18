@@ -1,8 +1,12 @@
 import SyncRecord from '../models/SyncRecord.js';
 import Family from '../models/Family.js';
-import { registerFamilyHead, updateFamily } from './familyController.js';
-import { addPatientMember, updatePatient } from './patientController.js';
-import { recordVisit, updateVisit, collectDue } from './visitController.js';
+import { registerFamilyHead, updateFamily, deleteFamily } from './familyController.js';
+import { addPatientMember, updatePatient, deletePatient } from './patientController.js';
+import { recordVisit, updateVisit, collectDue, performVisitDeletion } from './visitController.js';
+import { createCut, updateCut, deleteCut } from './cutController.js';
+import { createExpense, updateExpense, deleteExpense } from './expenseController.js';
+
+const ID_MAP_BUCKETS = ['families', 'patients', 'visits', 'cuts', 'expenses'];
 
 /**
  * Invoke an Express controller handler in-process so offline sync reuses
@@ -31,7 +35,6 @@ const resolveIdFromMap = async (rawId, prefix, bucket, idMap) => {
   if (!isTempId(rawId, prefix)) return rawId;
   if (idMap[bucket]?.[rawId]) return idMap[bucket][rawId];
 
-  // Fallback: check prior SyncRecords if this temp ID was synced in an earlier batch
   const fieldPath = `idMapping.${bucket}.${rawId}`;
   const prior = await SyncRecord.findOne({ [fieldPath]: { $exists: true } })
     .select('idMapping')
@@ -44,26 +47,22 @@ const resolveIdFromMap = async (rawId, prefix, bucket, idMap) => {
   return null;
 };
 
-const resolveFamilyRef = async (rawFamilyId, idMap) => {
-  if (!isTempId(rawFamilyId, 'OFF-FAM-')) return rawFamilyId;
-  const mapped = await resolveIdFromMap(rawFamilyId, 'OFF-FAM-', 'families', idMap);
-  return mapped?.familyId || rawFamilyId;
+const resolveEntityRef = async (rawId, prefix, bucket, idField, idMap) => {
+  if (!isTempId(rawId, prefix)) return rawId;
+  const mapped = await resolveIdFromMap(rawId, prefix, bucket, idMap);
+  return mapped?.[idField] || rawId;
 };
 
-const resolvePatientRef = async (rawPatientId, idMap) => {
-  if (!isTempId(rawPatientId, 'OFF-PAT-')) return rawPatientId;
-  const mapped = await resolveIdFromMap(rawPatientId, 'OFF-PAT-', 'patients', idMap);
-  return mapped?.patientId || rawPatientId;
-};
-
-const resolveVisitRef = async (rawVisitId, idMap) => {
-  if (!isTempId(rawVisitId, 'OFF-VIS-')) return rawVisitId;
-  const mapped = await resolveIdFromMap(rawVisitId, 'OFF-VIS-', 'visits', idMap);
-  return mapped?._id || rawVisitId;
-};
+const emptyIdMapping = () => ({
+  families: {},
+  patients: {},
+  visits: {},
+  cuts: {},
+  expenses: {},
+});
 
 const mergeIdMapping = (target, addition) => {
-  for (const bucket of ['families', 'patients', 'visits']) {
+  for (const bucket of ID_MAP_BUCKETS) {
     if (addition?.[bucket]) {
       Object.assign(target[bucket], addition[bucket]);
     }
@@ -78,7 +77,7 @@ const OP_EXECUTORS = {
       doctor,
     });
 
-    const idMapping = { families: {}, patients: {}, visits: {} };
+    const idMapping = emptyIdMapping();
     if (data?.success && data.family) {
       if (clientFamilyId) {
         idMapping.families[clientFamilyId] = {
@@ -96,7 +95,6 @@ const OP_EXECUTORS = {
       return { ok: true, statusCode, data, idMapping };
     }
 
-    // If family head already existed on server, map to existing family so child members/visits can still link
     if (statusCode === 409 && data?.code === 'DUPLICATE_HEAD' && payload.headName) {
       const existingFam = await Family.findOne({
         headName: String(payload.headName).trim().toUpperCase(),
@@ -135,24 +133,39 @@ const OP_EXECUTORS = {
   },
 
   UPDATE_FAMILY: async (op, idMap, doctor) => {
-    const familyId = await resolveFamilyRef(op.targetId || op.payload?.familyId, idMap);
+    const familyId = await resolveEntityRef(
+      op.targetId || op.payload?.familyId,
+      'OFF-FAM-',
+      'families',
+      'familyId',
+      idMap
+    );
     const { statusCode, data } = await invokeController(updateFamily, {
       params: { familyId },
       body: op.payload || {},
       doctor,
     });
-    return { ok: Boolean(data?.success), statusCode, data, idMapping: {} };
+    return { ok: Boolean(data?.success) || statusCode === 404, statusCode, data, idMapping: {} };
+  },
+
+  DELETE_FAMILY: async (op, idMap, doctor) => {
+    const familyId = await resolveEntityRef(op.targetId, 'OFF-FAM-', 'families', 'familyId', idMap);
+    const { statusCode, data } = await invokeController(deleteFamily, {
+      params: { familyId },
+      doctor,
+    });
+    return { ok: Boolean(data?.success) || statusCode === 404, statusCode, data, idMapping: {} };
   },
 
   CREATE_PATIENT: async (op, idMap, doctor) => {
     const { payload = {}, clientPatientId } = op;
-    const resolvedFamilyId = await resolveFamilyRef(payload.familyId, idMap);
+    const resolvedFamilyId = await resolveEntityRef(payload.familyId, 'OFF-FAM-', 'families', 'familyId', idMap);
     const { statusCode, data } = await invokeController(addPatientMember, {
       body: { ...payload, familyId: resolvedFamilyId },
       doctor,
     });
 
-    const idMapping = { families: {}, patients: {}, visits: {} };
+    const idMapping = emptyIdMapping();
     const pat = data?.patient || data?.existingPatient;
     if ((data?.success || (statusCode === 409 && pat)) && pat) {
       if (clientPatientId) {
@@ -174,22 +187,37 @@ const OP_EXECUTORS = {
 
   UPDATE_PATIENT: async (op, idMap, doctor) => {
     const payload = { ...(op.payload || {}) };
-    const targetId = await resolvePatientRef(op.targetId || payload.patientId || payload._id, idMap);
+    const targetId = await resolveEntityRef(
+      op.targetId || payload.patientId || payload._id,
+      'OFF-PAT-',
+      'patients',
+      'patientId',
+      idMap
+    );
     if (payload.familyId) {
-      payload.familyId = await resolveFamilyRef(payload.familyId, idMap);
+      payload.familyId = await resolveEntityRef(payload.familyId, 'OFF-FAM-', 'families', 'familyId', idMap);
     }
     const { statusCode, data } = await invokeController(updatePatient, {
       params: { id: targetId },
       body: payload,
       doctor,
     });
-    return { ok: Boolean(data?.success), statusCode, data, idMapping: {} };
+    return { ok: Boolean(data?.success) || statusCode === 404, statusCode, data, idMapping: {} };
+  },
+
+  DELETE_PATIENT: async (op, idMap, doctor) => {
+    const targetId = await resolveEntityRef(op.targetId, 'OFF-PAT-', 'patients', 'patientId', idMap);
+    const { statusCode, data } = await invokeController(deletePatient, {
+      params: { id: targetId },
+      doctor,
+    });
+    return { ok: Boolean(data?.success) || statusCode === 404, statusCode, data, idMapping: {} };
   },
 
   CREATE_VISIT: async (op, idMap, doctor) => {
     const { payload = {}, clientVisitId, clientPatientId, clientFamilyId } = op;
-    const resolvedPatientId = await resolvePatientRef(payload.patientId, idMap);
-    const resolvedFamilyId = await resolveFamilyRef(payload.familyId, idMap);
+    const resolvedPatientId = await resolveEntityRef(payload.patientId, 'OFF-PAT-', 'patients', 'patientId', idMap);
+    const resolvedFamilyId = await resolveEntityRef(payload.familyId, 'OFF-FAM-', 'families', 'familyId', idMap);
 
     const { statusCode, data } = await invokeController(recordVisit, {
       body: {
@@ -200,7 +228,7 @@ const OP_EXECUTORS = {
       doctor,
     });
 
-    const idMapping = { families: {}, patients: {}, visits: {} };
+    const idMapping = emptyIdMapping();
     if (data?.success && data.visit) {
       if (clientVisitId) {
         idMapping.visits[clientVisitId] = {
@@ -228,35 +256,121 @@ const OP_EXECUTORS = {
   },
 
   UPDATE_VISIT: async (op, idMap, doctor) => {
-    const targetId = await resolveVisitRef(op.targetId || op.payload?._id, idMap);
+    const targetId = await resolveEntityRef(op.targetId || op.payload?._id, 'OFF-VIS-', 'visits', '_id', idMap);
     const payload = { ...(op.payload || {}) };
     if (payload.patientId) {
-      payload.patientId = await resolvePatientRef(payload.patientId, idMap);
+      payload.patientId = await resolveEntityRef(payload.patientId, 'OFF-PAT-', 'patients', 'patientId', idMap);
     }
     if (payload.familyId) {
-      payload.familyId = await resolveFamilyRef(payload.familyId, idMap);
+      payload.familyId = await resolveEntityRef(payload.familyId, 'OFF-FAM-', 'families', 'familyId', idMap);
     }
     const { statusCode, data } = await invokeController(updateVisit, {
       params: { id: targetId },
       body: payload,
       doctor,
     });
-    return { ok: Boolean(data?.success), statusCode, data, idMapping: {} };
+    return { ok: Boolean(data?.success) || statusCode === 404, statusCode, data, idMapping: {} };
+  },
+
+  DELETE_VISIT: async (op, idMap) => {
+    const targetId = await resolveEntityRef(op.targetId, 'OFF-VIS-', 'visits', '_id', idMap);
+    if (isTempId(targetId, 'OFF-VIS-')) {
+      return { ok: true, statusCode: 200, data: { success: true, skippedUnsynced: true }, idMapping: {} };
+    }
+    const deleted = await performVisitDeletion(targetId);
+    return {
+      ok: true,
+      statusCode: deleted ? 200 : 404,
+      data: deleted
+        ? { success: true, totalDue: deleted.patientDue, familyDue: deleted.famDue }
+        : { success: true, alreadyDeleted: true },
+      idMapping: {},
+    };
   },
 
   COLLECT_DUE: async (op, idMap, doctor) => {
     const payload = { ...(op.payload || {}) };
     if (payload.patientId) {
-      payload.patientId = await resolvePatientRef(payload.patientId, idMap);
+      payload.patientId = await resolveEntityRef(payload.patientId, 'OFF-PAT-', 'patients', 'patientId', idMap);
     }
     if (payload.familyId) {
-      payload.familyId = await resolveFamilyRef(payload.familyId, idMap);
+      payload.familyId = await resolveEntityRef(payload.familyId, 'OFF-FAM-', 'families', 'familyId', idMap);
     }
     const { statusCode, data } = await invokeController(collectDue, {
       body: payload,
       doctor,
     });
     return { ok: Boolean(data?.success), statusCode, data, idMapping: {} };
+  },
+
+  CREATE_CUT: async (op, idMap, doctor) => {
+    const { payload = {}, clientCutId } = op;
+    const { statusCode, data } = await invokeController(createCut, { body: payload, doctor });
+    const idMapping = emptyIdMapping();
+    if (data?.success && data.cut) {
+      if (clientCutId) {
+        idMapping.cuts[clientCutId] = { _id: String(data.cut._id) };
+      }
+      return { ok: true, statusCode, data, idMapping };
+    }
+    return { ok: false, statusCode, data, idMapping };
+  },
+
+  UPDATE_CUT: async (op, idMap, doctor) => {
+    const targetId = await resolveEntityRef(op.targetId, 'OFF-CUT-', 'cuts', '_id', idMap);
+    const { statusCode, data } = await invokeController(updateCut, {
+      params: { id: targetId },
+      body: op.payload || {},
+      doctor,
+    });
+    return { ok: Boolean(data?.success) || statusCode === 404, statusCode, data, idMapping: {} };
+  },
+
+  DELETE_CUT: async (op, idMap, doctor) => {
+    const targetId = await resolveEntityRef(op.targetId, 'OFF-CUT-', 'cuts', '_id', idMap);
+    if (isTempId(targetId, 'OFF-CUT-')) {
+      return { ok: true, statusCode: 200, data: { success: true, skippedUnsynced: true }, idMapping: {} };
+    }
+    const { statusCode, data } = await invokeController(deleteCut, {
+      params: { id: targetId },
+      doctor,
+    });
+    return { ok: Boolean(data?.success) || statusCode === 404, statusCode, data, idMapping: {} };
+  },
+
+  CREATE_EXPENSE: async (op, idMap, doctor) => {
+    const { payload = {}, clientExpenseId } = op;
+    const { statusCode, data } = await invokeController(createExpense, { body: payload, doctor });
+    const idMapping = emptyIdMapping();
+    if (data?.success && data.expense) {
+      if (clientExpenseId) {
+        idMapping.expenses[clientExpenseId] = { _id: String(data.expense._id) };
+      }
+      return { ok: true, statusCode, data, idMapping };
+    }
+    return { ok: false, statusCode, data, idMapping };
+  },
+
+  UPDATE_EXPENSE: async (op, idMap, doctor) => {
+    const targetId = await resolveEntityRef(op.targetId, 'OFF-EXP-', 'expenses', '_id', idMap);
+    const { statusCode, data } = await invokeController(updateExpense, {
+      params: { id: targetId },
+      body: op.payload || {},
+      doctor,
+    });
+    return { ok: Boolean(data?.success) || statusCode === 404, statusCode, data, idMapping: {} };
+  },
+
+  DELETE_EXPENSE: async (op, idMap, doctor) => {
+    const targetId = await resolveEntityRef(op.targetId, 'OFF-EXP-', 'expenses', '_id', idMap);
+    if (isTempId(targetId, 'OFF-EXP-')) {
+      return { ok: true, statusCode: 200, data: { success: true, skippedUnsynced: true }, idMapping: {} };
+    }
+    const { statusCode, data } = await invokeController(deleteExpense, {
+      params: { id: targetId },
+      doctor,
+    });
+    return { ok: Boolean(data?.success) || statusCode === 404, statusCode, data, idMapping: {} };
   },
 };
 
@@ -273,7 +387,7 @@ export const syncOfflineBatch = async (req, res) => {
       });
     }
 
-    const idMap = { families: {}, patients: {}, visits: {} };
+    const idMap = emptyIdMapping();
     const results = [];
 
     for (const op of operations) {
@@ -290,7 +404,6 @@ export const syncOfflineBatch = async (req, res) => {
         continue;
       }
 
-      // Idempotency: return prior result if already synced
       const existing = await SyncRecord.findOne({ clientSyncId }).lean();
       if (existing) {
         mergeIdMapping(idMap, existing.idMapping);

@@ -226,6 +226,16 @@ export const verifyOfflineCredentials = async (username, password) => {
   return null;
 };
 
+export const verifyOfflinePasswordOnly = async (password) => {
+  const stored = readStoredAuth();
+  if (!stored || !stored.salt || !stored.passwordHash || !stored.doctor) {
+    return null;
+  }
+  if (!password) return null;
+  const passRes = await deriveSaltedHash(String(password), stored.salt, stored.algo);
+  return safeEqual(passRes.hash, stored.passwordHash) ? stored.doctor : null;
+};
+
 export const getCachedOfflineSession = () => {
   try {
     if (typeof window === 'undefined' || !window.localStorage) return null;

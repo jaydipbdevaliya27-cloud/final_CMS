@@ -1,14 +1,17 @@
-import { familyAPI, visitAPI, syncAPI, authAPI } from '../services/api';
+import { familyAPI, visitAPI, cutAPI, expenseAPI, syncAPI, authAPI } from '../services/api';
 import { preloadPatients } from './patientCache';
 import { preloadMasterData, invalidateMasterCache } from '../components/common/MasterDataInput';
 import {
   ensureOfflineHydrated,
   cacheFamiliesList,
   cacheVisitsList,
+  cacheCutsList,
+  cacheExpensesList,
   syncPendingQueue,
   getPendingSyncCount,
 } from './offlineStore';
 import { isNetworkOrOfflineError } from './offlineAuth';
+import { emitRealtimeDataChange } from './realtimeSync';
 
 const MASTER_CATEGORIES = [
   'medicine',
@@ -21,19 +24,15 @@ const MASTER_CATEGORIES = [
   'ipd',
   'sos',
   'lab_name',
+  'cut_company',
+  'expense_company',
 ];
 
 let activeSyncPromise = null;
 
-/**
- * Refresh RAM + IndexedDB caches from live MongoDB data.
- */
-export const refreshAllFromServer = async () => {
-  await ensureOfflineHydrated();
-  invalidateMasterCache();
-
-  const tasks = [
-    preloadPatients(true).catch(() => []),
+const warmAllCollections = async (forcePatients = false) => {
+  await Promise.allSettled([
+    preloadPatients(forcePatients).catch(() => []),
     familyAPI
       .getAll('', 2000)
       .then((res) => {
@@ -45,18 +44,42 @@ export const refreshAllFromServer = async () => {
     visitAPI
       .getRecent({ limit: 400, page: 1 })
       .then((res) => {
-        if (res?.success && Array.isArray(res.data) && !res.offline) {
-          return cacheVisitsList(res.data, true);
+        const list = res?.visits || res?.data;
+        if (res?.success && Array.isArray(list) && !res.offline) {
+          return cacheVisitsList(list, true);
+        }
+      })
+      .catch(() => { }),
+    cutAPI
+      .getAll({ limit: 500 })
+      .then((res) => {
+        if (res?.success && Array.isArray(res.cuts) && !res.offline) {
+          return cacheCutsList(res.cuts, true);
+        }
+      })
+      .catch(() => { }),
+    expenseAPI
+      .getAll({ limit: 500 })
+      .then((res) => {
+        if (res?.success && Array.isArray(res.expenses) && !res.offline) {
+          return cacheExpensesList(res.expenses, true);
         }
       })
       .catch(() => { }),
     ...MASTER_CATEGORIES.map((cat) => preloadMasterData(cat).catch(() => [])),
-  ];
+  ]);
+};
 
-  await Promise.allSettled(tasks);
+/**
+ * Refresh RAM + IndexedDB caches from live MongoDB data.
+ */
+export const refreshAllFromServer = async () => {
+  await ensureOfflineHydrated();
+  invalidateMasterCache();
+  await warmAllCollections(true);
 
   if (typeof window !== 'undefined') {
-    window.dispatchEvent(new CustomEvent('cms_visit_saved', { detail: { refreshedFromServer: true } }));
+    emitRealtimeDataChange('sync', 'sync', { refreshedFromServer: true });
     window.dispatchEvent(new CustomEvent('cms_offline_refreshed'));
   }
 };
@@ -67,27 +90,7 @@ export const refreshAllFromServer = async () => {
 export const preloadOfflineWorkspace = async () => {
   await ensureOfflineHydrated();
   if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
-
-  await Promise.allSettled([
-    preloadPatients().catch(() => []),
-    familyAPI
-      .getAll('', 2000)
-      .then((res) => {
-        if (res?.success && Array.isArray(res.data) && !res.offline) {
-          return cacheFamiliesList(res.data, true);
-        }
-      })
-      .catch(() => { }),
-    visitAPI
-      .getRecent({ limit: 300, page: 1 })
-      .then((res) => {
-        if (res?.success && Array.isArray(res.data) && !res.offline) {
-          return cacheVisitsList(res.data, true);
-        }
-      })
-      .catch(() => { }),
-    ...MASTER_CATEGORIES.map((cat) => preloadMasterData(cat).catch(() => [])),
-  ]);
+  await warmAllCollections(false);
 };
 
 /**
@@ -106,7 +109,6 @@ export const syncThenRefresh = async ({ forceRefresh = true } = {}) => {
 
     const pendingBefore = getPendingSyncCount();
 
-    // Ensure valid online JWT session before attempting batch sync
     try {
       const me = await authAPI.getProfile();
       if (!me?.success) {
@@ -129,7 +131,6 @@ export const syncThenRefresh = async ({ forceRefresh = true } = {}) => {
       syncResult = await syncPendingQueue((operations) => syncAPI.sendOfflineBatch(operations));
     }
 
-    // Refresh with fresh database records after sync completes
     if (forceRefresh || syncResult.syncedCount > 0) {
       await refreshAllFromServer();
     }

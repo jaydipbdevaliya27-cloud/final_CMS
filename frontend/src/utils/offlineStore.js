@@ -1,14 +1,17 @@
 import {
   patientCache,
   updateCachedPatient,
+  removeCachedPatient,
+  removeCachedFamily,
   searchPatientsInMemory,
   searchFamiliesInMemory,
   replaceAllCachedPatients,
 } from './patientCache.js';
+import { verifyOfflinePasswordOnly } from './offlineAuth.js';
 
 const DB_NAME = 'cms_offline_db_v1';
-const DB_VERSION = 1;
-const STORES = ['families', 'visits', 'masterData', 'syncQueue', 'meta'];
+const DB_VERSION = 2;
+const HYDRATE_STORES = ['families', 'visits', 'masterData', 'syncQueue', 'cuts', 'expenses'];
 
 let dbPromise = null;
 let hydrated = false;
@@ -19,8 +22,16 @@ let familiesCache = [];
 let visitsCache = [];
 let masterDataStoreCache = {};
 let syncQueueCache = [];
+let cutsCache = [];
+let expensesCache = [];
 
 const upper = (v) => (v === undefined || v === null ? '' : String(v).trim().toUpperCase());
+
+const normalizeAllergies = (val) => {
+  if (Array.isArray(val)) return val.map(upper).filter(Boolean);
+  if (typeof val === 'string') return val.split(',').map(upper).filter(Boolean);
+  return [];
+};
 
 const makeUuid = () => {
   if (typeof crypto !== 'undefined' && crypto.randomUUID) {
@@ -52,20 +63,19 @@ const openDB = () => {
       const req = window.indexedDB.open(DB_NAME, DB_VERSION);
       req.onupgradeneeded = (e) => {
         const db = e.target.result;
-        if (!db.objectStoreNames.contains('families')) {
-          db.createObjectStore('families', { keyPath: 'familyId' });
-        }
-        if (!db.objectStoreNames.contains('visits')) {
-          db.createObjectStore('visits', { keyPath: '_id' });
-        }
-        if (!db.objectStoreNames.contains('masterData')) {
-          db.createObjectStore('masterData', { keyPath: 'type' });
-        }
-        if (!db.objectStoreNames.contains('syncQueue')) {
-          db.createObjectStore('syncQueue', { keyPath: 'clientSyncId' });
-        }
-        if (!db.objectStoreNames.contains('meta')) {
-          db.createObjectStore('meta', { keyPath: 'key' });
+        const specs = [
+          { name: 'families', keyPath: 'familyId' },
+          { name: 'visits', keyPath: '_id' },
+          { name: 'masterData', keyPath: 'type' },
+          { name: 'syncQueue', keyPath: 'clientSyncId' },
+          { name: 'meta', keyPath: 'key' },
+          { name: 'cuts', keyPath: '_id' },
+          { name: 'expenses', keyPath: '_id' },
+        ];
+        for (const s of specs) {
+          if (!db.objectStoreNames.contains(s.name)) {
+            db.createObjectStore(s.name, { keyPath: s.keyPath });
+          }
         }
       };
       req.onsuccess = () => resolve(req.result);
@@ -111,13 +121,14 @@ const idbPutMany = async (storeName, items, clearFirst = false) => {
   });
 };
 
-const idbDelete = async (storeName, key) => {
+const idbDeleteMany = async (storeName, keys = []) => {
   const db = await openDB();
-  if (!db) return;
+  if (!db || !keys.length) return;
   return new Promise((resolve) => {
     try {
       const tx = db.transaction(storeName, 'readwrite');
-      tx.objectStore(storeName).delete(key);
+      const store = tx.objectStore(storeName);
+      for (const k of keys) store.delete(k);
       tx.oncomplete = () => resolve(true);
       tx.onerror = () => resolve(false);
     } catch {
@@ -131,8 +142,8 @@ export const ensureOfflineHydrated = async () => {
   if (hydratePromise) return hydratePromise;
 
   hydratePromise = (async () => {
-    const [fams, vis, masterRows, queue] = await Promise.all(
-      STORES.slice(0, 4).map((s) => idbGetAll(s))
+    const [fams, vis, masterRows, queue, cuts, expenses] = await Promise.all(
+      HYDRATE_STORES.map((s) => idbGetAll(s))
     );
     familiesCache = Array.isArray(fams) ? fams : [];
     visitsCache = Array.isArray(vis) ? vis : [];
@@ -145,6 +156,8 @@ export const ensureOfflineHydrated = async () => {
     syncQueueCache = (Array.isArray(queue) ? queue : []).sort(
       (a, b) => (a.seq || 0) - (b.seq || 0)
     );
+    cutsCache = Array.isArray(cuts) ? cuts : [];
+    expensesCache = Array.isArray(expenses) ? expenses : [];
     hydrated = true;
     emitSyncEvent('cms_sync_status_changed', { pendingCount: getPendingSyncCount() });
   })();
@@ -159,18 +172,18 @@ export const getPendingSyncItems = () => [...syncQueueCache];
 
 // --- Cache Savers (called when online API responses arrive) ---
 
+const mergePendingWithServerList = (localList, serverList, idField, offlinePrefix) => {
+  const pending = localList.filter((item) => String(item?.[idField] || '').startsWith(offlinePrefix));
+  const serverIds = new Set(serverList.map((item) => String(item?.[idField])));
+  return [...pending.filter((item) => !serverIds.has(String(item?.[idField]))), ...serverList];
+};
+
 export const cacheFamiliesList = async (families = [], replaceAll = false) => {
   await ensureOfflineHydrated();
   if (!Array.isArray(families)) return;
 
   if (replaceAll) {
-    // Keep any unsynced offline families until sync completes
-    const pendingFams = familiesCache.filter((f) => String(f.familyId || '').startsWith('OFF-FAM-'));
-    const serverIds = new Set(families.map((f) => f.familyId));
-    familiesCache = [
-      ...pendingFams.filter((f) => !serverIds.has(f.familyId)),
-      ...families,
-    ];
+    familiesCache = mergePendingWithServerList(familiesCache, families, 'familyId', 'OFF-FAM-');
     await idbPutMany('families', familiesCache, true);
   } else {
     const map = new Map(familiesCache.map((f) => [f.familyId, f]));
@@ -187,12 +200,7 @@ export const cacheVisitsList = async (visits = [], replaceAll = false) => {
   if (!Array.isArray(visits)) return;
 
   if (replaceAll) {
-    const pendingVisits = visitsCache.filter((v) => String(v._id || '').startsWith('OFF-VIS-'));
-    const serverIds = new Set(visits.map((v) => String(v._id)));
-    visitsCache = [
-      ...pendingVisits.filter((v) => !serverIds.has(String(v._id))),
-      ...visits,
-    ];
+    visitsCache = mergePendingWithServerList(visitsCache, visits, '_id', 'OFF-VIS-');
     await idbPutMany('visits', visitsCache, true);
   } else {
     const map = new Map(visitsCache.map((v) => [String(v._id), v]));
@@ -204,11 +212,56 @@ export const cacheVisitsList = async (visits = [], replaceAll = false) => {
   }
 };
 
+export const cacheCutsList = async (cuts = [], replaceAll = false) => {
+  await ensureOfflineHydrated();
+  if (!Array.isArray(cuts)) return;
+
+  if (replaceAll) {
+    cutsCache = mergePendingWithServerList(cutsCache, cuts, '_id', 'OFF-CUT-');
+    await idbPutMany('cuts', cutsCache, true);
+  } else {
+    const map = new Map(cutsCache.map((c) => [String(c._id), c]));
+    for (const c of cuts) {
+      if (c?._id) map.set(String(c._id), c);
+    }
+    cutsCache = Array.from(map.values());
+    await idbPutMany('cuts', cuts);
+  }
+};
+
+export const cacheExpensesList = async (expenses = [], replaceAll = false) => {
+  await ensureOfflineHydrated();
+  if (!Array.isArray(expenses)) return;
+
+  if (replaceAll) {
+    expensesCache = mergePendingWithServerList(expensesCache, expenses, '_id', 'OFF-EXP-');
+    await idbPutMany('expenses', expensesCache, true);
+  } else {
+    const map = new Map(expensesCache.map((e) => [String(e._id), e]));
+    for (const e of expenses) {
+      if (e?._id) map.set(String(e._id), e);
+    }
+    expensesCache = Array.from(map.values());
+    await idbPutMany('expenses', expenses);
+  }
+};
+
 export const cacheMasterItems = async (type, items = []) => {
   await ensureOfflineHydrated();
   if (!type || !Array.isArray(items)) return;
   masterDataStoreCache[type] = items;
   await idbPutMany('masterData', [{ type, items }]);
+};
+
+const addLocalMasterItem = async (type, value, category = '') => {
+  const clean = upper(value);
+  if (!type || !clean) return;
+  const list = masterDataStoreCache[type] || [];
+  const exists = list.some((i) => upper(i.value) === clean);
+  if (!exists) {
+    const next = [...list, { _id: makeTempId('OFF-MD-'), type, value: clean, category: upper(category), shortcut: '' }];
+    await cacheMasterItems(type, next);
+  }
 };
 
 export const getCachedMasterItems = async (type) => {
@@ -233,6 +286,23 @@ const enqueueSyncOperation = async (op) => {
   await idbPutMany('syncQueue', [entry]);
   emitSyncEvent('cms_sync_status_changed', { pendingCount: getPendingSyncCount() });
   return entry;
+};
+
+const removeSyncOperationsWhere = async (predicate) => {
+  await ensureOfflineHydrated();
+  const removedIds = [];
+  syncQueueCache = syncQueueCache.filter((op) => {
+    if (predicate(op)) {
+      removedIds.push(op.clientSyncId);
+      return false;
+    }
+    return true;
+  });
+  if (removedIds.length > 0) {
+    await idbDeleteMany('syncQueue', removedIds);
+    emitSyncEvent('cms_sync_status_changed', { pendingCount: getPendingSyncCount() });
+  }
+  return removedIds.length;
 };
 
 // --- Local Due Recalculation Helper ---
@@ -277,6 +347,9 @@ const recalculateLocalDues = async (patientId, familyId) => {
       ...cachedPat,
       totalDue,
       deposit,
+      recentVisits: patVisits
+        .sort((a, b) => new Date(b.createdAt || b.visitDate || 0) - new Date(a.createdAt || a.visitDate || 0))
+        .slice(0, 3),
       family: cachedPat.family
         ? { ...cachedPat.family, familyDue: famDue, familyDeposit: famDeposit }
         : cachedPat.family,
@@ -293,7 +366,6 @@ const getMergedFamilies = () => {
   for (const f of familiesCache) {
     if (f?.familyId) byId.set(f.familyId, f);
   }
-  // Backfill any families present in patientCache that aren't in familiesCache yet
   for (const famSummary of searchFamiliesInMemory('', 5000)) {
     if (!byId.has(famSummary.familyId)) {
       const members = patientCache.filter((p) => p.familyId === famSummary.familyId);
@@ -380,7 +452,6 @@ export const offlineGetPatients = async (search = '', familyId = '') => {
     list = patientCache;
   }
 
-  // Enrich with recent visits from visitsCache if missing
   const enriched = list.map((p) => {
     const localVisits = visitsCache
       .filter((v) => v.patientId === p.patientId)
@@ -423,6 +494,12 @@ const formatOfflineVisit = (v) => {
   return {
     ...v,
     patientName: v.patientName || pat?.name || 'Patient',
+    age: v.age ?? pat?.age ?? '',
+    dob: v.dob ?? pat?.dob ?? '',
+    ageRecordedAt: v.ageRecordedAt ?? pat?.ageRecordedAt ?? pat?.createdAt ?? null,
+    phone: v.phone ?? pat?.phone ?? '',
+    allergies: Array.isArray(pat?.allergies) ? pat.allergies : (v.allergies || []),
+    patientTotalDue: pat !== undefined ? Number(pat.totalDue || 0) : (v.patientTotalDue ?? null),
     familyId: v.familyId || pat?.familyId || '',
     patientRef: v.patientRef || pat || null,
     familyRef: v.familyRef || fam || null,
@@ -476,12 +553,18 @@ export const offlineGetRecentVisits = async ({ search = '', period = 'all', date
   const q = String(search || '').trim().toUpperCase();
   if (q) {
     list = list.filter((v) => {
-      const hay = `${v.patientName || ''} ${v.patientId || ''} ${v.complaint || ''} ${v.investigation || ''} ${v.reference || ''}`.toUpperCase();
+      const hay = `${v.patientName || ''} ${v.patientId || ''} ${v.familyId || ''} ${v.phone || ''} ${v.complaint || ''} ${v.investigation || ''} ${v.reference || ''}`.toUpperCase();
       return hay.includes(q);
     });
   }
 
-  list.sort((a, b) => new Date(b.createdAt || b.visitDate || 0) - new Date(a.createdAt || a.visitDate || 0));
+  list.sort((a, b) => {
+    const da = String(a.visitDate || '').slice(0, 10);
+    const db = String(b.visitDate || '').slice(0, 10);
+    if (db !== da) return db.localeCompare(da);
+    return new Date(b.createdAt || b.updatedAt || 0) - new Date(a.createdAt || a.updatedAt || 0);
+  });
+
   const totalCount = list.length;
   const start = (Math.max(1, page) - 1) * limit;
   const paged = list.slice(start, start + limit);
@@ -489,8 +572,11 @@ export const offlineGetRecentVisits = async ({ search = '', period = 'all', date
   return {
     success: true,
     offline: true,
+    count: paged.length,
     totalCount,
+    page,
     hasMore: start + paged.length < totalCount,
+    visits: paged,
     data: paged,
   };
 };
@@ -555,7 +641,7 @@ export const offlineRegisterFamilyHead = async (payload, enqueue = true) => {
     ageRecordedAt: payload.ageRecordedAt || (payload.age ? nowIso : null),
     gender: payload.gender ? String(payload.gender).trim() : '',
     bloodGroup: upper(payload.bloodGroup),
-    allergies: Array.isArray(payload.allergies) ? payload.allergies.map(upper).filter(Boolean) : [],
+    allergies: normalizeAllergies(payload.allergies),
     area: upper(payload.area),
     houseNo: upper(payload.houseNo),
     phone: String(payload.phone || '').trim(),
@@ -608,43 +694,56 @@ export const offlineUpdateFamily = async (familyId, payload) => {
   const existing = idx !== -1 ? familiesCache[idx] : getMergedFamilies().find((f) => f.familyId === familyId);
   if (!existing) throw new Error('Family not found in offline cache');
 
+  const nextHeadName = payload.headName ? upper(payload.headName) : existing.headName;
+  const nextArea = payload.area !== undefined ? upper(payload.area) : existing.area;
+  const nextHouseNo = payload.houseNo !== undefined ? upper(payload.houseNo) : existing.houseNo;
+  const nextPhone = payload.phone !== undefined ? String(payload.phone).trim() : existing.phone;
+  const nextAllergies = payload.allergies !== undefined ? normalizeAllergies(payload.allergies) : undefined;
+
+  const existingHeadObj =
+    existing.headPatientId && typeof existing.headPatientId === 'object' ? existing.headPatientId : {};
+  const updatedHeadObj = {
+    ...existingHeadObj,
+    name: nextHeadName,
+    area: nextArea,
+    houseNo: nextHouseNo,
+    phone: nextPhone,
+    ...(payload.age !== undefined ? { age: upper(payload.age) } : {}),
+    ...(payload.dob !== undefined ? { dob: payload.dob } : {}),
+    ...(payload.gender !== undefined ? { gender: payload.gender } : {}),
+    ...(payload.bloodGroup !== undefined ? { bloodGroup: upper(payload.bloodGroup) } : {}),
+    ...(nextAllergies !== undefined ? { allergies: nextAllergies } : {}),
+  };
+
   const updated = {
     ...existing,
-    headName: payload.headName ? upper(payload.headName) : existing.headName,
-    area: payload.area !== undefined ? upper(payload.area) : existing.area,
-    houseNo: payload.houseNo !== undefined ? upper(payload.houseNo) : existing.houseNo,
-    phone: payload.phone !== undefined ? String(payload.phone).trim() : existing.phone,
+    headName: nextHeadName,
+    area: nextArea,
+    houseNo: nextHouseNo,
+    phone: nextPhone,
     registrationDoneBy: payload.registrationDoneBy || existing.registrationDoneBy,
+    headPatientId: updatedHeadObj,
+    members: Array.isArray(existing.members)
+      ? existing.members.map((m) => (m.isHead ? { ...m, ...updatedHeadObj } : { ...m, area: nextArea, houseNo: nextHouseNo, phone: nextPhone }))
+      : existing.members,
   };
 
   if (idx !== -1) familiesCache[idx] = updated;
   else familiesCache.unshift(updated);
   await idbPutMany('families', [updated]);
 
-  // Update head patient & family summaries on cached members
   for (const p of patientCache) {
     if (p.familyId === familyId) {
       updateCachedPatient({
         ...p,
-        ...(p.isHead
-          ? {
-              name: updated.headName,
-              area: updated.area,
-              houseNo: updated.houseNo,
-              phone: updated.phone,
-              age: payload.age !== undefined ? upper(payload.age) : p.age,
-              dob: payload.dob !== undefined ? payload.dob : p.dob,
-              gender: payload.gender !== undefined ? payload.gender : p.gender,
-              bloodGroup: payload.bloodGroup !== undefined ? upper(payload.bloodGroup) : p.bloodGroup,
-            }
-          : {}),
+        ...(p.isHead ? updatedHeadObj : {}),
         family: {
           ...(p.family || {}),
           familyId,
-          headName: updated.headName,
-          area: updated.area,
-          houseNo: updated.houseNo,
-          phone: updated.phone,
+          headName: nextHeadName,
+          area: nextArea,
+          houseNo: nextHouseNo,
+          phone: nextPhone,
         },
       });
     }
@@ -657,6 +756,56 @@ export const offlineUpdateFamily = async (familyId, payload) => {
   });
 
   return { success: true, offline: true, family: updated };
+};
+
+export const offlineDeleteFamily = async (familyId) => {
+  await ensureOfflineHydrated();
+  const cleanId = String(familyId || '').trim();
+  const memberIds = new Set(
+    patientCache.filter((p) => p.familyId === cleanId).map((p) => p.patientId)
+  );
+
+  familiesCache = familiesCache.filter((f) => f.familyId !== cleanId);
+  await idbDeleteMany('families', [cleanId]);
+  removeCachedFamily(cleanId);
+
+  const deletedVisitIds = [];
+  visitsCache = visitsCache.filter((v) => {
+    if (v.familyId === cleanId || memberIds.has(v.patientId)) {
+      deletedVisitIds.push(String(v._id));
+      return false;
+    }
+    return true;
+  });
+  await idbDeleteMany('visits', deletedVisitIds);
+
+  if (cleanId.startsWith('OFF-FAM-')) {
+    await removeSyncOperationsWhere(
+      (op) =>
+        op.clientFamilyId === cleanId ||
+        op.targetId === cleanId ||
+        op.payload?.familyId === cleanId ||
+        (op.clientPatientId && memberIds.has(op.clientPatientId)) ||
+        (op.payload?.patientId && memberIds.has(op.payload.patientId))
+    );
+  } else {
+    await removeSyncOperationsWhere(
+      (op) =>
+        op.targetId === cleanId ||
+        op.payload?.familyId === cleanId ||
+        (op.payload?.patientId && memberIds.has(op.payload.patientId))
+    );
+    await enqueueSyncOperation({
+      opType: 'DELETE_FAMILY',
+      targetId: cleanId,
+    });
+  }
+
+  return {
+    success: true,
+    offline: true,
+    message: `Family FAM-${cleanId} deleted offline. Will sync when online.`,
+  };
 };
 
 export const offlineAddPatientMember = async (payload, enqueue = true) => {
@@ -701,7 +850,7 @@ export const offlineAddPatientMember = async (payload, enqueue = true) => {
     ageRecordedAt: payload.ageRecordedAt || (payload.age ? nowIso : null),
     gender: payload.gender ? String(payload.gender).trim() : '',
     bloodGroup: upper(payload.bloodGroup),
-    allergies: Array.isArray(payload.allergies) ? payload.allergies.map(upper).filter(Boolean) : [],
+    allergies: normalizeAllergies(payload.allergies),
     area: upper(payload.area) || parentFam?.area || '',
     houseNo: upper(payload.houseNo) || parentFam?.houseNo || '',
     phone: String(payload.phone || '').trim() || parentFam?.phone || '',
@@ -750,23 +899,167 @@ export const offlineUpdatePatient = async (id, payload) => {
   const existing = patientCache.find((p) => p.patientId === id || String(p._id) === String(id));
   if (!existing) throw new Error('Patient not found in offline cache.');
 
+  const { familyAction, newFamilyHeadName, ...rest } = payload;
+  let nextFamilyId = existing.familyId || '';
+  let nextFamilyObj = existing.family || null;
+  let nextIsHead = existing.isHead;
+  let nextRelation = rest.relation !== undefined ? upper(rest.relation) : existing.relation;
+
+  if (familyAction === 'unlink') {
+    nextFamilyId = '';
+    nextFamilyObj = null;
+    nextIsHead = false;
+    nextRelation = 'INDIVIDUAL';
+  } else if (familyAction === 'link-existing' && rest.familyId) {
+    const targetFam = getMergedFamilies().find((f) => f.familyId === String(rest.familyId).trim());
+    if (!targetFam) throw new Error(`Family FAM-${rest.familyId} not found in offline cache.`);
+    nextFamilyId = targetFam.familyId;
+    nextFamilyObj = {
+      familyId: targetFam.familyId,
+      headName: targetFam.headName,
+      area: targetFam.area || '',
+      houseNo: targetFam.houseNo || '',
+      phone: targetFam.phone || '',
+      familyDue: targetFam.familyDue || 0,
+      familyDeposit: targetFam.familyDeposit || 0,
+    };
+    nextIsHead = false;
+    nextRelation = 'MEMBER';
+  } else if (familyAction === 'create-head' && newFamilyHeadName?.trim()) {
+    const headName = upper(newFamilyHeadName);
+    const patName = upper(rest.name || existing.name);
+    const famRes = await offlineRegisterFamilyHead({
+      headName,
+      age: headName === patName ? (rest.age ?? existing.age) : '',
+      dob: headName === patName ? (rest.dob ?? existing.dob) : '',
+      gender: headName === patName ? (rest.gender ?? existing.gender) : '',
+      phone: rest.phone ?? existing.phone,
+      houseNo: rest.houseNo ?? existing.houseNo,
+      area: rest.area ?? existing.area,
+    });
+    nextFamilyId = famRes.family.familyId;
+    nextFamilyObj = famRes.family;
+    nextIsHead = headName === patName;
+    nextRelation = nextIsHead ? 'SELF' : 'MEMBER';
+  }
+
   const updated = {
     ...existing,
-    ...payload,
-    name: payload.name ? upper(payload.name) : existing.name,
-    age: payload.age !== undefined ? upper(payload.age) : existing.age,
-    area: payload.area !== undefined ? upper(payload.area) : existing.area,
-    houseNo: payload.houseNo !== undefined ? upper(payload.houseNo) : existing.houseNo,
+    ...rest,
+    name: rest.name !== undefined ? upper(rest.name) : existing.name,
+    relation: nextRelation,
+    age: rest.age !== undefined ? upper(rest.age) : existing.age,
+    bloodGroup: rest.bloodGroup !== undefined ? upper(rest.bloodGroup) : existing.bloodGroup,
+    area: rest.area !== undefined ? upper(rest.area) : existing.area,
+    houseNo: rest.houseNo !== undefined ? upper(rest.houseNo) : existing.houseNo,
+    allergies: rest.allergies !== undefined ? normalizeAllergies(rest.allergies) : existing.allergies,
+    familyId: nextFamilyId,
+    isHead: nextIsHead,
+    family: nextFamilyObj,
   };
   updateCachedPatient(updated);
+
+  // Sync member entry inside familiesCache
+  if (nextFamilyId) {
+    const fIdx = familiesCache.findIndex((f) => f.familyId === nextFamilyId);
+    if (fIdx !== -1) {
+      const fam = familiesCache[fIdx];
+      const members = Array.isArray(fam.members) ? [...fam.members] : [];
+      const mIdx = members.findIndex((m) => m.patientId === updated.patientId);
+      if (mIdx !== -1) members[mIdx] = updated;
+      else members.push(updated);
+      familiesCache[fIdx] = {
+        ...fam,
+        headName: updated.isHead ? updated.name : fam.headName,
+        members,
+        membersCount: members.length,
+      };
+      await idbPutMany('families', [familiesCache[fIdx]]);
+    }
+  }
 
   await enqueueSyncOperation({
     opType: 'UPDATE_PATIENT',
     targetId: existing.patientId || id,
-    payload,
+    payload: {
+      ...payload,
+      ...(familyAction === 'create-head' && nextFamilyId ? { familyAction: 'link-existing', familyId: nextFamilyId } : {}),
+    },
   });
 
-  return { success: true, offline: true, patient: updated };
+  return { success: true, offline: true, patient: updated, family: nextFamilyObj };
+};
+
+export const offlineDeletePatient = async (idOrPid) => {
+  await ensureOfflineHydrated();
+  const key = String(idOrPid || '').trim();
+  const existing = patientCache.find((p) => p.patientId === key || String(p._id) === key);
+  if (!existing) throw new Error('Patient not found in offline cache.');
+
+  const { patientId, _id, familyId, isHead } = existing;
+  removeCachedPatient(patientId, _id);
+
+  // Cascade delete patient's visits locally
+  const deletedVisitIds = [];
+  visitsCache = visitsCache.filter((v) => {
+    if (v.patientId === patientId) {
+      deletedVisitIds.push(String(v._id));
+      return false;
+    }
+    return true;
+  });
+  await idbDeleteMany('visits', deletedVisitIds);
+
+  // Update or remove parent family in familiesCache
+  if (familyId) {
+    const remaining = patientCache.filter((p) => p.familyId === familyId);
+    if (remaining.length === 0) {
+      familiesCache = familiesCache.filter((f) => f.familyId !== familyId);
+      await idbDeleteMany('families', [familyId]);
+    } else {
+      const fIdx = familiesCache.findIndex((f) => f.familyId === familyId);
+      if (fIdx !== -1) {
+        const fam = familiesCache[fIdx];
+        const nextMembers = remaining.map((m, idx) =>
+          isHead && idx === 0 ? { ...m, isHead: true, relation: 'Self' } : m
+        );
+        if (isHead && nextMembers[0]) updateCachedPatient(nextMembers[0]);
+        const updatedFam = {
+          ...fam,
+          headName: isHead && nextMembers[0] ? nextMembers[0].name : fam.headName,
+          headPatientId: isHead && nextMembers[0] ? nextMembers[0] : fam.headPatientId,
+          membersCount: nextMembers.length,
+          members: nextMembers,
+        };
+        familiesCache[fIdx] = updatedFam;
+        await idbPutMany('families', [updatedFam]);
+        await recalculateLocalDues(nextMembers[0]?.patientId || '', familyId);
+      }
+    }
+  }
+
+  const isOfflinePatient = String(patientId).startsWith('OFF-PAT-');
+  const headOfOfflineFam = isHead && String(familyId).startsWith('OFF-FAM-');
+
+  if (isOfflinePatient && !headOfOfflineFam) {
+    await removeSyncOperationsWhere(
+      (op) =>
+        op.clientPatientId === patientId ||
+        op.targetId === patientId ||
+        op.payload?.patientId === patientId
+    );
+  } else {
+    await enqueueSyncOperation({
+      opType: 'DELETE_PATIENT',
+      targetId: patientId,
+    });
+  }
+
+  return {
+    success: true,
+    offline: true,
+    message: `Patient ${existing.name} deleted offline. Will sync when online.`,
+  };
 };
 
 export const offlineCreateVisit = async (payload) => {
@@ -776,7 +1069,6 @@ export const offlineCreateVisit = async (payload) => {
   let clientPatientId = null;
   let clientFamilyId = null;
 
-  // Mirror recordVisit's inline patient/family creation so relationships stay intact offline
   if ((!finalPatientId || finalPatientId === 'NEW' || !finalFamilyId || finalFamilyId === 'NEW') && payload.patientName?.trim()) {
     const cleanPatName = upper(payload.patientName);
     const reqHead = upper(payload.familyHeadName);
@@ -832,7 +1124,6 @@ export const offlineCreateVisit = async (payload) => {
         clientPatientId = res.patient.patientId;
       }
     } else {
-      // Brand new family offline
       const existingFam = getMergedFamilies().find((f) => upper(f.headName) === reqHead);
       if (existingFam) {
         finalFamilyId = existingFam.familyId;
@@ -941,19 +1232,7 @@ export const offlineCreateVisit = async (payload) => {
 
   visitsCache.unshift(visit);
   await idbPutMany('visits', [visit]);
-
   const dues = await recalculateLocalDues(finalPatientId, finalFamilyId || '');
-  if (patObj) {
-    const recentVisits = visitsCache
-      .filter((v) => v.patientId === finalPatientId)
-      .slice(0, 3);
-    updateCachedPatient({
-      ...patObj,
-      totalDue: dues.patientDue,
-      deposit: dues.patientDeposit,
-      recentVisits,
-    });
-  }
 
   await enqueueSyncOperation({
     opType: 'CREATE_VISIT',
@@ -971,7 +1250,7 @@ export const offlineCreateVisit = async (payload) => {
     success: true,
     offline: true,
     message: 'Visit saved offline. Will sync automatically when online.',
-    visit,
+    visit: formatOfflineVisit(visit),
     ...dues,
   };
 };
@@ -986,10 +1265,21 @@ export const offlineUpdateVisit = async (id, payload) => {
   const existing = visitsCache[idx];
   const numCharge = payload.charge !== undefined ? Math.max(0, Number(payload.charge) || 0) : existing.charge;
   const numReceived = payload.received !== undefined ? Math.max(0, Number(payload.received) || 0) : existing.received;
+  const compList = payload.complaintList !== undefined
+    ? (Array.isArray(payload.complaintList) ? payload.complaintList.map(upper).filter(Boolean) : existing.complaintList)
+    : existing.complaintList;
+  const invList = payload.investigationList !== undefined ? payload.investigationList : existing.investigationList;
+
   const updated = {
     ...existing,
     ...payload,
     _id: existing._id,
+    complaintList: compList,
+    complaint: payload.complaint !== undefined ? upper(payload.complaint) : (compList || []).join(', '),
+    investigationList: invList,
+    investigation: payload.investigation !== undefined
+      ? upper(payload.investigation)
+      : (invList || []).map((i) => (typeof i === 'string' ? i : i?.reportType || '')).filter(Boolean).join(', '),
     charge: numCharge,
     received: numReceived,
     due: Math.max(0, numCharge - numReceived),
@@ -1011,9 +1301,327 @@ export const offlineUpdateVisit = async (id, payload) => {
   return {
     success: true,
     offline: true,
-    visit: updated,
+    visit: formatOfflineVisit(updated),
     ...dues,
   };
+};
+
+export const offlineDeleteVisit = async (id, password = null) => {
+  await ensureOfflineHydrated();
+  if (password !== null) {
+    const ok = await verifyOfflinePasswordOnly(password);
+    if (!ok) {
+      const err = new Error('Incorrect doctor password. Deletion denied.');
+      err.response = { status: 401, data: { success: false, message: err.message } };
+      throw err;
+    }
+  }
+
+  const strId = String(id);
+  const existing = visitsCache.find((v) => String(v._id) === strId);
+  visitsCache = visitsCache.filter((v) => String(v._id) !== strId);
+  await idbDeleteMany('visits', [strId]);
+
+  const dues = existing
+    ? await recalculateLocalDues(existing.patientId, existing.familyId)
+    : { patientDue: 0, patientDeposit: 0, famDue: 0, famDeposit: 0 };
+
+  if (strId.startsWith('OFF-VIS-')) {
+    await removeSyncOperationsWhere(
+      (op) => op.clientVisitId === strId || op.targetId === strId
+    );
+  } else {
+    await removeSyncOperationsWhere((op) => op.targetId === strId);
+    await enqueueSyncOperation({
+      opType: 'DELETE_VISIT',
+      targetId: strId,
+    });
+  }
+
+  return {
+    success: true,
+    offline: true,
+    message: 'Visit record deleted offline. Will sync when online.',
+    totalDue: dues.patientDue,
+    deposit: dues.patientDeposit,
+    familyDue: dues.famDue,
+    familyDeposit: dues.famDeposit,
+  };
+};
+
+// --- Shared Offline Cut Master & Expense Master Helpers ---
+
+const filterFinanceRecords = (list, params = {}, nameField = 'centerName') => {
+  const { period = 'all', date, centerName, companyName, category, status, from, to, search, limit = 500 } = params;
+  const now = new Date();
+  const pad = (n) => String(n).padStart(2, '0');
+  const todayStr = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+
+  let startDate = from || '';
+  let endDate = to || '';
+  if (!startDate && !endDate && period !== 'all') {
+    if (period === 'custom' && date) {
+      startDate = date;
+      endDate = date;
+    } else if (period === 'yesterday') {
+      const y = new Date();
+      y.setDate(y.getDate() - 1);
+      const yStr = `${y.getFullYear()}-${pad(y.getMonth() + 1)}-${pad(y.getDate())}`;
+      startDate = yStr;
+      endDate = yStr;
+    } else if (period === 'thismonth') {
+      startDate = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-01`;
+      endDate = todayStr;
+    } else if (period === 'today') {
+      startDate = todayStr;
+      endDate = todayStr;
+    }
+  }
+
+  const nameFilter = upper(centerName || companyName);
+  const catFilter = upper(category);
+  const searchFilter = upper(search);
+
+  return [...list]
+    .filter((item) => {
+      const d = String(item.date || '').slice(0, 10);
+      if (startDate && d < startDate) return false;
+      if (endDate && d > endDate) return false;
+      if (nameFilter && !nameFilter.includes('ALL') && !upper(item[nameField]).includes(nameFilter)) return false;
+      if (catFilter && !catFilter.includes('ALL') && !upper(item.category).includes(catFilter)) return false;
+      if ((status === 'Paid' || status === 'Unpaid') && item.status !== status) return false;
+      if (searchFilter) {
+        const hay = `${item[nameField] || ''} ${item.category || ''} ${item.description || ''} ${item.reference || ''}`.toUpperCase();
+        if (!hay.includes(searchFilter)) return false;
+      }
+      return true;
+    })
+    .sort((a, b) => {
+      const db = String(b.date || '');
+      const da = String(a.date || '');
+      if (db !== da) return db.localeCompare(da);
+      return new Date(b.createdAt || 0) - new Date(a.createdAt || 0);
+    })
+    .slice(0, Number(limit) || 500);
+};
+
+const computeFinanceSummary = (list, groupField) => {
+  const now = new Date();
+  const pad = (n) => String(n).padStart(2, '0');
+  const todayStr = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  const mStart = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-01`;
+
+  const todayList = list.filter((x) => x.date === todayStr);
+  const monthList = list.filter((x) => x.date >= mStart && x.date <= todayStr);
+  const sumAmt = (arr) => arr.reduce((s, x) => s + (Number(x.amount) || 0), 0);
+
+  const breakdown = {};
+  monthList.forEach((x) => {
+    const key = x[groupField] || 'OTHER';
+    breakdown[key] = (breakdown[key] || 0) + (Number(x.amount) || 0);
+  });
+
+  return {
+    todayTotal: sumAmt(todayList),
+    monthTotal: sumAmt(monthList),
+    overallTotal: sumAmt(list),
+    paidTotal: sumAmt(list.filter((x) => x.status === 'Paid')),
+    unpaidTotal: sumAmt(list.filter((x) => x.status !== 'Paid')),
+    todayCount: todayList.length,
+    monthCount: monthList.length,
+    breakdown,
+  };
+};
+
+// --- Cut Master Offline APIs ---
+
+export const offlineGetCuts = async (params = {}) => {
+  await ensureOfflineHydrated();
+  const cuts = filterFinanceRecords(cutsCache, params, 'centerName');
+  const paidAmount = cuts.filter((c) => c.status === 'Paid').reduce((s, c) => s + (Number(c.amount) || 0), 0);
+  const unpaidAmount = cuts.filter((c) => c.status !== 'Paid').reduce((s, c) => s + (Number(c.amount) || 0), 0);
+  const totalAmount = paidAmount + unpaidAmount;
+  return {
+    success: true,
+    offline: true,
+    count: cuts.length,
+    totalEntries: cuts.length,
+    paidAmount,
+    unpaidAmount,
+    totalAmount,
+    totalIncome: totalAmount,
+    cuts,
+  };
+};
+
+export const offlineGetCutSummary = async () => {
+  await ensureOfflineHydrated();
+  const { breakdown, ...rest } = computeFinanceSummary(cutsCache, 'centerName');
+  return { success: true, offline: true, summary: { ...rest, centerBreakdown: breakdown } };
+};
+
+export const offlineCreateCut = async (payload) => {
+  await ensureOfflineHydrated();
+  const cleanCenter = upper(payload.companyName || payload.centerName);
+  const numAmount = Math.max(0, Number(payload.amount) || 0);
+  if (!cleanCenter) throw new Error('Company / Source name is required');
+  if (numAmount <= 0) throw new Error('A valid cut amount greater than 0 is required');
+
+  const nowIso = new Date().toISOString();
+  const cut = {
+    _id: makeTempId('OFF-CUT-'),
+    date: payload.date || nowIso.split('T')[0],
+    centerName: cleanCenter,
+    category: upper(payload.category || 'EXTRA INCOME'),
+    amount: numAmount,
+    status: payload.status === 'Unpaid' ? 'Unpaid' : 'Paid',
+    reference: String(payload.reference || '').trim(),
+    isOfflinePending: true,
+    createdAt: nowIso,
+    updatedAt: nowIso,
+  };
+
+  cutsCache.unshift(cut);
+  await idbPutMany('cuts', [cut]);
+  await addLocalMasterItem('cut_company', cleanCenter);
+  await enqueueSyncOperation({ opType: 'CREATE_CUT', clientCutId: cut._id, payload });
+
+  return { success: true, offline: true, message: 'Cut income recorded offline.', cut };
+};
+
+export const offlineUpdateCut = async (id, payload) => {
+  await ensureOfflineHydrated();
+  const idx = cutsCache.findIndex((c) => String(c._id) === String(id));
+  if (idx === -1) throw new Error('Cut entry not found in offline cache');
+
+  const existing = cutsCache[idx];
+  const updated = {
+    ...existing,
+    ...payload,
+    centerName: payload.centerName !== undefined ? upper(payload.centerName) : existing.centerName,
+    category: payload.category !== undefined ? upper(payload.category) : existing.category,
+    amount: payload.amount !== undefined ? Math.max(0, Number(payload.amount) || existing.amount) : existing.amount,
+    status: payload.status !== undefined ? (payload.status === 'Paid' ? 'Paid' : 'Unpaid') : existing.status,
+    updatedAt: new Date().toISOString(),
+  };
+
+  cutsCache[idx] = updated;
+  await idbPutMany('cuts', [updated]);
+  await enqueueSyncOperation({ opType: 'UPDATE_CUT', targetId: String(id), payload });
+
+  return { success: true, offline: true, cut: updated };
+};
+
+export const offlineDeleteCut = async (id) => {
+  await ensureOfflineHydrated();
+  const strId = String(id);
+  cutsCache = cutsCache.filter((c) => String(c._id) !== strId);
+  await idbDeleteMany('cuts', [strId]);
+
+  if (strId.startsWith('OFF-CUT-')) {
+    await removeSyncOperationsWhere((op) => op.clientCutId === strId || op.targetId === strId);
+  } else {
+    await removeSyncOperationsWhere((op) => op.targetId === strId);
+    await enqueueSyncOperation({ opType: 'DELETE_CUT', targetId: strId });
+  }
+  return { success: true, offline: true, message: 'Cut entry deleted offline.' };
+};
+
+// --- Expense Master Offline APIs ---
+
+export const offlineGetExpenses = async (params = {}) => {
+  await ensureOfflineHydrated();
+  const expenses = filterFinanceRecords(expensesCache, params, 'companyName');
+  const paidAmount = expenses.filter((e) => e.status === 'Paid').reduce((s, e) => s + (Number(e.amount) || 0), 0);
+  const unpaidAmount = expenses.filter((e) => e.status !== 'Paid').reduce((s, e) => s + (Number(e.amount) || 0), 0);
+  const totalExpense = paidAmount + unpaidAmount;
+  return {
+    success: true,
+    offline: true,
+    count: expenses.length,
+    totalEntries: expenses.length,
+    paidAmount,
+    unpaidAmount,
+    totalExpense,
+    totalAmount: totalExpense,
+    expenses,
+  };
+};
+
+export const offlineGetExpenseSummary = async () => {
+  await ensureOfflineHydrated();
+  const { breakdown, ...rest } = computeFinanceSummary(expensesCache, 'category');
+  return { success: true, offline: true, summary: { ...rest, categoryBreakdown: breakdown } };
+};
+
+export const offlineCreateExpense = async (payload) => {
+  await ensureOfflineHydrated();
+  const cleanCategory = upper(payload.category);
+  const cleanCompany = upper(payload.companyName);
+  const numAmount = Math.max(0, Number(payload.amount) || 0);
+  if (!cleanCategory) throw new Error('Expense category is required');
+  if (numAmount <= 0) throw new Error('A valid expense amount greater than 0 is required');
+
+  const nowIso = new Date().toISOString();
+  const expense = {
+    _id: makeTempId('OFF-EXP-'),
+    date: payload.date || nowIso.split('T')[0],
+    companyName: cleanCompany,
+    category: cleanCategory,
+    amount: numAmount,
+    status: payload.status === 'Paid' ? 'Paid' : 'Unpaid',
+    description: String(payload.description || '').trim(),
+    isOfflinePending: true,
+    createdAt: nowIso,
+    updatedAt: nowIso,
+  };
+
+  expensesCache.unshift(expense);
+  await idbPutMany('expenses', [expense]);
+  if (cleanCompany) {
+    await addLocalMasterItem('expense_company', cleanCompany, cleanCategory);
+  }
+  await enqueueSyncOperation({ opType: 'CREATE_EXPENSE', clientExpenseId: expense._id, payload });
+
+  return { success: true, offline: true, message: 'Expense recorded offline.', expense };
+};
+
+export const offlineUpdateExpense = async (id, payload) => {
+  await ensureOfflineHydrated();
+  const idx = expensesCache.findIndex((e) => String(e._id) === String(id));
+  if (idx === -1) throw new Error('Expense entry not found in offline cache');
+
+  const existing = expensesCache[idx];
+  const updated = {
+    ...existing,
+    ...payload,
+    companyName: payload.companyName !== undefined ? upper(payload.companyName) : existing.companyName,
+    category: payload.category !== undefined ? upper(payload.category) : existing.category,
+    amount: payload.amount !== undefined ? Math.max(0, Number(payload.amount) || existing.amount) : existing.amount,
+    status: payload.status !== undefined ? (payload.status === 'Paid' ? 'Paid' : 'Unpaid') : existing.status,
+    updatedAt: new Date().toISOString(),
+  };
+
+  expensesCache[idx] = updated;
+  await idbPutMany('expenses', [updated]);
+  await enqueueSyncOperation({ opType: 'UPDATE_EXPENSE', targetId: String(id), payload });
+
+  return { success: true, offline: true, expense: updated };
+};
+
+export const offlineDeleteExpense = async (id) => {
+  await ensureOfflineHydrated();
+  const strId = String(id);
+  expensesCache = expensesCache.filter((e) => String(e._id) !== strId);
+  await idbDeleteMany('expenses', [strId]);
+
+  if (strId.startsWith('OFF-EXP-')) {
+    await removeSyncOperationsWhere((op) => op.clientExpenseId === strId || op.targetId === strId);
+  } else {
+    await removeSyncOperationsWhere((op) => op.targetId === strId);
+    await enqueueSyncOperation({ opType: 'DELETE_EXPENSE', targetId: strId });
+  }
+  return { success: true, offline: true, message: 'Expense entry deleted offline.' };
 };
 
 // --- Sync Execution & ID Remapping ---
@@ -1025,8 +1633,9 @@ const applyIdMapLocally = async (idMap) => {
   const famMap = idMap.families || {};
   const patMap = idMap.patients || {};
   const visMap = idMap.visits || {};
+  const cutMap = idMap.cuts || {};
+  const expMap = idMap.expenses || {};
 
-  // Remap patientCache
   let patChanged = false;
   const nextPatients = patientCache.map((p) => {
     const pReal = patMap[p.patientId] || patMap[p._id];
@@ -1048,7 +1657,6 @@ const applyIdMapLocally = async (idMap) => {
     replaceAllCachedPatients(nextPatients);
   }
 
-  // Remap familiesCache
   for (let i = 0; i < familiesCache.length; i++) {
     const f = familiesCache[i];
     const fReal = famMap[f.familyId];
@@ -1063,7 +1671,6 @@ const applyIdMapLocally = async (idMap) => {
   }
   await idbPutMany('families', familiesCache, true);
 
-  // Remap visitsCache
   for (let i = 0; i < visitsCache.length; i++) {
     const v = visitsCache[i];
     const vReal = visMap[String(v._id)];
@@ -1081,11 +1688,26 @@ const applyIdMapLocally = async (idMap) => {
   }
   await idbPutMany('visits', visitsCache, true);
 
-  // Remap any remaining queued operations so future retries use real IDs
+  for (let i = 0; i < cutsCache.length; i++) {
+    const c = cutsCache[i];
+    const cReal = cutMap[String(c._id)];
+    if (cReal) cutsCache[i] = { ...c, _id: cReal._id || c._id, isOfflinePending: false };
+  }
+  await idbPutMany('cuts', cutsCache, true);
+
+  for (let i = 0; i < expensesCache.length; i++) {
+    const e = expensesCache[i];
+    const eReal = expMap[String(e._id)];
+    if (eReal) expensesCache[i] = { ...e, _id: eReal._id || e._id, isOfflinePending: false };
+  }
+  await idbPutMany('expenses', expensesCache, true);
+
   for (const op of syncQueueCache) {
     if (op.targetId && famMap[op.targetId]) op.targetId = famMap[op.targetId].familyId;
     if (op.targetId && patMap[op.targetId]) op.targetId = patMap[op.targetId].patientId;
     if (op.targetId && visMap[op.targetId]) op.targetId = visMap[op.targetId]._id;
+    if (op.targetId && cutMap[op.targetId]) op.targetId = cutMap[op.targetId]._id;
+    if (op.targetId && expMap[op.targetId]) op.targetId = expMap[op.targetId]._id;
     if (op.payload) {
       if (op.payload.familyId && famMap[op.payload.familyId]) {
         op.payload.familyId = famMap[op.payload.familyId].familyId;
@@ -1120,11 +1742,11 @@ export const syncPendingQueue = async (sendBatchFn) => {
 
     let syncedCount = 0;
     const errors = [];
+    const syncedIds = [];
     for (const r of res.results || []) {
       if (r.status === 'synced' || r.status === 'already_synced') {
         syncedCount += 1;
-        syncQueueCache = syncQueueCache.filter((q) => q.clientSyncId !== r.clientSyncId);
-        await idbDelete('syncQueue', r.clientSyncId);
+        syncedIds.push(r.clientSyncId);
       } else if (r.status === 'error') {
         errors.push(r);
         const item = syncQueueCache.find((q) => q.clientSyncId === r.clientSyncId);
@@ -1134,6 +1756,12 @@ export const syncPendingQueue = async (sendBatchFn) => {
           await idbPutMany('syncQueue', [item]);
         }
       }
+    }
+
+    if (syncedIds.length > 0) {
+      const syncedSet = new Set(syncedIds);
+      syncQueueCache = syncQueueCache.filter((q) => !syncedSet.has(q.clientSyncId));
+      await idbDeleteMany('syncQueue', syncedIds);
     }
 
     const remainingCount = getPendingSyncCount();
