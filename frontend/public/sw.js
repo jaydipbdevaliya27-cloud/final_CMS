@@ -1,4 +1,4 @@
-const CACHE_NAME = 'dhyey-clinic-v4';
+const CACHE_NAME = 'dhyey-clinic-v5';
 
 const CORE_ASSETS = [
   '/',
@@ -14,7 +14,7 @@ const CORE_ASSETS = [
   '/icons/apple-touch-icon.png?v=2',
 ];
 
-// Extract Vite-built JS/CSS asset URLs from index.html so the full UI loads offline on first launch
+// Extract Vite-built JS/CSS asset URLs from index.html so the full UI loads offline
 const extractHtmlAssetUrls = (html) => {
   const urls = new Set();
   const attrRegex = /(?:src|href)=["']([^"']+)["']/gi;
@@ -53,6 +53,18 @@ const cacheUrlsSafely = async (cache, urls) => {
       }
     })
   );
+};
+
+const syncHtmlReferencedAssets = async (cache, responseClone) => {
+  try {
+    const html = await responseClone.text();
+    const urls = extractHtmlAssetUrls(html);
+    if (urls.length > 0) {
+      await cacheUrlsSafely(cache, urls);
+    }
+  } catch {
+    // Ignore HTML parse errors
+  }
 };
 
 const precacheAppShell = async (extraUrls = []) => {
@@ -155,7 +167,7 @@ self.addEventListener('fetch', (event) => {
   }
 
   // B. HTML Navigation (/, /login, /dashboard, /?source=pwa):
-  // When offline, serve cached shell immediately; otherwise Network-First with 2.5s timeout fallback
+  // When offline, serve cached shell immediately; online, keep HTML + its asset hashes synced
   if (request.mode === 'navigate') {
     event.respondWith(
       (async () => {
@@ -170,6 +182,7 @@ self.addEventListener('fetch', (event) => {
             cache.put('/index.html', networkResponse.clone()).catch(() => { });
             cache.put('/', networkResponse.clone()).catch(() => { });
             cache.put(request, networkResponse.clone()).catch(() => { });
+            syncHtmlReferencedAssets(cache, networkResponse.clone()).catch(() => { });
             return networkResponse;
           }
           throw new Error(`Navigation returned ${networkResponse?.status}`);
@@ -186,12 +199,14 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // C. Static Assets & Dev Modules (JS, CSS, JSX, icons, manifest): Cache-first with background refresh
+  // C. Static Assets (JS bundles, CSS, icons, manifest): Cache-first with background refresh
   event.respondWith(
     (async () => {
       const cache = await caches.open(CACHE_NAME);
       const cachedResponse =
-        (await cache.match(request)) || (await cache.match(request, { ignoreSearch: true }));
+        (await cache.match(request)) ||
+        (await cache.match(request, { ignoreSearch: true })) ||
+        (await cache.match(url.pathname));
 
       const networkFetch = fetch(request)
         .then((networkResponse) => {

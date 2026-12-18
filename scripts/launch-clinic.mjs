@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -104,8 +104,18 @@ async function main() {
   }
 
   if (!frontendUp) {
-    console.log('[Launcher] Starting frontend Vite server on port 5173...');
-    spawnDetachedServer('npm', ['run', 'dev'], frontendDir, 'frontend.log');
+    const distIndex = path.join(frontendDir, 'dist', 'index.html');
+    if (!fs.existsSync(distIndex)) {
+      console.log('[Launcher] Building frontend bundle for reliable offline PWA caching...');
+      spawnSync('npm', ['run', 'build'], {
+        cwd: frontendDir,
+        shell: process.platform === 'win32',
+        windowsHide: true,
+        stdio: 'ignore',
+      });
+    }
+    console.log('[Launcher] Starting frontend preview server on port 5173...');
+    spawnDetachedServer('npm', ['run', 'preview', '--', '--port', '5173', '--strictPort', '--host'], frontendDir, 'frontend.log');
   } else {
     console.log('[Launcher] Frontend already running on port 5173.');
   }

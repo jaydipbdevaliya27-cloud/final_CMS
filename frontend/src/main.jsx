@@ -9,6 +9,7 @@ import { patientCache } from './utils/patientCache';
 if (typeof window !== 'undefined') {
   window.masterDataCache = masterDataCache;
   window.patientCache = patientCache;
+  window.__CMS_MOUNTED__ = true;
 }
 
 createRoot(document.getElementById('root')).render(
@@ -33,6 +34,10 @@ if ('serviceWorker' in navigator) {
         sw.postMessage({ type: 'WARM_CACHE', urls: [] });
       }
     };
+
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      sendLoadedAssetsToSw(navigator.serviceWorker.controller);
+    });
 
     navigator.serviceWorker
       .register('/sw.js')
