@@ -186,7 +186,7 @@ export const registerFamilyHead = async (req, res) => {
 export const getFamilies = async (req, res) => {
   try {
     const { search, limit: reqLimit } = req.query;
-    const maxLimit = Math.min(Math.max(parseInt(reqLimit, 10) || 50, 1), 500);
+    const maxLimit = Math.min(Math.max(parseInt(reqLimit, 10) || 50, 1), 5000);
     const hasSearch = Boolean(search && search.trim());
     const rawSearch = hasSearch ? search.trim() : '';
     const searchUpper = rawSearch.toUpperCase();

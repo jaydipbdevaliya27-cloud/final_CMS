@@ -1,5 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { authAPI } from '../../services/api';
+import { useAuth } from '../../context/AuthContext';
+import { verifyOfflineCredentials, isNetworkOrOfflineError } from '../../utils/offlineAuth';
 import {
   Lock,
   Unlock,
@@ -19,6 +21,7 @@ import {
  * Styled in strict alignment with Cut Master & Expense Master theme (#0F172A, #F59E0B, #CBD5E1)
  */
 export const ProtectedTabLock = ({ tabName = 'Confidential Section', onUnlock, onCancel }) => {
+  const { doctor } = useAuth();
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -66,6 +69,13 @@ export const ProtectedTabLock = ({ tabName = 'Confidential Section', onUnlock, o
         if (passwordInputRef.current) passwordInputRef.current.select();
       }
     } catch (err) {
+      if (isNetworkOrOfflineError(err) && doctor?.username) {
+        const verified = await verifyOfflineCredentials(doctor.username, password);
+        if (verified) {
+          if (onUnlock) onUnlock();
+          return;
+        }
+      }
       const msg = err.response?.data?.message || err.message || 'Incorrect doctor password. Access denied.';
       setError(msg);
       if (passwordInputRef.current) passwordInputRef.current.select();

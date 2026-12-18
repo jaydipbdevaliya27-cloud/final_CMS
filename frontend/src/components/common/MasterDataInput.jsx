@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { masterDataAPI } from '../../services/api';
 import { useDebounce } from '../../hooks/useDebounce';
+import { cacheMasterItems, getCachedMasterItems } from '../../utils/offlineStore';
 
 // Global in-memory cache for fast, zero-latency shortcut matching across all MasterDataInput instances
 export const masterDataCache = {};
@@ -19,16 +20,21 @@ export const preloadMasterData = async (type) => {
 
   cacheFetchPromises[type] = masterDataAPI
     .getItems(type, '', 1, 2000)
-    .then((res) => {
+    .then(async (res) => {
       if (res.success && Array.isArray(res.data)) {
         masterDataCache[type] = res.data;
+        if (!res.offline) {
+          await cacheMasterItems(type, res.data);
+        }
         return res.data;
       }
       return [];
     })
-    .catch((err) => {
+    .catch(async (err) => {
       console.warn(`Could not preload master data for ${type}:`, err);
-      return [];
+      const cached = await getCachedMasterItems(type);
+      if (cached.length > 0) masterDataCache[type] = cached;
+      return cached;
     })
     .finally(() => {
       delete cacheFetchPromises[type];

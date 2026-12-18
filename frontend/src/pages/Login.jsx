@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate, Navigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { authAPI } from '../services/api';
+import { hasOfflineCredentials } from '../utils/offlineAuth';
 import {
   Stethoscope,
   Lock,
@@ -28,6 +29,19 @@ export const Login = () => {
   const [error, setError] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isOffline, setIsOffline] = useState(typeof navigator !== 'undefined' ? !navigator.onLine : false);
+  const offlineReady = hasOfflineCredentials();
+
+  useEffect(() => {
+    const onOnline = () => setIsOffline(false);
+    const onOffline = () => setIsOffline(true);
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+    return () => {
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
+    };
+  }, []);
 
   // Forgot Password Modal State
   const [showForgotModal, setShowForgotModal] = useState(false);
@@ -203,6 +217,24 @@ export const Login = () => {
             <span>Encrypted Authentication & Session</span>
           </div>
         </div>
+
+        {/* Offline Notice */}
+        {isOffline && (
+          <div
+            style={{
+              ...styles.successBox,
+              backgroundColor: offlineReady ? '#FEF3C7' : '#FEF2F2',
+              borderColor: offlineReady ? '#FDE68A' : '#FECACA',
+            }}
+          >
+            <AlertCircle size={18} color={offlineReady ? '#D97706' : '#DC2626'} style={{ flexShrink: 0 }} />
+            <span style={{ ...styles.successText, color: offlineReady ? '#92400E' : '#991B1B' }}>
+              {offlineReady
+                ? 'Offline Mode: Sign in with your saved username & password to work with cached clinic records.'
+                : 'Offline Mode: Please connect to the internet for your first login on this browser.'}
+            </span>
+          </div>
+        )}
 
         {/* Success Alert */}
         {successMsg && (

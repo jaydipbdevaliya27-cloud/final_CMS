@@ -18,6 +18,7 @@ import universalSearchRoutes from './routes/universalSearchRoutes.js';
 import expenseRoutes from './routes/expenseRoutes.js';
 import cutRoutes from './routes/cutRoutes.js';
 import migrationRoutes from './routes/migrationRoutes.js';
+import syncRoutes from './routes/syncRoutes.js';
 import { cleanupCompositeMasterData } from './controllers/masterDataController.js';
 import { ensureDefaultDoctor } from './controllers/authController.js';
 
@@ -74,6 +75,7 @@ app.use('/api/universal-search', universalSearchRoutes);
 app.use('/api/expenses', expenseRoutes);
 app.use('/api/cuts', cutRoutes);
 app.use('/api/migration', migrationRoutes);
+app.use('/api/sync', syncRoutes);
 
 // Health check endpoint
 app.get('/api/health', (req, res) => {
