@@ -630,6 +630,9 @@ export const RecentHistory = ({
   // Open IPD vs Prescription WhatsApp share modal
   const handleActionWhatsApp = (visit, ipdList = []) => {
     const rxMeds = Array.isArray(visit?.prescriptions) ? visit.prescriptions : [];
+    // Preload PDF/image libraries so clipboard copy completes within browser user-activation window
+    import('html2canvas').catch(() => { });
+    import('jspdf').catch(() => { });
     setWhatsappPhone(resolveRegisteredPhone(visit));
     setWhatsappChoiceTarget({ visit, ipdList: ipdList || [], rxMeds });
   };
@@ -749,23 +752,66 @@ export const RecentHistory = ({
           }
         }
 
-        let clipboardCopied = false;
+        // 1) Try native Windows PDF file clipboard staging only on localhost (or when browser
+        //    cannot write PNG images to clipboard). Remote Linux servers (e.g. Render) cannot
+        //    access the user's Windows clipboard.
+        // 2) Whenever PDF staging is skipped or unavailable (Render/HTTPS, offline, backend stopped),
+        //    copy the high-res prescription PNG image directly to the clipboard so Ctrl+V in WhatsApp
+        //    attaches this exact patient's prescription immediately.
+        let clipboardMode = 'none'; // 'pdf' | 'image' | 'none'
         let clipboardError = '';
-        const isDesktopWindowsOrLocal =
+        const isLocalHost =
           typeof window !== 'undefined' &&
-          (/Windows/i.test(navigator.userAgent || '') ||
-            ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname));
-        if (isDesktopWindowsOrLocal && navigator.onLine !== false) {
+          ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname);
+        const canCopyImageInBrowser =
+          typeof navigator !== 'undefined' &&
+          Boolean(navigator.clipboard?.write) &&
+          typeof ClipboardItem !== 'undefined';
+
+        const shouldTryLocalPdfStage =
+          (isLocalHost || !canCopyImageInBrowser) &&
+          typeof navigator !== 'undefined' &&
+          navigator.onLine !== false;
+
+        if (shouldTryLocalPdfStage) {
           try {
             const clipRes = await whatsappAPI.stageClipboard({ fileBlob: pdfBlob, fileName });
-            clipboardCopied = Boolean(clipRes?.success && clipRes?.fileName);
-            if (!clipboardCopied) {
-              clipboardError = clipRes?.message || 'Clipboard copy was not confirmed.';
+            if (clipRes?.success && clipRes?.fileName) {
+              clipboardMode = 'pdf';
+            } else {
+              clipboardError = clipRes?.message || 'PDF clipboard copy was not confirmed.';
             }
           } catch (clipErr) {
-            clipboardError = clipErr?.message || 'Clipboard copy failed.';
+            clipboardError = clipErr?.message || 'PDF clipboard copy failed.';
             console.warn('Could not copy prescription PDF to clipboard:', clipErr);
-            clipboardCopied = false;
+          }
+        }
+
+        if (clipboardMode === 'none' && canCopyImageInBrowser) {
+          try {
+            const pngBlob = await new Promise((resolve) => {
+              try {
+                canvas.toBlob((blob) => resolve(blob || null), 'image/png');
+              } catch {
+                resolve(null);
+              }
+            });
+            if (!pngBlob) {
+              throw new Error('Could not render prescription image.');
+            }
+            try {
+              window.focus();
+            } catch {
+              // Ignore focus errors
+            }
+            await navigator.clipboard.write([
+              new ClipboardItem({ 'image/png': pngBlob }),
+            ]);
+            clipboardMode = 'image';
+            clipboardError = '';
+          } catch (imgErr) {
+            clipboardError = imgErr?.message || clipboardError || 'Clipboard image copy failed.';
+            console.warn('Could not copy prescription image to clipboard:', imgErr);
           }
         }
 
@@ -782,17 +828,17 @@ export const RecentHistory = ({
         window.open(waUrl, '_blank', 'noopener,noreferrer');
         showToast(
           targetDigits.length >= 10
-            ? clipboardCopied
+            ? clipboardMode === 'pdf'
               ? `PDF "${fileName}" downloaded & copied — press Ctrl+V in +${targetDigits} WhatsApp chat to attach!`
-              : clipboardError
-                ? `PDF "${fileName}" downloaded, but auto-copy failed (${clipboardError}). Attach "${fileName}" manually — do not use Ctrl+V.`
-                : `PDF "${fileName}" downloaded & chat opened for +${targetDigits} — attach "${fileName}" manually in WhatsApp.`
-            : clipboardCopied
+              : clipboardMode === 'image'
+                ? `Prescription image copied & PDF "${fileName}" downloaded — press Ctrl+V in +${targetDigits} WhatsApp chat to attach!`
+                : `PDF "${fileName}" downloaded, but clipboard copy failed (${clipboardError}). Attach "${fileName}" manually — do not use Ctrl+V.`
+            : clipboardMode === 'pdf'
               ? `PDF "${fileName}" downloaded & copied — select contact in WhatsApp & press Ctrl+V to attach!`
-              : clipboardError
-                ? `PDF "${fileName}" downloaded, but auto-copy failed (${clipboardError}). Attach "${fileName}" manually — do not use Ctrl+V.`
-                : `PDF "${fileName}" downloaded — attach and send in WhatsApp!`,
-          clipboardError ? 'error' : 'success'
+              : clipboardMode === 'image'
+                ? `Prescription image copied & PDF "${fileName}" downloaded — select contact in WhatsApp & press Ctrl+V to attach!`
+                : `PDF "${fileName}" downloaded, but clipboard copy failed (${clipboardError}). Attach "${fileName}" manually — do not use Ctrl+V.`,
+          clipboardMode === 'none' ? 'error' : 'success'
         );
       } catch (err) {
         console.error('Error generating prescription PDF:', err);
@@ -2376,7 +2422,7 @@ export const RecentHistory = ({
                     </div>
                     <div style={{ fontSize: '11.5px', color: '#64748B', marginTop: '2px' }}>
                       {whatsappChoiceTarget.rxMeds.length > 0
-                        ? `${whatsappChoiceTarget.rxMeds.length} medicine(s) · Opens chat & copies PDF (Ctrl+V)`
+                        ? `${whatsappChoiceTarget.rxMeds.length} medicine(s) · Opens chat & copies prescription (Ctrl+V)`
                         : 'No prescription recorded for this visit'}
                     </div>
                   </div>
