@@ -22,7 +22,6 @@ import cutRoutes from './routes/cutRoutes.js';
 import migrationRoutes from './routes/migrationRoutes.js';
 import syncRoutes from './routes/syncRoutes.js';
 import whatsappRoutes from './routes/whatsappRoutes.js';
-import { initWhatsAppIfLinked } from './services/whatsappService.js';
 import { cleanupCompositeMasterData } from './controllers/masterDataController.js';
 import { ensureDefaultDoctor } from './controllers/authController.js';
 
@@ -186,5 +185,4 @@ initWebSocketHub(server);
 
 server.listen(PORT, () => {
   console.log(`[CMS Server] Running on http://localhost:${PORT} (WebSocket at /ws)`);
-  initWhatsAppIfLinked();
 });

@@ -1,13 +1,10 @@
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
+import { execFile } from 'child_process';
 import express from 'express';
 import multer from 'multer';
 import { protectDoctor } from '../middleware/authMiddleware.js';
-import {
-  connectWhatsApp,
-  getWhatsAppStatus,
-  logoutWhatsApp,
-  sendWhatsAppDocument,
-  sendWhatsAppText,
-} from '../services/whatsappService.js';
 
 const router = express.Router();
 
@@ -20,67 +17,62 @@ const upload = multer({
 
 router.use(protectDoctor);
 
-router.get('/status', (req, res) => {
-  res.json({ success: true, ...getWhatsAppStatus() });
-});
-
-router.post('/connect', async (req, res) => {
-  try {
-    const forceFresh = Boolean(req.body?.forceFresh);
-    const data = await connectWhatsApp({ forceFresh });
-    res.json({ success: true, ...data });
-  } catch (err) {
-    res.status(500).json({
+// Stage PDF into local Windows clipboard so user can press Ctrl+V immediately in wa.me chat without linking WhatsApp
+router.post('/stage-clipboard', upload.single('file'), (req, res) => {
+  if (process.platform !== 'win32') {
+    return res.status(400).json({
       success: false,
-      message: err.message || 'Failed to start WhatsApp connection.',
+      message: 'Clipboard file staging is only supported on Windows.',
     });
   }
-});
-
-router.post('/logout', async (req, res) => {
-  try {
-    const data = await logoutWhatsApp();
-    res.json({ success: true, ...data });
-  } catch (err) {
-    res.status(500).json({
+  const buffer = req.file?.buffer;
+  if (!buffer || !Buffer.isBuffer(buffer) || buffer.length === 0) {
+    return res.status(400).json({
       success: false,
-      message: err.message || 'Failed to disconnect WhatsApp.',
+      message: 'PDF file payload is empty.',
     });
   }
-});
 
-router.post('/send-text', async (req, res) => {
   try {
-    const { phone, message } = req.body || {};
-    const result = await sendWhatsAppText(phone, message);
-    res.json({
-      success: true,
-      message: `Sent directly to +${result.digits}`,
-      ...result,
-    });
-  } catch (err) {
-    res.status(err.statusCode || 500).json({
-      success: false,
-      message: err.message || 'Failed to send WhatsApp message.',
-    });
-  }
-});
+    const rawName = String(req.body?.fileName || req.file?.originalname || 'Prescription.pdf');
+    const safeName = path.basename(rawName).replace(/[^a-zA-Z0-9._-]+/g, '_') || 'Prescription.pdf';
+    const stageDir = path.join(os.tmpdir(), 'medicure-rx-clipboard');
+    fs.mkdirSync(stageDir, { recursive: true });
 
-router.post('/send-document', upload.single('file'), async (req, res) => {
-  try {
-    const phone = req.body?.phone;
-    const fileName = req.body?.fileName || req.file?.originalname || 'Prescription.pdf';
-    const caption = req.body?.caption || '';
-    const result = await sendWhatsAppDocument(phone, req.file?.buffer, fileName, caption);
-    res.json({
-      success: true,
-      message: `Prescription PDF sent directly to +${result.digits}`,
-      ...result,
-    });
+    // Prune staged PDFs older than 10 minutes while keeping the newly copied reference intact
+    const cutoff = Date.now() - 10 * 60 * 1000;
+    for (const entry of fs.readdirSync(stageDir)) {
+      const fullPath = path.join(stageDir, entry);
+      try {
+        if (fs.statSync(fullPath).mtimeMs < cutoff) {
+          fs.unlinkSync(fullPath);
+        }
+      } catch {
+        // Ignore cleanup errors
+      }
+    }
+
+    const targetPath = path.join(stageDir, `${Date.now()}_${safeName}`);
+    fs.writeFileSync(targetPath, buffer);
+
+    execFile(
+      'powershell.exe',
+      ['-NoProfile', '-STA', '-Command', 'Set-Clipboard -LiteralPath $env:CLIP_PATH'],
+      { env: { ...process.env, CLIP_PATH: targetPath }, windowsHide: true, timeout: 8000 },
+      (err) => {
+        if (err) {
+          return res.status(500).json({
+            success: false,
+            message: err.message || 'Could not copy PDF to Windows clipboard.',
+          });
+        }
+        return res.json({ success: true, fileName: safeName });
+      }
+    );
   } catch (err) {
-    res.status(err.statusCode || 500).json({
+    return res.status(500).json({
       success: false,
-      message: err.message || 'Failed to send WhatsApp PDF.',
+      message: err.message || 'Failed to stage PDF in clipboard.',
     });
   }
 });

@@ -600,31 +600,13 @@ export const migrationAPI = {
 };
 
 export const whatsappAPI = {
-  getStatus: async () => {
-    const response = await api.get('/whatsapp/status');
-    return response.data;
-  },
-  connect: async (forceFresh = false) => {
-    const response = await api.post('/whatsapp/connect', { forceFresh });
-    return response.data;
-  },
-  logout: async () => {
-    const response = await api.post('/whatsapp/logout');
-    return response.data;
-  },
-  sendText: async ({ phone, message }) => {
-    const response = await api.post('/whatsapp/send-text', { phone, message });
-    return response.data;
-  },
-  sendDocument: async ({ phone, fileBlob, fileName, caption = '' }) => {
+  stageClipboard: async ({ fileBlob, fileName }) => {
     const formData = new FormData();
-    formData.append('phone', phone || '');
     formData.append('fileName', fileName || 'Prescription.pdf');
-    if (caption) formData.append('caption', caption);
     formData.append('file', fileBlob, fileName || 'Prescription.pdf');
-    const response = await api.post('/whatsapp/send-document', formData, {
+    const response = await api.post('/whatsapp/stage-clipboard', formData, {
       headers: { 'Content-Type': undefined },
-      timeout: 60000,
+      timeout: 15000,
     });
     return response.data;
   },

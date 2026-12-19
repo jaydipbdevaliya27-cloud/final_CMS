@@ -28,5 +28,3 @@ Thumbs.db
 .idea/
 scripts/*.ico
 scripts/pwa-target.json
-backend/.baileys_auth/
-.baileys_auth/
