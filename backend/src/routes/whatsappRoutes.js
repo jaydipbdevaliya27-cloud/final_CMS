@@ -35,7 +35,10 @@ router.post('/stage-clipboard', upload.single('file'), (req, res) => {
 
   try {
     const rawName = String(req.body?.fileName || req.file?.originalname || 'Prescription.pdf');
-    const safeName = path.basename(rawName).replace(/[^a-zA-Z0-9._-]+/g, '_') || 'Prescription.pdf';
+    let safeName = path.basename(rawName).replace(/[^a-zA-Z0-9._-]+/g, '_').replace(/^_+|_+$/g, '') || 'Prescription.pdf';
+    if (!safeName.toLowerCase().endsWith('.pdf')) {
+      safeName = `${safeName}.pdf`;
+    }
     const stageDir = path.join(os.tmpdir(), 'medicure-rx-clipboard');
     fs.mkdirSync(stageDir, { recursive: true });
 
@@ -52,18 +55,42 @@ router.post('/stage-clipboard', upload.single('file'), (req, res) => {
       }
     }
 
-    const targetPath = path.join(stageDir, `${Date.now()}_${safeName}`);
+    const targetPath = path.resolve(stageDir, `${Date.now()}_${safeName}`);
     fs.writeFileSync(targetPath, buffer);
 
-    const psCmd =
-      '$ok=$false; for($i=0;$i -lt 4;$i++){ try { Set-Clipboard -LiteralPath $env:CLIP_PATH; $ok=$true; break } catch { Start-Sleep -Milliseconds 120 } }; if(-not $ok){ throw "Clipboard busy" }';
+    const psCmd = [
+      '$ErrorActionPreference = "Stop"',
+      '$target = [System.IO.Path]::GetFullPath($env:CLIP_PATH)',
+      '$ok = $false',
+      '$lastErr = ""',
+      'for ($i = 0; $i -lt 6; $i++) {',
+      '  try {',
+      '    Set-Clipboard -LiteralPath $target',
+      '    $drop = Get-Clipboard -Format FileDropList -ErrorAction Stop',
+      '    if ($drop -and $drop.Count -eq 1 -and [System.IO.Path]::GetFullPath($drop[0].FullName).Equals($target, [System.StringComparison]::OrdinalIgnoreCase)) {',
+      '      $ok = $true',
+      '      break',
+      '    }',
+      '    $lastErr = "Clipboard verification mismatch"',
+      '  } catch {',
+      '    $lastErr = $_.Exception.Message',
+      '  }',
+      '  Start-Sleep -Milliseconds 150',
+      '}',
+      'if (-not $ok) { if ($lastErr) { throw $lastErr } else { throw "Clipboard busy" } }',
+    ].join('\n');
 
     execFile(
       'powershell.exe',
       ['-NoProfile', '-STA', '-Command', psCmd],
-      { env: { ...process.env, CLIP_PATH: targetPath }, windowsHide: true, timeout: 10000 },
+      { env: { ...process.env, CLIP_PATH: targetPath }, windowsHide: true, timeout: 15000 },
       (err, _stdout, stderr) => {
         if (err) {
+          try {
+            if (fs.existsSync(targetPath)) fs.unlinkSync(targetPath);
+          } catch {
+            // Ignore cleanup errors
+          }
           return res.status(500).json({
             success: false,
             message: (stderr && stderr.trim()) || err.message || 'Could not copy PDF to Windows clipboard.',

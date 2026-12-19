@@ -716,10 +716,15 @@ export const RecentHistory = ({
           pdf.addImage(imgData, 'PNG', xOffset, 0, scaledW, pageH, undefined, 'FAST');
         }
 
-        const safeName = String(pdfRenderTarget.visit?.patientName || 'Patient')
-          .trim()
-          .replace(/[^a-zA-Z0-9_-]+/g, '_');
-        const safeDate = String(pdfRenderTarget.visit?.visitDate || new Date().toISOString().split('T')[0]);
+        const safeName =
+          String(pdfRenderTarget.visit?.patientName || 'Patient')
+            .trim()
+            .replace(/[^a-zA-Z0-9_-]+/g, '_')
+            .replace(/^_+|_+$/g, '') || 'Patient';
+        const rawDate = String(pdfRenderTarget.visit?.visitDate || new Date().toISOString())
+          .split('T')[0]
+          .replace(/[^a-zA-Z0-9_-]+/g, '-');
+        const safeDate = rawDate || new Date().toISOString().split('T')[0];
         const fileName = `Prescription_${safeName}_${safeDate}.pdf`;
         const pdfBlob = pdf.output('blob');
         const targetDigits = formatWhatsAppDigits(pdfRenderTarget.targetPhone);
@@ -745,6 +750,7 @@ export const RecentHistory = ({
         }
 
         let clipboardCopied = false;
+        let clipboardError = '';
         const isDesktopWindowsOrLocal =
           typeof window !== 'undefined' &&
           (/Windows/i.test(navigator.userAgent || '') ||
@@ -752,8 +758,12 @@ export const RecentHistory = ({
         if (isDesktopWindowsOrLocal && navigator.onLine !== false) {
           try {
             const clipRes = await whatsappAPI.stageClipboard({ fileBlob: pdfBlob, fileName });
-            clipboardCopied = Boolean(clipRes?.success);
+            clipboardCopied = Boolean(clipRes?.success && clipRes?.fileName);
+            if (!clipboardCopied) {
+              clipboardError = clipRes?.message || 'Clipboard copy was not confirmed.';
+            }
           } catch (clipErr) {
+            clipboardError = clipErr?.message || 'Clipboard copy failed.';
             console.warn('Could not copy prescription PDF to clipboard:', clipErr);
             clipboardCopied = false;
           }
@@ -773,12 +783,16 @@ export const RecentHistory = ({
         showToast(
           targetDigits.length >= 10
             ? clipboardCopied
-              ? `PDF downloaded & copied — press Ctrl+V in +${targetDigits} WhatsApp chat to attach!`
-              : `PDF downloaded & chat opened for +${targetDigits} — attach the downloaded PDF in WhatsApp.`
+              ? `PDF "${fileName}" downloaded & copied — press Ctrl+V in +${targetDigits} WhatsApp chat to attach!`
+              : clipboardError
+                ? `PDF "${fileName}" downloaded, but auto-copy failed (${clipboardError}). Attach "${fileName}" manually — do not use Ctrl+V.`
+                : `PDF "${fileName}" downloaded & chat opened for +${targetDigits} — attach "${fileName}" manually in WhatsApp.`
             : clipboardCopied
-              ? `PDF downloaded & copied — select contact in WhatsApp & press Ctrl+V to attach!`
-              : `PDF "${fileName}" downloaded — attach and send in WhatsApp!`,
-          'success'
+              ? `PDF "${fileName}" downloaded & copied — select contact in WhatsApp & press Ctrl+V to attach!`
+              : clipboardError
+                ? `PDF "${fileName}" downloaded, but auto-copy failed (${clipboardError}). Attach "${fileName}" manually — do not use Ctrl+V.`
+                : `PDF "${fileName}" downloaded — attach and send in WhatsApp!`,
+          clipboardError ? 'error' : 'success'
         );
       } catch (err) {
         console.error('Error generating prescription PDF:', err);
