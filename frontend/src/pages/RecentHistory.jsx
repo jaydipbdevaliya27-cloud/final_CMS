@@ -630,9 +630,8 @@ export const RecentHistory = ({
   // Open IPD vs Prescription WhatsApp share modal
   const handleActionWhatsApp = (visit, ipdList = []) => {
     const rxMeds = Array.isArray(visit?.prescriptions) ? visit.prescriptions : [];
-    // Preload PDF/image libraries so clipboard copy completes within browser user-activation window
+    // Preload canvas renderer so clipboard copy completes within browser user-activation window
     import('html2canvas').catch(() => { });
-    import('jspdf').catch(() => { });
     setWhatsappPhone(resolveRegisteredPhone(visit));
     setWhatsappChoiceTarget({ visit, ipdList: ipdList || [], rxMeds });
   };
@@ -673,7 +672,7 @@ export const RecentHistory = ({
     } catch (e) { }
     setShowLanguageModal(false);
     setIsGeneratingPdf(true);
-    showToast('Generating prescription PDF...', 'success');
+    showToast('Preparing prescription...', 'success');
     const targetPhone = formatWhatsAppDigits(whatsappPhone || resolveRegisteredPhone(visit));
     setPdfRenderTarget({ visit, langKey, targetPhone });
   };
@@ -691,10 +690,7 @@ export const RecentHistory = ({
         await new Promise((r) => setTimeout(r, 80));
         if (cancelled || !printableRxRef.current) return;
 
-        const [{ default: html2canvas }, { jsPDF }] = await Promise.all([
-          import('html2canvas'),
-          import('jspdf'),
-        ]);
+        const { default: html2canvas } = await import('html2canvas');
 
         const canvas = await html2canvas(printableRxRef.current, {
           scale: 2.5,
@@ -702,22 +698,6 @@ export const RecentHistory = ({
           backgroundColor: '#FFFFFF',
           logging: false,
         });
-
-        const imgData = canvas.toDataURL('image/png');
-        const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a5' });
-        const pageW = pdf.internal.pageSize.getWidth(); // 148mm
-        const pageH = pdf.internal.pageSize.getHeight(); // 210mm
-        const imgW = pageW;
-        const imgH = (canvas.height * imgW) / canvas.width;
-
-        if (imgH <= pageH) {
-          pdf.addImage(imgData, 'PNG', 0, 0, imgW, imgH, undefined, 'FAST');
-        } else {
-          const fitScale = pageH / imgH;
-          const scaledW = imgW * fitScale;
-          const xOffset = (pageW - scaledW) / 2;
-          pdf.addImage(imgData, 'PNG', xOffset, 0, scaledW, pageH, undefined, 'FAST');
-        }
 
         const safeName =
           String(pdfRenderTarget.visit?.patientName || 'Patient')
@@ -729,26 +709,46 @@ export const RecentHistory = ({
           .replace(/[^a-zA-Z0-9_-]+/g, '-');
         const safeDate = rawDate || new Date().toISOString().split('T')[0];
         const fileName = `Prescription_${safeName}_${safeDate}.pdf`;
-        const pdfBlob = pdf.output('blob');
         const targetDigits = formatWhatsAppDigits(pdfRenderTarget.targetPhone);
 
+        let cachedPdfBlob = null;
+        const buildPdfBlob = async () => {
+          if (cachedPdfBlob) return cachedPdfBlob;
+          const { jsPDF } = await import('jspdf');
+          const imgData = canvas.toDataURL('image/png');
+          const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a5' });
+          const pageW = pdf.internal.pageSize.getWidth(); // 148mm
+          const pageH = pdf.internal.pageSize.getHeight(); // 210mm
+          const imgW = pageW;
+          const imgH = (canvas.height * imgW) / canvas.width;
+
+          if (imgH <= pageH) {
+            pdf.addImage(imgData, 'PNG', 0, 0, imgW, imgH, undefined, 'FAST');
+          } else {
+            const fitScale = pageH / imgH;
+            const scaledW = imgW * fitScale;
+            const xOffset = (pageW - scaledW) / 2;
+            pdf.addImage(imgData, 'PNG', xOffset, 0, scaledW, pageH, undefined, 'FAST');
+          }
+          cachedPdfBlob = pdf.output('blob');
+          return cachedPdfBlob;
+        };
+
         // If no phone number is provided at all, try native file share sheet on mobile
-        const pdfFile = new File([pdfBlob], fileName, { type: 'application/pdf' });
-        if (
-          targetDigits.length < 10 &&
-          typeof navigator !== 'undefined' &&
-          navigator.canShare &&
-          navigator.canShare({ files: [pdfFile] })
-        ) {
-          try {
-            await navigator.share({
-              files: [pdfFile],
-              title: `Prescription - ${pdfRenderTarget.visit?.patientName || 'Patient'}`,
-            });
-            showToast('Prescription PDF shared!', 'success');
-            return;
-          } catch (shareErr) {
-            if (shareErr?.name === 'AbortError') return;
+        if (targetDigits.length < 10 && typeof navigator !== 'undefined' && navigator.canShare) {
+          const pdfBlob = await buildPdfBlob();
+          const pdfFile = new File([pdfBlob], fileName, { type: 'application/pdf' });
+          if (navigator.canShare({ files: [pdfFile] })) {
+            try {
+              await navigator.share({
+                files: [pdfFile],
+                title: `Prescription - ${pdfRenderTarget.visit?.patientName || 'Patient'}`,
+              });
+              showToast('Prescription PDF shared!', 'success');
+              return;
+            } catch (shareErr) {
+              if (shareErr?.name === 'AbortError') return;
+            }
           }
         }
 
@@ -757,7 +757,7 @@ export const RecentHistory = ({
         //    access the user's Windows clipboard.
         // 2) Whenever PDF staging is skipped or unavailable (Render/HTTPS, offline, backend stopped),
         //    copy the high-res prescription PNG image directly to the clipboard so Ctrl+V in WhatsApp
-        //    attaches this exact patient's prescription immediately.
+        //    attaches this exact patient's prescription immediately without downloading any file.
         let clipboardMode = 'none'; // 'pdf' | 'image' | 'none'
         let clipboardError = '';
         const isLocalHost =
@@ -775,6 +775,7 @@ export const RecentHistory = ({
 
         if (shouldTryLocalPdfStage) {
           try {
+            const pdfBlob = await buildPdfBlob();
             const clipRes = await whatsappAPI.stageClipboard({ fileBlob: pdfBlob, fileName });
             if (clipRes?.success && clipRes?.fileName) {
               clipboardMode = 'pdf';
@@ -815,29 +816,33 @@ export const RecentHistory = ({
           }
         }
 
-        const blobUrl = URL.createObjectURL(pdfBlob);
-        const link = document.createElement('a');
-        link.href = blobUrl;
-        link.download = fileName;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
+        // Only download PDF as fallback if direct clipboard copy failed
+        if (clipboardMode === 'none') {
+          const pdfBlob = await buildPdfBlob();
+          const blobUrl = URL.createObjectURL(pdfBlob);
+          const link = document.createElement('a');
+          link.href = blobUrl;
+          link.download = fileName;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
+        }
 
         const waUrl = targetDigits.length >= 10 ? `https://wa.me/${targetDigits}` : 'https://wa.me/';
         window.open(waUrl, '_blank', 'noopener,noreferrer');
         showToast(
           targetDigits.length >= 10
             ? clipboardMode === 'pdf'
-              ? `PDF "${fileName}" downloaded & copied — press Ctrl+V in +${targetDigits} WhatsApp chat to attach!`
+              ? `Prescription PDF copied — press Ctrl+V in +${targetDigits} WhatsApp chat to attach!`
               : clipboardMode === 'image'
-                ? `Prescription image copied & PDF "${fileName}" downloaded — press Ctrl+V in +${targetDigits} WhatsApp chat to attach!`
-                : `PDF "${fileName}" downloaded, but clipboard copy failed (${clipboardError}). Attach "${fileName}" manually — do not use Ctrl+V.`
+                ? `Prescription copied — press Ctrl+V in +${targetDigits} WhatsApp chat to attach!`
+                : `Clipboard copy failed (${clipboardError}). Downloaded "${fileName}" — attach manually instead of Ctrl+V.`
             : clipboardMode === 'pdf'
-              ? `PDF "${fileName}" downloaded & copied — select contact in WhatsApp & press Ctrl+V to attach!`
+              ? 'Prescription PDF copied — select contact in WhatsApp & press Ctrl+V to attach!'
               : clipboardMode === 'image'
-                ? `Prescription image copied & PDF "${fileName}" downloaded — select contact in WhatsApp & press Ctrl+V to attach!`
-                : `PDF "${fileName}" downloaded, but clipboard copy failed (${clipboardError}). Attach "${fileName}" manually — do not use Ctrl+V.`,
+                ? 'Prescription copied — select contact in WhatsApp & press Ctrl+V to attach!'
+                : `Clipboard copy failed (${clipboardError}). Downloaded "${fileName}" — attach manually instead of Ctrl+V.`,
           clipboardMode === 'none' ? 'error' : 'success'
         );
       } catch (err) {
