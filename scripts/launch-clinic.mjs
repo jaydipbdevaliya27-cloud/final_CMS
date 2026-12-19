@@ -10,9 +10,10 @@ const rootDir = path.resolve(__dirname, '..');
 const backendDir = path.join(rootDir, 'backend');
 const frontendDir = path.join(rootDir, 'frontend');
 const logsDir = path.join(rootDir, 'logs');
+const pwaTargetPath = path.join(__dirname, 'pwa-target.json');
 
 const BACKEND_HEALTH_URL = 'http://127.0.0.1:5001/api/health';
-const FRONTEND_URL = 'http://127.0.0.1:5173';
+const FRONTEND_URL = 'http://localhost:5173';
 const APP_OPEN_URL = 'http://localhost:5173';
 const noOpen = process.argv.includes('--no-open');
 
@@ -33,30 +34,72 @@ const ensureDir = (dir) => {
   if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
 };
 
-const spawnDetachedServer = (command, args, cwd, logFileName) => {
+const spawnDetachedServer = (command, args, cwd, logFileName, useShell = false) => {
   ensureDir(logsDir);
   const logFd = fs.openSync(path.join(logsDir, logFileName), 'a');
+  const state = { exited: false };
   const child = spawn(command, args, {
     cwd,
     detached: true,
     windowsHide: true,
-    shell: process.platform === 'win32',
+    shell: useShell,
     stdio: ['ignore', logFd, logFd],
   });
+  try {
+    fs.closeSync(logFd);
+  } catch {
+    // Ignore close error
+  }
+  child.on('exit', () => {
+    state.exited = true;
+  });
   child.unref();
+  return state;
 };
 
-const waitUntilReady = async (url, maxWaitMs = 25000) => {
+const waitUntilReady = async (url, maxWaitMs = 25000, childState = null) => {
   const start = Date.now();
   while (Date.now() - start < maxWaitMs) {
     if (await checkUrl(url)) return true;
-    await new Promise((r) => setTimeout(r, 350));
+    if (childState?.exited) return false;
+    await new Promise((r) => setTimeout(r, 300));
+  }
+  return false;
+};
+
+const splitWindowsArgs = (argString) => {
+  const matches = String(argString || '').match(/"[^"]+"|\S+/g) || [];
+  return matches.map((token) =>
+    token.startsWith('"') && token.endsWith('"') ? token.slice(1, -1) : token
+  );
+};
+
+const launchInstalledPwa = () => {
+  try {
+    if (!fs.existsSync(pwaTargetPath)) return false;
+    const raw = fs.readFileSync(pwaTargetPath, 'utf8');
+    const saved = JSON.parse(raw);
+    const proxyExe = String(saved?.proxyExe || '').trim();
+    const argsList = splitWindowsArgs(saved?.arguments || '');
+    if (proxyExe && fs.existsSync(proxyExe) && argsList.length > 0) {
+      const child = spawn(proxyExe, argsList, {
+        detached: true,
+        windowsHide: false,
+        stdio: 'ignore',
+      });
+      child.unref();
+      return true;
+    }
+  } catch (err) {
+    console.warn('[Launcher] Could not launch saved PWA proxy shortcut:', err.message);
   }
   return false;
 };
 
 const openPwaWindow = (url) => {
   if (process.platform === 'win32') {
+    if (launchInstalledPwa()) return;
+
     const browserCandidates = [
       `${process.env['ProgramFiles'] || 'C:\\Program Files'}\\Google\\Chrome\\Application\\chrome.exe`,
       `${process.env['ProgramFiles(x86)'] || 'C:\\Program Files (x86)'}\\Google\\Chrome\\Application\\chrome.exe`,
@@ -96,13 +139,15 @@ async function main() {
     checkUrl(FRONTEND_URL),
   ]);
 
+  let backendState = null;
   if (!backendUp) {
     console.log('[Launcher] Starting backend server on port 5001...');
-    spawnDetachedServer('node', ['src/server.js'], backendDir, 'backend.log');
+    backendState = spawnDetachedServer(process.execPath, ['src/server.js'], backendDir, 'backend.log', false);
   } else {
     console.log('[Launcher] Backend already running on port 5001.');
   }
 
+  let frontendState = null;
   if (!frontendUp) {
     const distIndex = path.join(frontendDir, 'dist', 'index.html');
     if (!fs.existsSync(distIndex)) {
@@ -114,19 +159,36 @@ async function main() {
         stdio: 'ignore',
       });
     }
+    const viteBin = path.join(frontendDir, 'node_modules', 'vite', 'bin', 'vite.js');
     console.log('[Launcher] Starting frontend preview server on port 5173...');
-    spawnDetachedServer('npm', ['run', 'preview', '--', '--port', '5173', '--strictPort', '--host'], frontendDir, 'frontend.log');
+    if (fs.existsSync(viteBin)) {
+      frontendState = spawnDetachedServer(
+        process.execPath,
+        [viteBin, 'preview', '--port', '5173', '--strictPort', '--host'],
+        frontendDir,
+        'frontend.log',
+        false
+      );
+    } else {
+      frontendState = spawnDetachedServer(
+        'npm',
+        ['run', 'preview', '--', '--port', '5173', '--strictPort', '--host'],
+        frontendDir,
+        'frontend.log',
+        process.platform === 'win32'
+      );
+    }
   } else {
     console.log('[Launcher] Frontend already running on port 5173.');
   }
 
-  const [bReady, fReady] = await Promise.all([
-    waitUntilReady(BACKEND_HEALTH_URL, 25000),
-    waitUntilReady(FRONTEND_URL, 25000),
+  const [fReady, bReady] = await Promise.all([
+    frontendUp ? true : waitUntilReady(FRONTEND_URL, 25000, frontendState),
+    backendUp ? true : waitUntilReady(BACKEND_HEALTH_URL, 7000, backendState),
   ]);
 
   if (!bReady) {
-    console.warn('[Launcher] Backend did not respond within timeout (check logs/backend.log).');
+    console.warn('[Launcher] Backend did not respond yet (offline or check logs/backend.log).');
   }
   if (!fReady) {
     console.warn('[Launcher] Frontend did not respond within timeout (check logs/frontend.log).');

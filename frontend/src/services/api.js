@@ -585,7 +585,7 @@ export const migrationAPI = {
     const formData = new FormData();
     formData.append('file', file);
     const response = await api.post('/migration/import-sqlite', formData, {
-      headers: { 'Content-Type': 'multipart/form-data' },
+      headers: { 'Content-Type': undefined },
       timeout: 300000, // 5 min for large DB imports
     });
     return response.data;
@@ -623,7 +623,7 @@ export const whatsappAPI = {
     if (caption) formData.append('caption', caption);
     formData.append('file', fileBlob, fileName || 'Prescription.pdf');
     const response = await api.post('/whatsapp/send-document', formData, {
-      headers: { 'Content-Type': 'multipart/form-data' },
+      headers: { 'Content-Type': undefined },
       timeout: 60000,
     });
     return response.data;

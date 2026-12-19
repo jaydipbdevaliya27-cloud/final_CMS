@@ -5,8 +5,10 @@ $repoDir = Split-Path -Parent $scriptDir
 $pngPath = Join-Path $repoDir 'frontend\public\icons\icon-192.png'
 $icoPath = Join-Path $scriptDir 'dhyey-clinic.ico'
 $vbsPath = Join-Path $scriptDir 'Dhyey Clinic.vbs'
+$batPath = Join-Path $scriptDir 'start-medicure-pwa.bat'
+$pwaTargetPath = Join-Path $scriptDir 'pwa-target.json'
 
-# Convert PWA PNG logo to Windows .ico for the Desktop shortcut
+# Convert PWA PNG logo to Windows .ico for the Desktop & Start Menu shortcuts
 Add-Type -AssemblyName System.Drawing
 if (Test-Path $pngPath) {
   $srcImg = [System.Drawing.Image]::FromFile($pngPath)
@@ -37,29 +39,83 @@ if (Test-Path $pngPath) {
 }
 
 $wsh = New-Object -ComObject WScript.Shell
-
-# 1. Desktop shortcut: clicking Dhyey Clinic logo starts both servers automatically and opens the PWA window
 $desktopDir = [Environment]::GetFolderPath('Desktop')
-$desktopShortcut = $wsh.CreateShortcut((Join-Path $desktopDir 'Medicure.lnk'))
-$desktopShortcut.TargetPath = 'wscript.exe'
-$desktopShortcut.Arguments = "`"$vbsPath`""
-$desktopShortcut.WorkingDirectory = $repoDir
-$desktopShortcut.Description = 'Start Medicure Servers & Open App'
-if (Test-Path $icoPath) {
-  $desktopShortcut.IconLocation = $icoPath
-}
-$desktopShortcut.Save()
+if (-not $desktopDir -and $env:USERPROFILE) { $desktopDir = Join-Path $env:USERPROFILE 'Desktop' }
+$startProgramsDir = [Environment]::GetFolderPath('Programs')
+if (-not $startProgramsDir -and $env:APPDATA) { $startProgramsDir = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs' }
+$chromeAppsDir = if ($startProgramsDir) { Join-Path $startProgramsDir 'Chrome Apps' } else { '' }
+$edgeAppsDir = if ($startProgramsDir) { Join-Path $startProgramsDir 'Edge Apps' } else { '' }
 
-# 2. Windows Startup shortcut: silently ensures backend + frontend run in background at sign-in
+$candidateShortcutPaths = @(
+  $(if ($desktopDir) { Join-Path $desktopDir 'Medicure.lnk' }),
+  $(if ($chromeAppsDir) { Join-Path $chromeAppsDir 'Medicure.lnk' }),
+  $(if ($edgeAppsDir) { Join-Path $edgeAppsDir 'Medicure.lnk' })
+) | Where-Object { $_ }
+
+# Capture installed Chrome/Edge PWA proxy target (--app-id=...) before rebinding shortcuts to our batch launcher
+foreach ($lnkPath in $candidateShortcutPaths) {
+  if (Test-Path $lnkPath) {
+    try {
+      $existing = $wsh.CreateShortcut($lnkPath)
+      if ($existing.TargetPath -match '(chrome_proxy|msedge_proxy)\.exe$' -and $existing.Arguments -match '--app-id=') {
+        $payload = @{
+          proxyExe  = $existing.TargetPath
+          arguments = $existing.Arguments.Trim()
+        } | ConvertTo-Json
+        [System.IO.File]::WriteAllText($pwaTargetPath, $payload, [System.Text.Encoding]::UTF8)
+        Write-Host "[PWA Detected] Saved installed browser PWA target from $lnkPath"
+        break
+      }
+    } catch {
+      # Continue scanning other shortcuts
+    }
+  }
+}
+
+$bindLauncherShortcut = {
+  param([string]$ShortcutPath, [string]$ExtraArgs, [string]$Description)
+  $parentDir = Split-Path -Parent $ShortcutPath
+  if (-not (Test-Path $parentDir)) { return }
+  $sc = $wsh.CreateShortcut($ShortcutPath)
+  $sc.TargetPath = 'wscript.exe'
+  if ($ExtraArgs) {
+    $sc.Arguments = "`"$vbsPath`" $ExtraArgs"
+  } else {
+    $sc.Arguments = "`"$vbsPath`""
+  }
+  $sc.WorkingDirectory = $repoDir
+  $sc.Description = $Description
+  if (Test-Path $icoPath) {
+    $sc.IconLocation = $icoPath
+  }
+  $sc.Save()
+}
+
+# 1. Rebind Desktop 'Medicure.lnk' (always ensure it exists) & installed Chrome/Edge Apps shortcuts to execute our batch file
+if ($desktopDir) {
+  & $bindLauncherShortcut (Join-Path $desktopDir 'Medicure.lnk') '' 'Start Medicure Servers (Batch) & Open PWA'
+}
+foreach ($appDir in @($chromeAppsDir, $edgeAppsDir)) {
+  if ($appDir) {
+    $appShortcut = Join-Path $appDir 'Medicure.lnk'
+    if (Test-Path $appShortcut) {
+      & $bindLauncherShortcut $appShortcut '' 'Start Medicure Servers (Batch) & Open PWA'
+    }
+  }
+}
+
+# 2. Startup shortcut: silently runs batch launcher with --no-open at Windows sign-in
 $startupDir = [Environment]::GetFolderPath('Startup')
-$startupShortcut = $wsh.CreateShortcut((Join-Path $startupDir 'Medicure Servers.lnk'))
-$startupShortcut.TargetPath = 'wscript.exe'
-$startupShortcut.Arguments = "`"$vbsPath`" --no-open"
-$startupShortcut.WorkingDirectory = $repoDir
-$startupShortcut.Description = 'Auto-start Medicure local servers in background'
-if (Test-Path $icoPath) {
-  $startupShortcut.IconLocation = $icoPath
-}
-$startupShortcut.Save()
+if (-not $startupDir -and $startProgramsDir) { $startupDir = Join-Path $startProgramsDir 'Startup' }
+if ($startupDir) {
+  & $bindLauncherShortcut (Join-Path $startupDir 'Medicure Servers.lnk') '--no-open' 'Auto-start Medicure local servers in background'
 
-Write-Host "[Setup Complete] Created Desktop shortcut 'Medicure' and Startup server auto-starter."
+  # Clean up legacy Dhyey Clinic startup shortcut if present
+  $legacyStartup = Join-Path $startupDir 'Dhyey Clinic Servers.lnk'
+  if (Test-Path $legacyStartup) {
+    Remove-Item -Path $legacyStartup -Force -ErrorAction SilentlyContinue
+  }
+}
+
+Write-Host "[Setup Complete] Batch file: $batPath"
+Write-Host "[Setup Complete] Bound Medicure PWA shortcuts & Startup auto-starter to execute start-medicure-pwa.bat."

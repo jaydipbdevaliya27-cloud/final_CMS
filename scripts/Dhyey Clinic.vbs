@@ -2,10 +2,12 @@ Set objShell = CreateObject("WScript.Shell")
 Set objFSO = CreateObject("Scripting.FileSystemObject")
 scriptDir = objFSO.GetParentFolderName(WScript.ScriptFullName)
 repoDir = objFSO.GetParentFolderName(scriptDir)
-launchScript = objFSO.BuildPath(scriptDir, "launch-clinic.mjs")
+batScript = objFSO.BuildPath(scriptDir, "start-medicure-pwa.bat")
 extraArgs = ""
 If WScript.Arguments.Count > 0 Then
-  extraArgs = " " & WScript.Arguments(0)
+  For i = 0 To WScript.Arguments.Count - 1
+    extraArgs = extraArgs & " " & WScript.Arguments(i)
+  Next
 End If
 objShell.CurrentDirectory = repoDir
-objShell.Run "node """ & launchScript & """" & extraArgs, 0, False
+objShell.Run "cmd.exe /c """"" & batScript & """" & extraArgs & """", 0, False
