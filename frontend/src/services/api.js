@@ -604,11 +604,16 @@ export const whatsappAPI = {
     const formData = new FormData();
     formData.append('fileName', fileName || 'Prescription.pdf');
     formData.append('file', fileBlob, fileName || 'Prescription.pdf');
-    const response = await api.post('/whatsapp/stage-clipboard', formData, {
-      headers: { 'Content-Type': undefined },
-      timeout: 15000,
+    const response = await fetch(`${baseURL}/whatsapp/stage-clipboard`, {
+      method: 'POST',
+      credentials: 'include',
+      body: formData,
     });
-    return response.data;
+    if (!response.ok) {
+      const errData = await response.json().catch(() => ({}));
+      throw new Error(errData?.message || `Clipboard stage failed (${response.status})`);
+    }
+    return response.json();
   },
 };
 

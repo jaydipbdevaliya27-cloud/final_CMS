@@ -35,8 +35,14 @@ if ('serviceWorker' in navigator) {
       }
     };
 
+    const hadController = Boolean(navigator.serviceWorker.controller);
+    let hasReloaded = false;
     navigator.serviceWorker.addEventListener('controllerchange', () => {
       sendLoadedAssetsToSw(navigator.serviceWorker.controller);
+      if (hadController && !hasReloaded && navigator.onLine !== false) {
+        hasReloaded = true;
+        window.location.reload();
+      }
     });
 
     navigator.serviceWorker

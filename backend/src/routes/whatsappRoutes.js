@@ -55,15 +55,18 @@ router.post('/stage-clipboard', upload.single('file'), (req, res) => {
     const targetPath = path.join(stageDir, `${Date.now()}_${safeName}`);
     fs.writeFileSync(targetPath, buffer);
 
+    const psCmd =
+      '$ok=$false; for($i=0;$i -lt 4;$i++){ try { Set-Clipboard -LiteralPath $env:CLIP_PATH; $ok=$true; break } catch { Start-Sleep -Milliseconds 120 } }; if(-not $ok){ throw "Clipboard busy" }';
+
     execFile(
       'powershell.exe',
-      ['-NoProfile', '-STA', '-Command', 'Set-Clipboard -LiteralPath $env:CLIP_PATH'],
-      { env: { ...process.env, CLIP_PATH: targetPath }, windowsHide: true, timeout: 8000 },
-      (err) => {
+      ['-NoProfile', '-STA', '-Command', psCmd],
+      { env: { ...process.env, CLIP_PATH: targetPath }, windowsHide: true, timeout: 10000 },
+      (err, _stdout, stderr) => {
         if (err) {
           return res.status(500).json({
             success: false,
-            message: err.message || 'Could not copy PDF to Windows clipboard.',
+            message: (stderr && stderr.trim()) || err.message || 'Could not copy PDF to Windows clipboard.',
           });
         }
         return res.json({ success: true, fileName: safeName });

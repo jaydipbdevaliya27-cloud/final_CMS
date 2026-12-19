@@ -745,15 +745,16 @@ export const RecentHistory = ({
         }
 
         let clipboardCopied = false;
-        if (
+        const isDesktopWindowsOrLocal =
           typeof window !== 'undefined' &&
-          ['localhost', '127.0.0.1'].includes(window.location.hostname) &&
-          navigator.onLine !== false
-        ) {
+          (/Windows/i.test(navigator.userAgent || '') ||
+            ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname));
+        if (isDesktopWindowsOrLocal && navigator.onLine !== false) {
           try {
             const clipRes = await whatsappAPI.stageClipboard({ fileBlob: pdfBlob, fileName });
             clipboardCopied = Boolean(clipRes?.success);
-          } catch {
+          } catch (clipErr) {
+            console.warn('Could not copy prescription PDF to clipboard:', clipErr);
             clipboardCopied = false;
           }
         }
