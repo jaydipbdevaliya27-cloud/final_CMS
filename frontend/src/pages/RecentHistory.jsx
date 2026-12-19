@@ -2922,7 +2922,7 @@ const styles = {
     padding: '6px 10px',
     marginTop: '10px',
     marginBottom: '8px',
-    fontSize: '11px',
+    fontSize: '12.5px',
     lineHeight: 1.45,
     backgroundColor: '#FFFFFF',
     position: 'relative',
