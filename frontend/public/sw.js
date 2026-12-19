@@ -1,4 +1,4 @@
-const CACHE_NAME = 'medicure-v8';
+const CACHE_NAME = 'medicure-v9';
 
 const CORE_ASSETS = [
   '/',

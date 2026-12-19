@@ -21,6 +21,8 @@ import expenseRoutes from './routes/expenseRoutes.js';
 import cutRoutes from './routes/cutRoutes.js';
 import migrationRoutes from './routes/migrationRoutes.js';
 import syncRoutes from './routes/syncRoutes.js';
+import whatsappRoutes from './routes/whatsappRoutes.js';
+import { initWhatsAppIfLinked } from './services/whatsappService.js';
 import { cleanupCompositeMasterData } from './controllers/masterDataController.js';
 import { ensureDefaultDoctor } from './controllers/authController.js';
 
@@ -123,6 +125,7 @@ app.use('/api/expenses', expenseRoutes);
 app.use('/api/cuts', cutRoutes);
 app.use('/api/migration', migrationRoutes);
 app.use('/api/sync', syncRoutes);
+app.use('/api/whatsapp', whatsappRoutes);
 
 // Health check endpoint
 app.get('/api/health', (req, res) => {
@@ -183,4 +186,5 @@ initWebSocketHub(server);
 
 server.listen(PORT, () => {
   console.log(`[CMS Server] Running on http://localhost:${PORT} (WebSocket at /ws)`);
+  initWhatsAppIfLinked();
 });

@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { visitAPI, patientAPI } from '../services/api';
+import { visitAPI, patientAPI, whatsappAPI } from '../services/api';
 import { useDebounce } from '../hooks/useDebounce';
 import { useRealtimeRefresh } from '../hooks/useRealtimeRefresh';
 import {
@@ -33,6 +33,8 @@ import {
   Filter,
   Languages,
   MessageCircle,
+  QrCode,
+  Smartphone,
 } from 'lucide-react';
 
 // Official-style WhatsApp logo SVG for icon-only action button
@@ -139,7 +141,14 @@ export const RecentHistory = ({
   const [showLanguageModal, setShowLanguageModal] = useState(false);
   const [languageModalMode, setLanguageModalMode] = useState('print'); // 'print' | 'whatsapp'
   const [whatsappChoiceTarget, setWhatsappChoiceTarget] = useState(null); // { visit, ipdList, rxMeds }
-  const [pdfRenderTarget, setPdfRenderTarget] = useState(null); // { visit, langKey }
+  const [whatsappPhone, setWhatsappPhone] = useState('');
+  const [waStatus, setWaStatus] = useState({ status: 'disconnected', qrDataUrl: null, connectedPhone: '', connectedName: '', lastError: '' });
+  const waStatusRef = useRef(waStatus);
+  waStatusRef.current = waStatus;
+  const [showWaQrPanel, setShowWaQrPanel] = useState(false);
+  const [waConnectLoading, setWaConnectLoading] = useState(false);
+  const [isSendingWhatsApp, setIsSendingWhatsApp] = useState(false);
+  const [pdfRenderTarget, setPdfRenderTarget] = useState(null); // { visit, langKey, targetPhone }
   const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
   const printableRxRef = useRef(null);
   const [printLanguage, setPrintLanguage] = useState(() => {
@@ -600,25 +609,135 @@ export const RecentHistory = ({
     openLanguagePicker(visit, 'print');
   };
 
+  // Normalize raw phone string into digits with India country code (91) default for 10-digit numbers
+  const formatWhatsAppDigits = (rawPhone) => {
+    let digits = String(rawPhone || '').replace(/\D/g, '').replace(/^0+/, '');
+    if (digits.length === 10) digits = `91${digits}`;
+    return digits;
+  };
+
+  // Resolve registered phone from visit record or cached patient directory (works for unsaved contacts too)
+  const resolveRegisteredPhone = (visit) => {
+    const direct = String(visit?.phone || visit?.patientPhone || visit?.patient?.phone || '').trim();
+    if (direct) return direct;
+    try {
+      const pid = String(visit?.patientId || '').trim();
+      const cache = typeof window !== 'undefined' && Array.isArray(window.patientCache) ? window.patientCache : [];
+      if (pid && cache.length > 0) {
+        const match = cache.find((p) => String(p.patientId || '').trim() === pid);
+        const cachedPhone = String(match?.phone || match?.family?.phone || '').trim();
+        if (cachedPhone) return cachedPhone;
+      }
+    } catch {
+      // Ignore cache lookup issues
+    }
+    return '';
+  };
+
+  const refreshWaStatus = async () => {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return null;
+    try {
+      const res = await whatsappAPI.getStatus();
+      if (res?.success) {
+        setWaStatus(res);
+        if (res.status === 'connected') {
+          setShowWaQrPanel(false);
+        }
+        return res;
+      }
+    } catch {
+      // Offline or unlinked backend
+    }
+    return null;
+  };
+
+  useEffect(() => {
+    if (!whatsappChoiceTarget || !showWaQrPanel || waStatus.status === 'connected') return undefined;
+    const timer = setInterval(() => {
+      refreshWaStatus();
+    }, 1500);
+    return () => clearInterval(timer);
+  }, [whatsappChoiceTarget, showWaQrPanel, waStatus.status]);
+
   // Open IPD vs Prescription WhatsApp share modal
   const handleActionWhatsApp = (visit, ipdList = []) => {
     const rxMeds = Array.isArray(visit?.prescriptions) ? visit.prescriptions : [];
+    setWhatsappPhone(resolveRegisteredPhone(visit));
+    setShowWaQrPanel(false);
     setWhatsappChoiceTarget({ visit, ipdList: ipdList || [], rxMeds });
+    refreshWaStatus();
   };
 
-  const openWhatsAppWithText = (message) => {
-    const url = `https://wa.me/?text=${encodeURIComponent(message)}`;
+  const handleStartWhatsAppLink = async (forceFresh = false) => {
+    try {
+      setWaConnectLoading(true);
+      setShowWaQrPanel(true);
+      const res = await whatsappAPI.connect(forceFresh);
+      if (res?.success) {
+        setWaStatus(res);
+      }
+    } catch (err) {
+      showToast(err.response?.data?.message || err.message || 'Could not start WhatsApp QR link.', 'error');
+    } finally {
+      setWaConnectLoading(false);
+    }
+  };
+
+  const handleDisconnectWhatsApp = async () => {
+    try {
+      setWaConnectLoading(true);
+      const res = await whatsappAPI.logout();
+      if (res?.success) {
+        setWaStatus(res);
+      }
+      setShowWaQrPanel(false);
+      showToast('WhatsApp session disconnected.', 'success');
+    } catch (err) {
+      showToast(err.response?.data?.message || err.message || 'Failed to disconnect WhatsApp.', 'error');
+    } finally {
+      setWaConnectLoading(false);
+    }
+  };
+
+  const openWhatsAppWithText = (message, rawPhone = '') => {
+    const digits = formatWhatsAppDigits(rawPhone);
+    const target = digits.length >= 10 ? `https://wa.me/${digits}` : 'https://wa.me/';
+    const url = `${target}?text=${encodeURIComponent(message)}`;
     window.open(url, '_blank', 'noopener,noreferrer');
   };
 
-  const handleShareIpdOnWhatsApp = () => {
-    if (!whatsappChoiceTarget) return;
+  const handleShareIpdOnWhatsApp = async () => {
+    if (!whatsappChoiceTarget || isSendingWhatsApp) return;
     const { visit, ipdList } = whatsappChoiceTarget;
     if (!ipdList || ipdList.length === 0) return;
+
     const patientName = String(visit?.patientName || 'Patient').trim();
-    const message = `Patient Name: ${patientName}\nIPD Details: ${ipdList.join(', ')}`;
+    const chargeVal = Number(visit?.charge ?? 0);
+    const chargeFormatted = Number.isFinite(chargeVal) ? chargeVal.toLocaleString('en-IN') : '0';
+    const message = `Patient Name: ${patientName}\nIPD Details: ${ipdList.join(', ')}\nCharge: ₹${chargeFormatted}`;
+    const targetDigits = formatWhatsAppDigits(whatsappPhone);
+
+    // If linked directly via Baileys and online, send straight to the patient's (saved or unsaved) number
+    if (navigator.onLine !== false && waStatus.status === 'connected') {
+      if (targetDigits.length < 10) {
+        showToast('Please enter the patient WhatsApp number first.', 'error');
+        return;
+      }
+      try {
+        setIsSendingWhatsApp(true);
+        const res = await whatsappAPI.sendText({ phone: targetDigits, message });
+        setWhatsappChoiceTarget(null);
+        showToast(res?.message || `IPD details & charge sent directly to +${targetDigits}!`, 'success');
+        return;
+      } catch (err) {
+        showToast(err.response?.data?.message || err.message || 'Direct WhatsApp send failed — opening WhatsApp instead.', 'error');
+      } finally {
+        setIsSendingWhatsApp(false);
+      }
+    }
+
     setWhatsappChoiceTarget(null);
-    openWhatsAppWithText(message);
+    openWhatsAppWithText(message, whatsappPhone);
   };
 
   const handleChoosePrescriptionForWhatsApp = () => {
@@ -638,7 +757,8 @@ export const RecentHistory = ({
     setShowLanguageModal(false);
     setIsGeneratingPdf(true);
     showToast('Generating prescription PDF...', 'success');
-    setPdfRenderTarget({ visit, langKey });
+    const targetPhone = formatWhatsAppDigits(whatsappPhone || resolveRegisteredPhone(visit));
+    setPdfRenderTarget({ visit, langKey, targetPhone });
   };
 
   useEffect(() => {
@@ -688,9 +808,42 @@ export const RecentHistory = ({
         const safeDate = String(pdfRenderTarget.visit?.visitDate || new Date().toISOString().split('T')[0]);
         const fileName = `Prescription_${safeName}_${safeDate}.pdf`;
         const pdfBlob = pdf.output('blob');
-        const pdfFile = new File([pdfBlob], fileName, { type: 'application/pdf' });
+        const targetDigits = formatWhatsAppDigits(pdfRenderTarget.targetPhone);
 
-        if (typeof navigator !== 'undefined' && navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
+        // Primary: Send PDF directly to the registered (saved or unsaved) WhatsApp number via backend Baileys session
+        if (targetDigits.length >= 10 && navigator.onLine !== false) {
+          let currentStatus = waStatusRef.current?.status;
+          if (currentStatus !== 'connected') {
+            const latest = await refreshWaStatus();
+            currentStatus = latest?.status || currentStatus;
+          }
+          if (currentStatus === 'connected') {
+            try {
+              const res = await whatsappAPI.sendDocument({
+                phone: targetDigits,
+                fileBlob: pdfBlob,
+                fileName,
+                caption: `Prescription - ${pdfRenderTarget.visit?.patientName || 'Patient'} (${safeDate})`,
+              });
+              showToast(res?.message || `Prescription PDF sent directly to +${targetDigits}!`, 'success');
+              return;
+            } catch (directErr) {
+              showToast(
+                directErr.response?.data?.message || directErr.message || 'Direct WhatsApp PDF send failed — downloading PDF.',
+                'error'
+              );
+            }
+          }
+        }
+
+        // Fallback when Baileys is not linked: download PDF & open direct WhatsApp chat to the registered/unsaved number
+        const pdfFile = new File([pdfBlob], fileName, { type: 'application/pdf' });
+        if (
+          targetDigits.length < 10 &&
+          typeof navigator !== 'undefined' &&
+          navigator.canShare &&
+          navigator.canShare({ files: [pdfFile] })
+        ) {
           try {
             await navigator.share({
               files: [pdfFile],
@@ -700,11 +853,9 @@ export const RecentHistory = ({
             return;
           } catch (shareErr) {
             if (shareErr?.name === 'AbortError') return;
-            // Fall through to download + open WhatsApp if native share was blocked
           }
         }
 
-        // Fallback (Desktop browsers without direct file share): download PDF & open WhatsApp
         const blobUrl = URL.createObjectURL(pdfBlob);
         const link = document.createElement('a');
         link.href = blobUrl;
@@ -714,8 +865,14 @@ export const RecentHistory = ({
         document.body.removeChild(link);
         setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
 
-        window.open('https://wa.me/', '_blank', 'noopener,noreferrer');
-        showToast(`PDF "${fileName}" downloaded — attach and send in WhatsApp!`, 'success');
+        const waUrl = targetDigits.length >= 10 ? `https://wa.me/${targetDigits}` : 'https://wa.me/';
+        window.open(waUrl, '_blank', 'noopener,noreferrer');
+        showToast(
+          targetDigits.length >= 10
+            ? `PDF downloaded & chat opened for +${targetDigits}. Link WhatsApp QR once for 1-click auto PDF send!`
+            : `PDF "${fileName}" downloaded — attach and send in WhatsApp!`,
+          'success'
+        );
       } catch (err) {
         console.error('Error generating prescription PDF:', err);
         showToast('Failed to generate prescription PDF.', 'error');
@@ -2206,10 +2363,140 @@ export const RecentHistory = ({
               </button>
             </div>
 
-            <div style={{ padding: '16px 18px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+            <div style={{ padding: '14px 18px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              {/* Target Patient WhatsApp Number (Registered / Unsaved Supported) */}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#334155', display: 'flex', alignItems: 'center', gap: '5px' }}>
+                  <Smartphone size={13} color="#15803D" />
+                  <span>Patient WhatsApp Number (Unsaved Supported)</span>
+                </label>
+                <input
+                  type="tel"
+                  value={whatsappPhone}
+                  onChange={(e) => setWhatsappPhone(e.target.value)}
+                  placeholder="Enter 10-digit mobile number (e.g. 9876543210)"
+                  style={{
+                    width: '100%',
+                    boxSizing: 'border-box',
+                    padding: '8px 11px',
+                    borderRadius: '7px',
+                    border: '1.5px solid #CBD5E1',
+                    fontSize: '13px',
+                    fontWeight: 600,
+                    color: '#0F172A',
+                    outline: 'none',
+                  }}
+                />
+              </div>
+
+              {/* Direct WhatsApp Auto-Send Status & QR Linking */}
+              <div
+                style={{
+                  padding: '8px 11px',
+                  borderRadius: '8px',
+                  backgroundColor: waStatus.status === 'connected' ? '#F0FDF4' : '#FFFBEB',
+                  border: `1px solid ${waStatus.status === 'connected' ? '#BBF7D0' : '#FDE68A'}`,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '8px',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+                  <span
+                    style={{
+                      fontSize: '11.5px',
+                      fontWeight: 700,
+                      color: waStatus.status === 'connected' ? '#166534' : '#92400E',
+                    }}
+                  >
+                    {waStatus.status === 'connected'
+                      ? `Direct Send Ready (+${waStatus.connectedPhone || 'Linked'})`
+                      : waStatus.status === 'connecting'
+                        ? 'Connecting WhatsApp session...'
+                        : 'Link WhatsApp once for 1-click PDF & Text'}
+                  </span>
+                  {waStatus.status === 'connected' ? (
+                    <button
+                      type="button"
+                      disabled={waConnectLoading}
+                      onClick={handleDisconnectWhatsApp}
+                      style={{
+                        padding: '3px 8px',
+                        fontSize: '11px',
+                        fontWeight: 700,
+                        borderRadius: '5px',
+                        border: '1px solid #FCA5A5',
+                        backgroundColor: '#FEF2F2',
+                        color: '#B91C1C',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      Unlink
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={waConnectLoading}
+                      onClick={() => handleStartWhatsAppLink(false)}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '4px',
+                        padding: '4px 9px',
+                        fontSize: '11px',
+                        fontWeight: 700,
+                        borderRadius: '5px',
+                        border: '1px solid #16A34A',
+                        backgroundColor: '#16A34A',
+                        color: '#FFFFFF',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      <QrCode size={12} />
+                      <span>{showWaQrPanel ? 'Refresh QR' : 'Link QR'}</span>
+                    </button>
+                  )}
+                </div>
+
+                {showWaQrPanel && waStatus.status !== 'connected' && (
+                  <div
+                    style={{
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'center',
+                      gap: '6px',
+                      padding: '8px',
+                      backgroundColor: '#FFFFFF',
+                      borderRadius: '6px',
+                      border: '1px solid #E2E8F0',
+                    }}
+                  >
+                    {waStatus.qrDataUrl ? (
+                      <>
+                        <img
+                          src={waStatus.qrDataUrl}
+                          alt="Scan WhatsApp QR"
+                          style={{ width: '176px', height: '176px', display: 'block' }}
+                        />
+                        <div style={{ fontSize: '11px', color: '#475569', textAlign: 'center', lineHeight: 1.35 }}>
+                          Open WhatsApp &rarr; <strong>Linked Devices</strong> &rarr; <strong>Link a Device</strong> &rarr; Scan QR
+                        </div>
+                      </>
+                    ) : (
+                      <div style={{ fontSize: '12px', color: '#64748B', padding: '16px 8px' }}>
+                        {waConnectLoading ? 'Generating WhatsApp QR...' : 'Waiting for WhatsApp QR code...'}
+                      </div>
+                    )}
+                    {waStatus.lastError && (
+                      <div style={{ fontSize: '11px', color: '#B91C1C', textAlign: 'center' }}>{waStatus.lastError}</div>
+                    )}
+                  </div>
+                )}
+              </div>
+
               <button
                 type="button"
-                disabled={whatsappChoiceTarget.ipdList.length === 0}
+                disabled={whatsappChoiceTarget.ipdList.length === 0 || isSendingWhatsApp}
                 onClick={handleShareIpdOnWhatsApp}
                 style={{
                   display: 'flex',
@@ -2219,18 +2506,18 @@ export const RecentHistory = ({
                   backgroundColor: whatsappChoiceTarget.ipdList.length > 0 ? '#FFF7ED' : '#F8FAFC',
                   border: whatsappChoiceTarget.ipdList.length > 0 ? '1.5px solid #FDBA74' : '1.5px solid #E2E8F0',
                   borderRadius: '8px',
-                  cursor: whatsappChoiceTarget.ipdList.length > 0 ? 'pointer' : 'not-allowed',
-                  opacity: whatsappChoiceTarget.ipdList.length > 0 ? 1 : 0.5,
+                  cursor: whatsappChoiceTarget.ipdList.length > 0 && !isSendingWhatsApp ? 'pointer' : 'not-allowed',
+                  opacity: whatsappChoiceTarget.ipdList.length > 0 && !isSendingWhatsApp ? 1 : 0.5,
                   textAlign: 'left',
                 }}
               >
                 <div>
                   <div style={{ fontWeight: 800, fontSize: '14px', color: '#9A3412' }}>
-                    IPD Details
+                    {isSendingWhatsApp ? 'Sending IPD Details...' : 'IPD Details'}
                   </div>
                   <div style={{ fontSize: '11.5px', color: '#64748B', marginTop: '2px' }}>
                     {whatsappChoiceTarget.ipdList.length > 0
-                      ? whatsappChoiceTarget.ipdList.join(', ')
+                      ? `${whatsappChoiceTarget.ipdList.join(', ')} · Charge: ₹${(Number(whatsappChoiceTarget.visit?.charge ?? 0) || 0).toLocaleString('en-IN')}`
                       : 'No IPD details recorded for this visit'}
                   </div>
                 </div>
@@ -2239,7 +2526,7 @@ export const RecentHistory = ({
 
               <button
                 type="button"
-                disabled={whatsappChoiceTarget.rxMeds.length === 0}
+                disabled={whatsappChoiceTarget.rxMeds.length === 0 || isSendingWhatsApp}
                 onClick={handleChoosePrescriptionForWhatsApp}
                 style={{
                   display: 'flex',
@@ -2249,8 +2536,8 @@ export const RecentHistory = ({
                   backgroundColor: whatsappChoiceTarget.rxMeds.length > 0 ? '#F0FDF4' : '#F8FAFC',
                   border: whatsappChoiceTarget.rxMeds.length > 0 ? '1.5px solid #86EFAC' : '1.5px solid #E2E8F0',
                   borderRadius: '8px',
-                  cursor: whatsappChoiceTarget.rxMeds.length > 0 ? 'pointer' : 'not-allowed',
-                  opacity: whatsappChoiceTarget.rxMeds.length > 0 ? 1 : 0.5,
+                  cursor: whatsappChoiceTarget.rxMeds.length > 0 && !isSendingWhatsApp ? 'pointer' : 'not-allowed',
+                  opacity: whatsappChoiceTarget.rxMeds.length > 0 && !isSendingWhatsApp ? 1 : 0.5,
                   textAlign: 'left',
                 }}
               >
