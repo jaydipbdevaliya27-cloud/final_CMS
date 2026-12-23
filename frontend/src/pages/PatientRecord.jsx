@@ -16,6 +16,7 @@ import {
   removeCachedPatient,
 } from '../utils/patientCache';
 import { useDebounce } from '../hooks/useDebounce';
+import { useRealtimeRefresh } from '../hooks/useRealtimeRefresh';
 import { calculateContinuousAge, getPatientDisplayAge } from '../utils/ageUtils';
 import { InvestigationReportModal } from '../components/reports/InvestigationReportModal';
 import {
@@ -1316,6 +1317,19 @@ export const PatientRecord = ({
     }
   }, [currentPatient?.patientId]);
 
+  useRealtimeRefresh(['visit', 'patient', 'family', 'labReport'], () => {
+    const pid = currentPatientRef.current?.patientId;
+    if (pid && pid !== 'NEW') {
+      loadPatientVisits(pid);
+      patientAPI.getById(pid).then((res) => {
+        if (res?.success && res.patient) {
+          const merged = { ...res.patient, family: res.family ?? res.patient.family ?? null };
+          setCurrentPatient((prev) => (prev && prev.patientId === pid ? { ...prev, ...merged } : prev));
+        }
+      }).catch(() => { });
+    }
+  });
+
   const handleSelectPatient = (patient, autoStartCase = true) => {
     if (!patient) return;
     if (!patient.isNewPatient) {
@@ -2423,59 +2437,84 @@ export const PatientRecord = ({
             : (patientAgeRecordedAt || (patientAge ? new Date().toISOString() : null));
 
           let regRes;
+          let createdHeadRes = null;
           const upper = (v) => String(v || '').trim().toUpperCase();
+          const cleanPatName = upper(patient.name);
+          const cleanHeadName = upper(familyHeadName);
+          const commonFields = {
+            age: upper(patientAge),
+            dob: patientDob,
+            ageRecordedAt: resolvedAgeRecordedAt,
+            gender: patientGender || '',
+            phone: String(patientPhone || '').trim(),
+            houseNo: upper(patientHouseNo),
+            area: upper(patientArea),
+          };
+
           if (selectedFamily?.familyId) {
             regRes = await patientAPI.addMember({
               familyId: selectedFamily.familyId,
-              name: upper(patient.name),
-              age: upper(patientAge),
-              dob: patientDob,
-              ageRecordedAt: resolvedAgeRecordedAt,
-              gender: patientGender || '',
-              phone: String(patientPhone || '').trim(),
-              houseNo: upper(patientHouseNo),
-              area: upper(patientArea),
+              name: cleanPatName,
+              ...commonFields,
             });
-          } else if (familyHeadName && familyHeadName.trim()) {
-            regRes = await familyAPI.registerHead({
-              headName: upper(familyHeadName),
-              age: upper(patientAge),
-              dob: patientDob,
-              ageRecordedAt: resolvedAgeRecordedAt,
-              gender: patientGender || '',
-              phone: String(patientPhone || '').trim(),
-              houseNo: upper(patientHouseNo),
-              area: upper(patientArea),
-            });
+          } else if (cleanHeadName) {
+            if (cleanHeadName === cleanPatName) {
+              regRes = await familyAPI.registerHead({
+                headName: cleanHeadName,
+                ...commonFields,
+              });
+            } else {
+              // Register new Family Head first, then register the Patient as a member under that family
+              createdHeadRes = await familyAPI.registerHead({
+                headName: cleanHeadName,
+                phone: commonFields.phone,
+                houseNo: commonFields.houseNo,
+                area: commonFields.area,
+              });
+              if (createdHeadRes?.success && createdHeadRes.family?.familyId) {
+                if (createdHeadRes.patient) {
+                  updateCachedPatient({
+                    ...createdHeadRes.patient,
+                    isNewPatient: false,
+                    family: createdHeadRes.family,
+                  });
+                }
+                regRes = await patientAPI.addMember({
+                  familyId: createdHeadRes.family.familyId,
+                  name: cleanPatName,
+                  ...commonFields,
+                });
+              } else {
+                regRes = createdHeadRes;
+              }
+            }
           } else {
             regRes = await patientAPI.addMember({
               familyId: 'UNLINKED',
-              name: upper(patient.name),
-              age: upper(patientAge),
-              dob: patientDob,
-              ageRecordedAt: resolvedAgeRecordedAt,
-              gender: patientGender || '',
-              phone: String(patientPhone || '').trim(),
-              houseNo: upper(patientHouseNo),
-              area: upper(patientArea),
+              name: cleanPatName,
+              ...commonFields,
             });
           }
 
-          if (regRes.success && regRes.patient) {
+          if (regRes?.success && regRes.patient) {
             const savedPatientObj = {
               ...regRes.patient,
               isNewPatient: false,
-              family: regRes.family || selectedFamily || null,
+              family: regRes.family || createdHeadRes?.family || selectedFamily || null,
             };
             addToRecentSearched(savedPatientObj);
             updateCachedPatient(savedPatientObj);
             invalidateMasterCache('area');
             preloadMasterData('area');
-            showToast('New patient registered successfully (patient entry only, not added to Recent History).');
+            showToast(
+              createdHeadRes?.family
+                ? `Family head "${createdHeadRes.family.headName}" and patient "${savedPatientObj.name}" registered successfully!`
+                : 'New patient registered successfully (patient entry only, not added to Recent History).'
+            );
             resetCaseFormAfterSave();
             setTimeout(() => patientSearchInputRef.current?.focus(), 40);
           } else {
-            showToast(regRes.message || 'Failed to register new patient', 'error');
+            showToast(regRes?.message || 'Failed to register new patient', 'error');
           }
         } catch (err) {
           console.error('Error registering patient:', err);
@@ -2612,6 +2651,9 @@ export const PatientRecord = ({
 
         // Update cached patient directly in memory with new due / deposit balances
         updateCachedPatient(savedPatientObj);
+        if (patient.isNewPatient && !selectedFamily && resolvedHeadName && typeof navigator !== 'undefined' && navigator.onLine !== false) {
+          preloadPatients(true).catch(() => { });
+        }
 
         if (andPrint) {
           const visitForPrint = res.visit || {

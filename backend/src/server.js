@@ -1,4 +1,5 @@
 import express from 'express';
+import http from 'http';
 import dotenv from 'dotenv';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
@@ -6,6 +7,7 @@ import path from 'path';
 import fs from 'fs';
 import { fileURLToPath } from 'url';
 import connectDB from './config/db.js';
+import { initWebSocketHub, broadcastDataChange } from './utils/wsHub.js';
 import authRoutes from './routes/authRoutes.js';
 import familyRoutes from './routes/familyRoutes.js';
 import masterDataRoutes from './routes/masterDataRoutes.js';
@@ -18,7 +20,10 @@ import universalSearchRoutes from './routes/universalSearchRoutes.js';
 import expenseRoutes from './routes/expenseRoutes.js';
 import cutRoutes from './routes/cutRoutes.js';
 import migrationRoutes from './routes/migrationRoutes.js';
+import syncRoutes from './routes/syncRoutes.js';
+import whatsappRoutes from './routes/whatsappRoutes.js';
 import { cleanupCompositeMasterData } from './controllers/masterDataController.js';
+import { ensureDefaultDoctor } from './controllers/authController.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -28,6 +33,7 @@ dotenv.config({ path: path.join(__dirname, '../.env') });
 
 // Connect Database
 connectDB().then(async () => {
+  await ensureDefaultDoctor();
   await cleanupCompositeMasterData();
 });
 
@@ -59,6 +65,51 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 
+// Automatically broadcast WebSocket live-refresh events on successful CRUD mutations
+const ENTITY_ROUTE_MAP = {
+  families: 'family',
+  patients: 'patient',
+  visits: 'visit',
+  cuts: 'cut',
+  expenses: 'expense',
+  'master-data': 'masterData',
+  certificates: 'certificate',
+  'lab-reports': 'labReport',
+  sync: 'sync',
+};
+
+const METHOD_ACTION_MAP = {
+  POST: 'create',
+  PUT: 'update',
+  PATCH: 'update',
+  DELETE: 'delete',
+};
+
+app.use('/api', (req, res, next) => {
+  const action = METHOD_ACTION_MAP[req.method];
+  if (!action) return next();
+
+  res.on('finish', () => {
+    if (res.statusCode >= 200 && res.statusCode < 400) {
+      const cleanPath = (req.originalUrl || req.url || '').split('?')[0];
+      const parts = cleanPath.replace(/^\/api\/?/, '').split('/').filter(Boolean);
+      const seg = parts[0] || '';
+      let entity = ENTITY_ROUTE_MAP[seg];
+      if (!entity && seg === 'auth' && (parts[1] === 'profile' || parts[1] === 'change-credentials')) {
+        entity = 'doctor';
+      }
+      if (entity) {
+        broadcastDataChange({
+          entity,
+          action: entity === 'sync' ? 'sync' : action,
+          path: cleanPath,
+        });
+      }
+    }
+  });
+  next();
+});
+
 // Mount Routes
 app.use('/api/auth', authRoutes);
 app.use('/api/families', familyRoutes);
@@ -72,6 +123,8 @@ app.use('/api/universal-search', universalSearchRoutes);
 app.use('/api/expenses', expenseRoutes);
 app.use('/api/cuts', cutRoutes);
 app.use('/api/migration', migrationRoutes);
+app.use('/api/sync', syncRoutes);
+app.use('/api/whatsapp', whatsappRoutes);
 
 // Health check endpoint
 app.get('/api/health', (req, res) => {
@@ -127,7 +180,9 @@ app.use((err, req, res, next) => {
 });
 
 const PORT = process.env.PORT || 5001;
+const server = http.createServer(app);
+initWebSocketHub(server);
 
-app.listen(PORT, () => {
-  console.log(`[CMS Server] Running on http://localhost:${PORT}`);
+server.listen(PORT, () => {
+  console.log(`[CMS Server] Running on http://localhost:${PORT} (WebSocket at /ws)`);
 });

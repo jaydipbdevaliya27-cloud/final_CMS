@@ -1,4 +1,4 @@
-import { patientAPI } from '../services/api';
+import { patientAPI } from '../services/api.js';
 
 const LOCAL_STORAGE_CACHE_KEY = 'cms_patient_cache_v8';
 
@@ -112,7 +112,13 @@ export const preloadPatients = async (force = false) => {
   try {
     const res = await patientAPI.getAll('');
     if (res?.success && Array.isArray(res.data)) {
-      const indexed = res.data.map(indexPatient).filter(Boolean);
+      const pendingOffline = patientCache.filter((p) => p.isOfflinePending);
+      const serverIds = new Set(res.data.map((p) => p.patientId));
+      const merged = [
+        ...pendingOffline.filter((p) => !serverIds.has(p.patientId)),
+        ...res.data,
+      ];
+      const indexed = merged.map(indexPatient).filter(Boolean);
       patientCache = indexed;
       lastPreloadTime = Date.now();
 
@@ -128,6 +134,17 @@ export const preloadPatients = async (force = false) => {
     isPreloading = false;
   }
   return patientCache;
+};
+
+/**
+ * Replace the live patient cache list (used after offline ID remapping).
+ */
+export const replaceAllCachedPatients = (list = []) => {
+  patientCache = list.map(indexPatient).filter(Boolean);
+  if (typeof window !== 'undefined') {
+    window.patientCache = patientCache;
+  }
+  persistCacheToStorage(patientCache);
 };
 
 /**

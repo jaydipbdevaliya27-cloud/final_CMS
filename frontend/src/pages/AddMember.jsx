@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { familyAPI, patientAPI } from '../services/api';
 import { MasterDataInput } from '../components/common/MasterDataInput';
 import { useDebounce } from '../hooks/useDebounce';
+import { useRealtimeRefresh } from '../hooks/useRealtimeRefresh';
 import { calculateContinuousAge } from '../utils/ageUtils';
 import {
   UserPlus,
@@ -94,6 +95,10 @@ export const AddMember = ({ initialFamilyId, onProceedToCaseEntry, onNavigateToF
   useEffect(() => {
     loadFamilies(debouncedFamilySearch);
   }, [debouncedFamilySearch]);
+
+  useRealtimeRefresh(['family', 'patient'], () => {
+    loadFamilies(debouncedFamilySearch);
+  });
 
   // Pre-select family head whenever initialFamilyId is passed from navigation
   useEffect(() => {

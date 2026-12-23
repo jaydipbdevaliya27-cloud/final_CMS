@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { expenseAPI, masterDataAPI } from '../services/api';
 import { MasterDataInput, invalidateMasterCache } from '../components/common/MasterDataInput';
 import { useDebounce } from '../hooks/useDebounce';
+import { useRealtimeRefresh } from '../hooks/useRealtimeRefresh';
 import {
   X,
   Plus,
@@ -151,6 +152,15 @@ export const ExpenseMaster = ({ onNavigateToDashboard, onLock }) => {
       to: filterTo,
     });
   }, [debouncedFilterCompany, filterFrom, filterTo]);
+
+  useRealtimeRefresh(['expense'], () => {
+    fetchExpenses({
+      company: debouncedFilterCompany,
+      from: filterFrom,
+      to: filterTo,
+    });
+    loadMasterData();
+  });
 
   // Keyboard shortcut listener: F6 or Esc closes Expense Master
   useEffect(() => {

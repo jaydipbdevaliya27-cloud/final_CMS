@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { certificateAPI, patientAPI, masterDataAPI } from '../services/api';
+import { useRealtimeRefresh } from '../hooks/useRealtimeRefresh';
 import {
   Award,
   Printer,
@@ -184,6 +185,13 @@ export const MedicalCertificate = () => {
     }, 300);
     return () => clearTimeout(timer);
   }, [searchQuery]);
+
+  useRealtimeRefresh(['certificate', 'patient', 'family'], () => {
+    fetchCertificatesList(searchQuery);
+    certificateAPI.getNextId().then((idRes) => {
+      if (idRes?.success) setNextCertId(idRes.nextCertId);
+    }).catch(() => { });
+  });
 
   // Filtered patients for quick search
   const filteredPatients = registeredPatients.filter((p) => {

@@ -2,6 +2,26 @@ import crypto from 'crypto';
 import Doctor from '../models/Doctor.js';
 import { generateTokenAndSetCookie } from '../utils/generateToken.js';
 
+// Seed a default doctor account if the doctors collection is empty
+export const ensureDefaultDoctor = async () => {
+  try {
+    const count = await Doctor.countDocuments({});
+    if (count === 0) {
+      const username = (process.env.DEFAULT_DOCTOR_USERNAME || 'dhyey').trim().toLowerCase();
+      const password = process.env.DEFAULT_DOCTOR_PASSWORD || 'dhyey';
+      await Doctor.create({
+        username,
+        password,
+        name: 'Dr. Dhyey',
+        clinicName: 'Dhyey Clinic',
+      });
+      console.log(`[Auth] Default doctor account seeded (username: ${username}).`);
+    }
+  } catch (error) {
+    console.error('[Auth] Failed to seed default doctor:', error.message);
+  }
+};
+
 // Helper to sanitize doctor object (remove password, tokens)
 const sanitizeDoctor = (doctor) => ({
   id: doctor._id,
