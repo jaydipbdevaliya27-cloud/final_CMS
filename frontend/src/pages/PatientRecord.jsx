@@ -395,6 +395,14 @@ export const PatientRecord = ({
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deletingPatient, setDeletingPatient] = useState(false);
 
+  const [mergeSearch, setMergeSearch] = useState('');
+  const [mergeResults, setMergeResults] = useState([]);
+  const [showMergeDropdown, setShowMergeDropdown] = useState(false);
+  const [selectedMergePatient, setSelectedMergePatient] = useState(null);
+  const [mergingPatient, setMergingPatient] = useState(false);
+  const [showMergeConfirm, setShowMergeConfirm] = useState(false);
+  const [mergeStatus, setMergeStatus] = useState(null);
+
   const [printVisit, setPrintVisit] = useState(null);
   const [showPrintModal, setShowPrintModal] = useState(false);
   const [showLanguageModal, setShowLanguageModal] = useState(false);
@@ -742,9 +750,9 @@ export const PatientRecord = ({
     });
   };
 
-  const showToast = (text, type = 'success') => {
+  const showToast = (text, type = 'success', duration = 4000) => {
     setToastMessage({ text, type });
-    setTimeout(() => setToastMessage({ text: '', type: 'success' }), 4000);
+    setTimeout(() => setToastMessage({ text: '', type: 'success' }), duration);
   };
 
   // --- Auto Focus BP Field on New Case Form Open ---
@@ -2739,6 +2747,12 @@ export const PatientRecord = ({
     setEditFamilyAction('keep');
     setEditHeadResults([]);
     setShowEditHeadDropdown(false);
+    setMergeSearch('');
+    setMergeResults([]);
+    setShowMergeDropdown(false);
+    setSelectedMergePatient(null);
+    setShowMergeConfirm(false);
+    setMergeStatus(null);
     setShowEditModal(true);
   };
 
@@ -2746,6 +2760,14 @@ export const PatientRecord = ({
     e.preventDefault();
     if (!editFormData.name.trim()) {
       showToast('Patient name is required', 'error');
+      return;
+    }
+    if (!String(editFormData.age || '').trim()) {
+      showToast('Age is required', 'error');
+      return;
+    }
+    if (!String(editFormData.area || '').trim()) {
+      showToast('Area / Location is required', 'error');
       return;
     }
     try {
@@ -2840,6 +2862,71 @@ export const PatientRecord = ({
       showToast(err.response?.data?.message || 'Failed to delete patient', 'error');
     } finally {
       setDeletingPatient(false);
+    }
+  };
+
+  const handleMergePatient = async () => {
+    if (!currentPatient?.patientId || !selectedMergePatient?.patientId) return;
+    try {
+      setMergingPatient(true);
+      setMergeStatus(null);
+      const dupPid = selectedMergePatient.patientId;
+      const dupMongoId = selectedMergePatient._id;
+      const dupName = selectedMergePatient.name;
+      const targetPid = currentPatient.patientId;
+      const targetName = currentPatient.name;
+
+      const res = await patientAPI.merge(targetPid, dupPid);
+      if (res?.success) {
+        removeCachedPatient(dupPid, dupMongoId);
+        setRecentPatientsList((prev) => {
+          const updated = prev.filter((item) => item.patientId !== dupPid && item._id !== dupMongoId);
+          try {
+            localStorage.setItem('cms_recent_patients_v1', JSON.stringify(updated));
+          } catch (e) { }
+          return updated;
+        });
+        setDropdownVisitsMap((prev) => {
+          const next = { ...prev };
+          if (dupPid) delete next[dupPid];
+          if (targetPid) delete next[targetPid];
+          return next;
+        });
+        if (res.patient) {
+          const mergedPat = {
+            ...res.patient,
+            family: res.family !== undefined ? res.family : currentPatient.family,
+          };
+          setCurrentPatient(mergedPat);
+          updateCachedPatient(mergedPat);
+        }
+        await loadPatientVisits(targetPid);
+        const moved = {
+          visits: res.moved?.visits || 0,
+          labReports: res.moved?.labReports || 0,
+          certificates: res.moved?.certificates || 0,
+        };
+        setSelectedMergePatient(null);
+        setMergeSearch('');
+        setShowMergeConfirm(false);
+        setShowEditModal(false);
+        setMergeStatus(null);
+        showToast(
+          `✓ Merged ${dupName} (${dupPid}) into ${res.patient?.name || targetName} (${moved.visits} visit${moved.visits === 1 ? '' : 's'} moved, ${moved.labReports} lab report${moved.labReports === 1 ? '' : 's'}, ${moved.certificates} certificate${moved.certificates === 1 ? '' : 's'}).`,
+          'success',
+          6000
+        );
+      } else {
+        const errMsg = res?.message || 'Failed to merge patient records';
+        setMergeStatus({ type: 'error', message: errMsg });
+        showToast(errMsg, 'error');
+      }
+    } catch (err) {
+      const errMsg = err.response?.data?.message || err.message || 'Failed to merge patient records';
+      setMergeStatus({ type: 'error', message: errMsg });
+      showToast(errMsg, 'error');
+    } finally {
+      setMergingPatient(false);
     }
   };
 
@@ -3088,7 +3175,7 @@ export const PatientRecord = ({
                         maxWidth: 'calc(100vw - 24px)',
                         boxSizing: 'border-box',
                         maxHeight: patientDropdownPos.maxHeight,
-                        zIndex: 9999,
+                        zIndex: 1000020,
                         marginTop: 0,
                       }}
                     >
@@ -6116,7 +6203,7 @@ export const PatientRecord = ({
                 />
               </div>
 
-              <div className="cms-grid-responsive" style={{ display: 'grid', gridTemplateColumns: '1fr 0.75fr 1fr', gap: '10px' }}>
+              <div className="cms-grid-responsive" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(135px, 1fr))', gap: '10px' }}>
                 <div style={styles.formGroup}>
                   <label style={styles.formLabel}>Relation to Family Head</label>
                   <input
@@ -6133,9 +6220,10 @@ export const PatientRecord = ({
                 </div>
 
                 <div style={styles.formGroup}>
-                  <label style={styles.formLabel}>Age (e.g. 45, 6M)</label>
+                  <label style={styles.formLabel}>Age (e.g. 45, 6M) *</label>
                   <input
                     type="text"
+                    required
                     value={editFormData.age}
                     onChange={(e) =>
                       setEditFormData({ ...editFormData, age: e.target.value })
@@ -6249,7 +6337,7 @@ export const PatientRecord = ({
                 </div>
 
                 <div style={styles.formGroup}>
-                  <label style={styles.formLabel}>Area / Location</label>
+                  <label style={styles.formLabel}>Area / Location *</label>
                   <MasterDataInput
                     type="area"
                     value={editFormData.area}
@@ -6386,6 +6474,125 @@ export const PatientRecord = ({
                 )}
               </div>
 
+              {/* Merge Duplicate Patient into Current Patient */}
+              <div
+                style={{
+                  border: '1px solid #FDE68A',
+                  backgroundColor: '#FFFBEB',
+                  borderRadius: '8px',
+                  padding: '10px 12px',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '6px',
+                }}
+              >
+                <label style={{ fontSize: '12px', fontWeight: 700, color: '#92400E', margin: 0 }}>
+                  Merge Another Patient into This Record (Fix Spelling / Duplicate):
+                </label>
+                <span style={{ fontSize: '11px', color: '#78350F' }}>
+                  Select a duplicate patient (e.g. &ldquo;JENY&rdquo;) to move all their visits, lab reports &amp; dues into <strong>{currentPatient?.name}</strong> ({currentPatient?.patientId}) and delete the duplicate.
+                </span>
+                <input
+                  type="text"
+                  placeholder="Search duplicate patient by name, PID, or mobile..."
+                  value={mergeSearch}
+                  onFocus={() => {
+                    const matches = searchPatientsInMemory(mergeSearch, 15).filter(
+                      (p) => p.patientId && p.patientId !== currentPatient?.patientId
+                    );
+                    setMergeResults(matches);
+                    setShowMergeDropdown(true);
+                  }}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setMergeSearch(val);
+                    setSelectedMergePatient(null);
+                    const matches = searchPatientsInMemory(val, 15).filter(
+                      (p) => p.patientId && p.patientId !== currentPatient?.patientId
+                    );
+                    setMergeResults(matches);
+                    setShowMergeDropdown(true);
+                  }}
+                  style={styles.modalInput}
+                />
+                {showMergeDropdown && mergeResults.length > 0 && (
+                  <div
+                    style={{
+                      maxHeight: '140px',
+                      overflowY: 'auto',
+                      border: '1px solid #FCD34D',
+                      borderRadius: '6px',
+                      backgroundColor: '#FFFFFF',
+                    }}
+                  >
+                    {mergeResults.map((p) => (
+                      <div
+                        key={p.patientId}
+                        onClick={() => {
+                          setSelectedMergePatient(p);
+                          setMergeSearch(`${p.name} (${p.patientId})`);
+                          setShowMergeDropdown(false);
+                        }}
+                        style={{
+                          padding: '7px 10px',
+                          borderBottom: '1px solid #F1F5F9',
+                          cursor: 'pointer',
+                          fontSize: '12px',
+                        }}
+                      >
+                        <strong>{p.name}</strong>{' '}
+                        <span style={{ color: '#0D5C4E', fontWeight: 700 }}>({p.patientId})</span>
+                        <div style={{ fontSize: '11px', color: '#64748B' }}>
+                          {p.familyId ? `Fam: ${p.familyId}` : 'Individual'}
+                          {p.age ? ` • Age: ${p.age}` : ''}
+                          {p.area ? ` • ${p.area}` : ''}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {selectedMergePatient && (
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: '8px',
+                      flexWrap: 'wrap',
+                      padding: '8px 10px',
+                      borderRadius: '6px',
+                      backgroundColor: '#FEF3C7',
+                      border: '1px solid #F59E0B',
+                    }}
+                  >
+                    <div style={{ fontSize: '11.5px', color: '#78350F' }}>
+                      Merge <strong>{selectedMergePatient.name}</strong> ({selectedMergePatient.patientId}) &rarr;{' '}
+                      <strong>{currentPatient?.name}</strong> ({currentPatient?.patientId})
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMergeStatus(null);
+                        setShowMergeConfirm(true);
+                      }}
+                      disabled={mergingPatient}
+                      style={{
+                        padding: '5px 11px',
+                        borderRadius: '6px',
+                        border: 'none',
+                        backgroundColor: '#D97706',
+                        color: '#FFFFFF',
+                        fontSize: '12px',
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      Merge into Current Patient
+                    </button>
+                  </div>
+                )}
+              </div>
+
               <div style={{ ...styles.modalFooter, justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
                 <button
                   type="button"
@@ -6429,6 +6636,160 @@ export const PatientRecord = ({
                 </div>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL 1B: MERGE PATIENT CONFIRMATION & COMPLETION */}
+      {showMergeConfirm && (selectedMergePatient || mergeStatus?.type === 'success') && (
+        <div
+          style={styles.modalOverlay}
+          onClick={() => {
+            if (mergingPatient) return;
+            if (mergeStatus?.type === 'success') {
+              setShowMergeConfirm(false);
+              setShowEditModal(false);
+              setMergeStatus(null);
+            } else {
+              setShowMergeConfirm(false);
+            }
+          }}
+        >
+          <div
+            style={{
+              ...styles.modalCard,
+              maxWidth: '460px',
+              width: '92%',
+              border: mergeStatus?.type === 'success' ? '1.5px solid #10B981' : '1.5px solid #F59E0B',
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            {mergeStatus?.type === 'success' ? (
+              <>
+                <div style={{ ...styles.modalHeader, backgroundColor: '#ECFDF5', borderBottom: '1px solid #A7F3D0' }}>
+                  <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 800, color: '#065F46' }}>
+                    ✓ Patient Merge Complete
+                  </h3>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowMergeConfirm(false);
+                      setShowEditModal(false);
+                      setMergeStatus(null);
+                    }}
+                    style={styles.closeModalBtn}
+                  >
+                    <X size={16} />
+                  </button>
+                </div>
+                <div style={{ padding: '16px', fontSize: '13px', color: '#1E293B', lineHeight: 1.5 }}>
+                  <p style={{ margin: '0 0 10px 0' }}>
+                    Successfully merged <strong>{mergeStatus.sourceName}</strong> ({mergeStatus.sourcePid}) into{' '}
+                    <strong>{mergeStatus.targetName}</strong> ({mergeStatus.targetPid}).
+                  </p>
+                  <div
+                    style={{
+                      backgroundColor: '#F0FDF4',
+                      border: '1px solid #BBF7D0',
+                      borderRadius: '6px',
+                      padding: '10px 12px',
+                      fontSize: '12px',
+                      color: '#166534',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '4px',
+                    }}
+                  >
+                    <div><strong>Visits moved:</strong> {mergeStatus.moved.visits}</div>
+                    <div><strong>Lab reports moved:</strong> {mergeStatus.moved.labReports}</div>
+                    <div><strong>Certificates moved:</strong> {mergeStatus.moved.certificates}</div>
+                    <div style={{ marginTop: '2px', color: '#047857' }}>
+                      Duplicate record ({mergeStatus.sourcePid}) has been removed.
+                    </div>
+                  </div>
+                </div>
+                <div style={{ ...styles.modalFooter, justifyContent: 'flex-end', gap: '8px' }}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowMergeConfirm(false);
+                      setShowEditModal(false);
+                      setMergeStatus(null);
+                    }}
+                    style={{
+                      ...styles.modalSubmitBtn,
+                      backgroundColor: '#059669',
+                    }}
+                  >
+                    Done
+                  </button>
+                </div>
+              </>
+            ) : (
+              <>
+                <div style={{ ...styles.modalHeader, backgroundColor: '#FFFBEB', borderBottom: '1px solid #FDE68A' }}>
+                  <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 800, color: '#92400E' }}>
+                    Confirm Patient Merge
+                  </h3>
+                  <button
+                    type="button"
+                    onClick={() => !mergingPatient && setShowMergeConfirm(false)}
+                    style={styles.closeModalBtn}
+                  >
+                    <X size={16} />
+                  </button>
+                </div>
+                <div style={{ padding: '16px', fontSize: '13px', color: '#1E293B', lineHeight: 1.5 }}>
+                  <p style={{ margin: '0 0 10px 0' }}>
+                    All visits, lab reports, certificates, and dues of{' '}
+                    <strong>{selectedMergePatient.name}</strong> ({selectedMergePatient.patientId}) will be moved into{' '}
+                    <strong>{currentPatient?.name}</strong> ({currentPatient?.patientId}).
+                  </p>
+                  <p style={{ margin: 0, fontSize: '12px', color: '#B45309', fontWeight: 600 }}>
+                    The duplicate record ({selectedMergePatient.patientId}) will be permanently deleted. This cannot be undone.
+                  </p>
+                  {mergeStatus?.type === 'error' && (
+                    <div
+                      style={{
+                        marginTop: '10px',
+                        padding: '8px 10px',
+                        borderRadius: '6px',
+                        backgroundColor: '#FEF2F2',
+                        border: '1px solid #FCA5A5',
+                        color: '#B91C1C',
+                        fontSize: '12px',
+                        fontWeight: 600,
+                      }}
+                    >
+                      {mergeStatus.message}
+                    </div>
+                  )}
+                </div>
+                <div style={{ ...styles.modalFooter, justifyContent: 'flex-end', gap: '8px' }}>
+                  <button
+                    type="button"
+                    onClick={() => setShowMergeConfirm(false)}
+                    disabled={mergingPatient}
+                    style={styles.modalCancelBtn}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleMergePatient}
+                    disabled={mergingPatient}
+                    style={{
+                      ...styles.modalSubmitBtn,
+                      backgroundColor: '#D97706',
+                      opacity: mergingPatient ? 0.7 : 1,
+                      cursor: mergingPatient ? 'wait' : 'pointer',
+                    }}
+                  >
+                    {mergingPatient ? 'Merging records...' : 'Confirm & Merge'}
+                  </button>
+                </div>
+              </>
+            )}
           </div>
         </div>
       )}
@@ -8532,7 +8893,7 @@ const styles = {
     display: 'flex',
     alignItems: 'center',
     gap: '8px',
-    zIndex: 9999,
+    zIndex: 1000020,
     fontSize: '12px',
     fontWeight: 600,
   },
@@ -9911,7 +10272,7 @@ const styles = {
     alignItems: 'center',
     justifyContent: 'center',
     zIndex: 1000005,
-    padding: '16px',
+    padding: '12px',
     boxSizing: 'border-box',
     backdropFilter: 'blur(2px)',
   },
@@ -9919,9 +10280,13 @@ const styles = {
     backgroundColor: '#FFFFFF',
     borderRadius: '8px',
     width: '100%',
-    maxWidth: '520px',
+    maxWidth: '540px',
+    maxHeight: '92dvh',
+    display: 'flex',
+    flexDirection: 'column',
     boxShadow: 'var(--shadow-lg)',
     overflow: 'hidden',
+    boxSizing: 'border-box',
   },
   modalHeader: {
     display: 'flex',
@@ -9930,6 +10295,7 @@ const styles = {
     padding: '10px 14px',
     borderBottom: '1px solid var(--border)',
     backgroundColor: 'var(--surface-alt)',
+    flexShrink: 0,
   },
   modalHeaderTitle: {
     display: 'flex',
@@ -9951,11 +10317,16 @@ const styles = {
     display: 'flex',
     flexDirection: 'column',
     gap: '10px',
+    overflowY: 'auto',
+    flex: 1,
+    minHeight: 0,
+    boxSizing: 'border-box',
   },
   formGroup: {
     display: 'flex',
     flexDirection: 'column',
     gap: '4px',
+    minWidth: 0,
   },
   formLabel: {
     fontSize: '11px',
@@ -9964,6 +10335,7 @@ const styles = {
   },
   modalInput: {
     width: '100%',
+    minWidth: 0,
     height: '34px',
     backgroundColor: '#FFFFFF',
     border: '1px solid var(--border)',
@@ -9972,10 +10344,11 @@ const styles = {
     fontSize: '14px',
     fontWeight: 700,
     color: 'var(--text)',
+    boxSizing: 'border-box',
   },
   formGrid2: {
     display: 'grid',
-    gridTemplateColumns: '1fr 1fr',
+    gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))',
     gap: '10px',
   },
   modalFooter: {

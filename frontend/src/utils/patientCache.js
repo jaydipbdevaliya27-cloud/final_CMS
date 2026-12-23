@@ -201,6 +201,32 @@ export const clearPatientCache = () => {
 };
 
 /**
+ * Unlink all patients belonging to a deleted family in RAM cache and localStorage (convert to Individual).
+ */
+export const unlinkCachedFamily = (familyId) => {
+  if (!familyId) return;
+  const famKey = String(familyId).trim();
+  patientCache = patientCache.map((p) => {
+    const pFam = String(p.familyId || p.family?.familyId || '').trim();
+    if (pFam !== famKey) return p;
+    return {
+      ...p,
+      familyId: null,
+      isHead: false,
+      relation: 'Individual',
+      family: null,
+    };
+  });
+  if (typeof window !== 'undefined') {
+    window.patientCache = patientCache;
+    try {
+      window.dispatchEvent(new CustomEvent('cms_family_unlinked', { detail: { familyId: famKey } }));
+    } catch (e) {}
+  }
+  persistCacheToStorage(patientCache);
+};
+
+/**
  * Remove all patients belonging to a deleted family from RAM cache and localStorage immediately.
  */
 export const removeCachedFamily = (familyId) => {

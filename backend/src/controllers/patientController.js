@@ -732,3 +732,160 @@ export const deletePatient = async (req, res) => {
   }
 };
 
+// @desc    Merge a duplicate patient record into the primary patient record
+// @route   POST /api/patients/merge
+// @access  Private
+export const mergePatients = async (req, res) => {
+  try {
+    const { primaryPatientId, duplicatePatientId } = req.body;
+    if (!primaryPatientId || !duplicatePatientId) {
+      return res.status(400).json({
+        success: false,
+        message: 'Both primaryPatientId and duplicatePatientId are required',
+      });
+    }
+    if (String(primaryPatientId).trim() === String(duplicatePatientId).trim()) {
+      return res.status(400).json({
+        success: false,
+        message: 'Cannot merge a patient into themselves',
+      });
+    }
+
+    const [primary, duplicate] = await Promise.all([
+      Patient.findOne({ patientId: primaryPatientId }),
+      Patient.findOne({ patientId: duplicatePatientId }),
+    ]);
+
+    if (!primary || !duplicate) {
+      return res.status(404).json({
+        success: false,
+        message: 'One or both patient records were not found',
+      });
+    }
+
+    // 1. Move all Visits, LabReports, and Certificates from duplicate -> primary
+    const [visitMoveRes, labMoveRes, certMoveRes] = await Promise.all([
+      Visit.updateMany(
+        { $or: [{ patientRef: duplicate._id }, { patientId: duplicate.patientId }] },
+        {
+          $set: {
+            patientId: primary.patientId,
+            patientRef: primary._id,
+            familyRef: primary.familyRef || null,
+          },
+        }
+      ),
+      LabReport.updateMany(
+        { $or: [{ patientRef: duplicate._id }, { patientId: duplicate.patientId }] },
+        {
+          $set: {
+            patientId: primary.patientId,
+            patientRef: primary._id,
+            familyRef: primary.familyRef || null,
+          },
+        }
+      ),
+      Certificate.updateMany(
+        { $or: [{ patientRef: duplicate._id }, { patientId: duplicate.patientId }] },
+        {
+          $set: {
+            patientId: primary.patientId,
+            patientRef: primary._id,
+          },
+        }
+      ),
+    ]);
+
+    // 2. Fill blank demographic fields on primary from duplicate & merge allergies
+    if (!primary.age && duplicate.age) {
+      primary.age = duplicate.age;
+      primary.ageRecordedAt = duplicate.ageRecordedAt || duplicate.createdAt || new Date();
+    }
+    if (!primary.dob && duplicate.dob) primary.dob = duplicate.dob;
+    if ((!primary.gender || primary.gender === 'Not Specified') && duplicate.gender) {
+      primary.gender = duplicate.gender;
+    }
+    if (!primary.bloodGroup && duplicate.bloodGroup) primary.bloodGroup = duplicate.bloodGroup;
+    if (!primary.phone && duplicate.phone) primary.phone = duplicate.phone;
+    if (!primary.houseNo && duplicate.houseNo) primary.houseNo = duplicate.houseNo;
+    if (!primary.area && duplicate.area) primary.area = duplicate.area;
+
+    const mergedAllergies = [
+      ...(Array.isArray(primary.allergies) ? primary.allergies : []),
+      ...(Array.isArray(duplicate.allergies) ? duplicate.allergies : []),
+    ]
+      .map((a) => String(a || '').trim().toUpperCase())
+      .filter(Boolean);
+    primary.allergies = [...new Set(mergedAllergies)];
+
+    // 3. Recalculate primary patient's totalDue & deposit from all combined visits
+    const patAgg = await Visit.aggregate([
+      { $match: { patientId: primary.patientId } },
+      { $group: { _id: null, totalCharge: { $sum: '$charge' }, totalReceived: { $sum: '$received' } } },
+    ]);
+    const pNet = (patAgg[0]?.totalCharge || 0) - (patAgg[0]?.totalReceived || 0);
+    primary.totalDue = pNet > 0 ? pNet : 0;
+    primary.deposit = pNet < 0 ? Math.abs(pNet) : 0;
+    await primary.save();
+
+    // 4. Delete the duplicate patient document
+    const oldFamilyId = duplicate.familyId || '';
+    const wasOldHead = Boolean(duplicate.isHead);
+    await Patient.findByIdAndDelete(duplicate._id);
+
+    // 5. Update affected families (oldFamilyId and primary.familyId)
+    const recalcFamily = async (famId, checkHeadPromotion = false) => {
+      if (!famId) return null;
+      const famDoc = await Family.findOne({ familyId: famId });
+      if (!famDoc) return null;
+      const members = await Patient.find({ familyId: famId }).sort({ createdAt: 1 });
+      if (members.length === 0) {
+        await Family.deleteOne({ _id: famDoc._id });
+        return null;
+      }
+      const famAgg = await Visit.aggregate([
+        { $match: { familyRef: famDoc._id } },
+        { $group: { _id: null, totalCharge: { $sum: '$charge' }, totalReceived: { $sum: '$received' } } },
+      ]);
+      const fNet = (famAgg[0]?.totalCharge || 0) - (famAgg[0]?.totalReceived || 0);
+      famDoc.membersCount = members.length;
+      famDoc.familyDue = fNet > 0 ? fNet : 0;
+      famDoc.familyDeposit = fNet < 0 ? Math.abs(fNet) : 0;
+      if (checkHeadPromotion && (wasOldHead || String(famDoc.headPatientId) === String(duplicate._id))) {
+        const nextHead = members[0];
+        await Patient.updateOne({ _id: nextHead._id }, { $set: { isHead: true, relation: 'Self' } });
+        famDoc.headName = nextHead.name;
+        famDoc.headPatientId = nextHead._id;
+      }
+      await famDoc.save();
+      return famDoc.toObject();
+    };
+
+    if (oldFamilyId && oldFamilyId !== primary.familyId) {
+      await recalcFamily(oldFamilyId, true);
+    }
+    const primaryFamily = primary.familyId
+      ? await recalcFamily(primary.familyId, oldFamilyId === primary.familyId)
+      : null;
+
+    return res.status(200).json({
+      success: true,
+      message: `Merged ${duplicate.name} (${duplicate.patientId}) into ${primary.name} (${primary.patientId})`,
+      patient: primary.toObject(),
+      family: primaryFamily,
+      moved: {
+        visits: visitMoveRes.modifiedCount || 0,
+        labReports: labMoveRes.modifiedCount || 0,
+        certificates: certMoveRes.modifiedCount || 0,
+      },
+    });
+  } catch (error) {
+    console.error('Error merging patients:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to merge patient records',
+      error: error.message,
+    });
+  }
+};
+

@@ -47,6 +47,8 @@ const COMMON_RELATIONS = [
 export const AddMember = ({ initialFamilyId, onProceedToCaseEntry, onNavigateToFamilyHead }) => {
   const [families, setFamilies] = useState([]);
   const [selectedFamily, setSelectedFamily] = useState(null);
+  const [familyMembers, setFamilyMembers] = useState([]);
+  const [loadingMembers, setLoadingMembers] = useState(false);
   const [familySearch, setFamilySearch] = useState('');
   const debouncedFamilySearch = useDebounce(familySearch, 80);
   const [loadingFamilies, setLoadingFamilies] = useState(false);
@@ -98,6 +100,16 @@ export const AddMember = ({ initialFamilyId, onProceedToCaseEntry, onNavigateToF
 
   useRealtimeRefresh(['family', 'patient'], () => {
     loadFamilies(debouncedFamilySearch);
+    if (selectedFamily?.familyId) {
+      familyAPI
+        .getById(selectedFamily.familyId)
+        .then((res) => {
+          if (res?.success && Array.isArray(res.members)) {
+            setFamilyMembers(res.members);
+          }
+        })
+        .catch(() => {});
+    }
   });
 
   // Pre-select family head whenever initialFamilyId is passed from navigation
@@ -107,7 +119,7 @@ export const AddMember = ({ initialFamilyId, onProceedToCaseEntry, onNavigateToF
         .getById(initialFamilyId)
         .then((res) => {
           if (res.success && res.family) {
-            selectFamily(res.family);
+            selectFamily({ ...res.family, members: res.members || res.family.members || [] });
           }
         })
         .catch((err) => {
@@ -122,6 +134,21 @@ export const AddMember = ({ initialFamilyId, onProceedToCaseEntry, onNavigateToF
     setFamilySearch('');
     setErrorMessage('');
     setSuccessMessage('');
+
+    const initialMembers = Array.isArray(fam.members) ? fam.members : [];
+    setFamilyMembers(initialMembers);
+    if (fam?.familyId) {
+      setLoadingMembers(true);
+      familyAPI
+        .getById(fam.familyId)
+        .then((res) => {
+          if (res?.success && Array.isArray(res.members)) {
+            setFamilyMembers(res.members);
+          }
+        })
+        .catch(() => {})
+        .finally(() => setLoadingMembers(false));
+    }
 
     setFormData((prev) => ({
       ...prev,
@@ -166,6 +193,16 @@ export const AddMember = ({ initialFamilyId, onProceedToCaseEntry, onNavigateToF
 
     if (!formData.name.trim()) {
       setErrorMessage('Please enter Member Full Name.');
+      return;
+    }
+
+    if (!String(formData.age || '').trim()) {
+      setErrorMessage('Please enter Age.');
+      return;
+    }
+
+    if (!String(formData.area || '').trim()) {
+      setErrorMessage('Please enter Area / Location.');
       return;
     }
 
@@ -413,13 +450,106 @@ export const AddMember = ({ initialFamilyId, onProceedToCaseEntry, onNavigateToF
 
             <button
               type="button"
-              onClick={() => setSelectedFamily(null)}
+              onClick={() => {
+                setSelectedFamily(null);
+                setFamilyMembers([]);
+              }}
               style={styles.changeHeadBtn}
               title="Select a different family head"
             >
               <RotateCcw size={13} />
               <span>Change Head</span>
             </button>
+          </div>
+
+          {/* Linked Family Members List */}
+          <div
+            style={{
+              padding: '10px 14px',
+              backgroundColor: '#F8FAFC',
+              border: '1px solid #E2E8F0',
+              borderRadius: '8px',
+              marginBottom: '12px',
+            }}
+          >
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                marginBottom: '8px',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <Users size={14} color="var(--primary)" />
+                <span style={{ fontSize: '11.5px', fontWeight: 800, color: '#0F172A', letterSpacing: '0.3px' }}>
+                  LINKED FAMILY MEMBERS ({familyMembers.length})
+                </span>
+              </div>
+              {loadingMembers && (
+                <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Refreshing...</span>
+              )}
+            </div>
+
+            {familyMembers.length === 0 ? (
+              <div style={{ fontSize: '12px', color: 'var(--text-muted)', fontStyle: 'italic' }}>
+                {loadingMembers ? 'Loading family members...' : 'No patient records linked yet to this family head.'}
+              </div>
+            ) : (
+              <div
+                style={{
+                  display: 'flex',
+                  flexWrap: 'wrap',
+                  gap: '8px',
+                }}
+              >
+                {familyMembers.map((m) => (
+                  <button
+                    key={m.patientId || m._id}
+                    type="button"
+                    onClick={() => onProceedToCaseEntry && onProceedToCaseEntry(m, selectedFamily)}
+                    title="Click to open this member in Patient Record"
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '8px',
+                      padding: '6px 10px',
+                      borderRadius: '6px',
+                      border: '1px solid #CBD5E1',
+                      backgroundColor: '#FFFFFF',
+                      cursor: onProceedToCaseEntry ? 'pointer' : 'default',
+                      textAlign: 'left',
+                      fontSize: '12px',
+                      color: '#0F172A',
+                    }}
+                  >
+                    <span style={{ fontWeight: 700 }}>{m.name}</span>
+                    {m.isHead && (
+                      <span
+                        style={{
+                          fontSize: '10px',
+                          fontWeight: 700,
+                          padding: '1px 5px',
+                          borderRadius: '4px',
+                          backgroundColor: 'var(--primary-soft)',
+                          color: 'var(--primary)',
+                        }}
+                      >
+                        HEAD
+                      </span>
+                    )}
+                    <span style={{ fontSize: '11px', color: '#0D5C4E', fontWeight: 600 }}>
+                      {m.patientId}
+                    </span>
+                    {(m.age || m.gender) && (
+                      <span style={{ fontSize: '11px', color: '#64748B' }}>
+                        {[m.age, m.gender].filter(Boolean).join(' • ')}
+                      </span>
+                    )}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* Success / Error Messages */}
@@ -460,9 +590,12 @@ export const AddMember = ({ initialFamilyId, onProceedToCaseEntry, onNavigateToF
               style={{ ...styles.grid3, gridTemplateColumns: '0.75fr 1.1fr 1fr 1fr' }}
             >
               <div style={styles.inputGroup}>
-                <label style={styles.label}>AGE</label>
+                <label style={styles.label}>
+                  AGE <span style={styles.requiredMark}>*</span>
+                </label>
                 <input
                   type="text"
+                  required
                   value={formData.age}
                   onChange={(e) => handleInputChange('age', e.target.value)}
                   style={styles.input}
@@ -554,7 +687,9 @@ export const AddMember = ({ initialFamilyId, onProceedToCaseEntry, onNavigateToF
               </div>
 
               <div style={styles.inputGroup}>
-                <label style={styles.label}>AREA / LOCATION</label>
+                <label style={styles.label}>
+                  AREA / LOCATION <span style={styles.requiredMark}>*</span>
+                </label>
                 <MasterDataInput
                   type="area"
                   value={formData.area}

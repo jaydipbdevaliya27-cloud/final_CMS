@@ -3,7 +3,7 @@ import { familyAPI } from '../services/api';
 import { MasterDataInput } from '../components/common/MasterDataInput';
 import { useDebounce } from '../hooks/useDebounce';
 import { useRealtimeRefresh } from '../hooks/useRealtimeRefresh';
-import { removeCachedFamily } from '../utils/patientCache';
+import { unlinkCachedFamily } from '../utils/patientCache';
 import { calculateContinuousAge } from '../utils/ageUtils';
 import {
   ListChecks,
@@ -220,18 +220,17 @@ export const FamilyHeadRegistration = ({ onNavigateToAddMember, onNavigateToPati
     });
   };
 
-  // Delete Family
+  // Delete Family (unlink patients as Individual, do NOT delete patients or visits)
   const handleDeleteFamily = async (fam) => {
     const confirmDelete = window.confirm(
-      `Are you sure you want to permanently delete Family FAM-${fam.familyId} (${fam.headName}) and all linked records?`
+      `Are you sure you want to delete Family FAM-${fam.familyId} (${fam.headName})?\nAll linked patients will remain saved as Individual (unlinked) patients and their visits/records will NOT be deleted.`
     );
     if (!confirmDelete) return;
 
     try {
       const res = await familyAPI.delete(fam.familyId);
       if (res.success) {
-        removeCachedFamily(fam.familyId);
-        window.dispatchEvent(new CustomEvent('cms_patient_deleted', { detail: { familyId: fam.familyId } }));
+        unlinkCachedFamily(fam.familyId);
         setSuccessMessage(res.message);
         if (editingFamily && editingFamily.familyId === fam.familyId) {
           handleCancelEdit();
@@ -252,6 +251,16 @@ export const FamilyHeadRegistration = ({ onNavigateToAddMember, onNavigateToPati
 
     if (!formData.headName.trim()) {
       setErrorMessage('Please enter Family Head Name.');
+      return;
+    }
+
+    if (!String(formData.age || '').trim()) {
+      setErrorMessage('Please enter Age.');
+      return;
+    }
+
+    if (!String(formData.area || '').trim()) {
+      setErrorMessage('Please enter Area / Location.');
       return;
     }
 
@@ -489,9 +498,12 @@ export const FamilyHeadRegistration = ({ onNavigateToAddMember, onNavigateToPati
               style={{ ...styles.grid3, gridTemplateColumns: '0.75fr 1.1fr 1fr 1fr' }}
             >
               <div style={styles.inputGroup}>
-                <label style={styles.label}>AGE</label>
+                <label style={styles.label}>
+                  AGE <span style={styles.requiredMark}>*</span>
+                </label>
                 <input
                   type="text"
+                  required
                   value={formData.age}
                   onChange={(e) => handleInputChange('age', e.target.value)}
                   style={styles.input}
@@ -584,7 +596,7 @@ export const FamilyHeadRegistration = ({ onNavigateToAddMember, onNavigateToPati
 
               <div style={styles.inputGroup}>
                 <label style={styles.label}>
-                  AREA / LOCATION <span style={styles.hintText}></span>
+                  AREA / LOCATION <span style={styles.requiredMark}>*</span>
                 </label>
                 <MasterDataInput
                   type="area"
@@ -816,7 +828,7 @@ export const FamilyHeadRegistration = ({ onNavigateToAddMember, onNavigateToPati
                             handleDeleteFamily(fam);
                           }}
                           style={styles.cardDeleteBtn}
-                          title="Delete Family and Linked Records"
+                          title="Delete Family (Unlink Patients)"
                         >
                           <Trash2 size={16} color="#DC2626" />
                         </button>
