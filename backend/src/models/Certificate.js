@@ -60,6 +60,10 @@ const certificateSchema = new mongoose.Schema(
       type: Number,
       default: 1,
     },
+    showDatesSummaryBox: {
+      type: Boolean,
+      default: true,
+    },
     bodyText: {
       type: String,
       required: true,
