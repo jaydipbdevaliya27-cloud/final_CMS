@@ -4,7 +4,7 @@ import { useDebounce } from '../hooks/useDebounce';
 import { familyAPI, universalSearchAPI, reportAPI } from '../services/api';
 import { preloadMasterData } from '../components/common/MasterDataInput';
 import { preloadPatients, searchPatientsInMemory, updateCachedPatient } from '../utils/patientCache';
-import { ensureOfflineHydrated, getPendingSyncCount } from '../utils/offlineStore';
+import { ensureOfflineHydrated, getPendingSyncCount, getOfflineStorageStats } from '../utils/offlineStore';
 import { preloadOfflineWorkspace, syncThenRefresh } from '../utils/syncManager';
 import { startRealtimeWebSocket } from '../utils/realtimeSync';
 import { useRealtimeRefresh } from '../hooks/useRealtimeRefresh';
@@ -103,6 +103,8 @@ export const Dashboard = () => {
   const [isOnline, setIsOnline] = useState(typeof navigator !== 'undefined' ? navigator.onLine : true);
   const [pendingSyncCount, setPendingSyncCount] = useState(0);
   const [isSyncingNow, setIsSyncingNow] = useState(false);
+  const [syncProgress, setSyncProgress] = useState(null);
+  const [offlineStats, setOfflineStats] = useState(null);
   const [syncReauthOpen, setSyncReauthOpen] = useState(false);
   const [syncReauthPassword, setSyncReauthPassword] = useState('');
   const [syncReauthError, setSyncReauthError] = useState('');
@@ -151,12 +153,33 @@ export const Dashboard = () => {
       setSyncReauthOpen(true);
     };
 
+    const handleSyncProgress = (e) => {
+      const detail = e?.detail || {};
+      if (detail.syncing) {
+        setSyncProgress({
+          visitsSynced: detail.visitsSynced || 0,
+          visitsTotal: detail.visitsTotal || null,
+        });
+      } else {
+        setSyncProgress(null);
+        if (detail.stats) setOfflineStats(detail.stats);
+        else getOfflineStorageStats().then((s) => s && setOfflineStats(s)).catch(() => { });
+      }
+    };
+
+    const handleOfflineRefreshed = (e) => {
+      if (e?.detail?.stats) setOfflineStats(e.detail.stats);
+      else getOfflineStorageStats().then((s) => s && setOfflineStats(s)).catch(() => { });
+    };
+
     window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
     window.addEventListener('appinstalled', handleAppInstalled);
     window.addEventListener('online', handleOnline);
     window.addEventListener('offline', handleOffline);
     window.addEventListener('cms_sync_status_changed', handleSyncStatusChanged);
     window.addEventListener('cms_sync_needs_reauth', handleNeedsReauth);
+    window.addEventListener('cms_sync_progress', handleSyncProgress);
+    window.addEventListener('cms_offline_refreshed', handleOfflineRefreshed);
 
     return () => {
       window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
@@ -165,6 +188,8 @@ export const Dashboard = () => {
       window.removeEventListener('offline', handleOffline);
       window.removeEventListener('cms_sync_status_changed', handleSyncStatusChanged);
       window.removeEventListener('cms_sync_needs_reauth', handleNeedsReauth);
+      window.removeEventListener('cms_sync_progress', handleSyncProgress);
+      window.removeEventListener('cms_offline_refreshed', handleOfflineRefreshed);
     };
   }, [runSyncAndRefresh]);
 
@@ -174,6 +199,7 @@ export const Dashboard = () => {
     (async () => {
       await ensureOfflineHydrated();
       if (!active) return;
+      getOfflineStorageStats().then((s) => active && s && setOfflineStats(s)).catch(() => { });
       const pending = getPendingSyncCount();
       setPendingSyncCount(pending);
 
@@ -182,6 +208,9 @@ export const Dashboard = () => {
           await runSyncAndRefresh(true);
         } else {
           await preloadOfflineWorkspace();
+        }
+        if (active) {
+          getOfflineStorageStats().then((s) => active && s && setOfflineStats(s)).catch(() => { });
         }
       }
     })();
@@ -455,22 +484,37 @@ export const Dashboard = () => {
   };
 
   const renderSyncStatusBadge = () => {
+    const statsTooltip = offlineStats
+      ? `IndexedDB Offline Cache:\n• Visits: ${offlineStats.visits.toLocaleString('en-IN')}\n• Families: ${offlineStats.families.toLocaleString('en-IN')}\n• Patients: ${offlineStats.patients.toLocaleString('en-IN')}\n• Master Data: ${(offlineStats.masterData || 0).toLocaleString('en-IN')}\n• Cut Master: ${offlineStats.cuts.toLocaleString('en-IN')}\n• Expense Master: ${offlineStats.expenses.toLocaleString('en-IN')}${offlineStats.usageBytes != null ? `\n• Storage Used: ${(offlineStats.usageBytes / (1024 * 1024)).toFixed(1)} MB` : ''}`
+      : 'Offline IndexedDB Cache';
+
     if (!isOnline) {
       return (
         <div
           style={styles.offlineStatusPill}
-          title="No internet connection. Changes are saved locally and will sync automatically when online."
+          title={`${statsTooltip}\n\nNo internet connection. Changes are saved locally and will sync automatically when online.`}
         >
           <span style={styles.offlineDot} />
-          <span>Offline{pendingSyncCount > 0 ? ` · ${pendingSyncCount} pending` : ''}</span>
+          <span>
+            Offline
+            {pendingSyncCount > 0
+              ? ` · ${pendingSyncCount} pending`
+              : offlineStats?.visits
+                ? ` · ${offlineStats.visits.toLocaleString('en-IN')} visits`
+                : ''}
+          </span>
         </div>
       );
     }
-    if (isSyncingNow) {
+    if (isSyncingNow || syncProgress) {
+      const progressText =
+        syncProgress?.visitsSynced > 0
+          ? `Syncing (${syncProgress.visitsSynced.toLocaleString('en-IN')}${syncProgress.visitsTotal ? `/${syncProgress.visitsTotal.toLocaleString('en-IN')}` : ''})`
+          : 'Syncing DB...';
       return (
         <div style={{ ...styles.offlineStatusPill, backgroundColor: '#ECFDF5', color: '#065F46', borderColor: '#A7F3D0' }}>
           <RefreshCw size={12} />
-          <span>Syncing...</span>
+          <span>{progressText}</span>
         </div>
       );
     }
@@ -480,10 +524,29 @@ export const Dashboard = () => {
           type="button"
           onClick={() => runSyncAndRefresh(true)}
           style={{ ...styles.offlineStatusPill, cursor: 'pointer' }}
-          title="Click to sync pending offline records and refresh from database"
+          title={`${statsTooltip}\n\nClick to sync pending offline records and refresh from database`}
         >
           <RefreshCw size={12} />
           <span>{pendingSyncCount > 0 ? `Sync ${pendingSyncCount}` : 'Reconnect Sync'}</span>
+        </button>
+      );
+    }
+    if (offlineStats) {
+      return (
+        <button
+          type="button"
+          onClick={() => runSyncAndRefresh(true)}
+          style={{
+            ...styles.offlineStatusPill,
+            backgroundColor: '#F0FDF4',
+            color: '#166534',
+            borderColor: '#BBF7D0',
+            cursor: 'pointer',
+          }}
+          title={`${statsTooltip}\n\nClick to re-sync all records from database`}
+        >
+          <Database size={12} />
+          <span>{offlineStats.visits.toLocaleString('en-IN')} cached</span>
         </button>
       );
     }

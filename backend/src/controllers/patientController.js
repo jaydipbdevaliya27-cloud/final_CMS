@@ -243,8 +243,8 @@ export const getPatients = async (req, res) => {
       }
     }
 
-    // Fast selective limits: up to 10,000 for RAM preloading, 50 for live network search
-    const maxLimit = reqLimit ? parseInt(reqLimit, 10) : (search && search.trim() ? 50 : 10000);
+    // Fast selective limits: up to 50,000 for RAM/IndexedDB preloading, 50 for live network search
+    const maxLimit = reqLimit ? parseInt(reqLimit, 10) : (search && search.trim() ? 50 : 50000);
     const fetchLimit = isNameSearch ? Math.max(maxLimit, 300) : maxLimit;
 
     let patients = await Patient.find(query)

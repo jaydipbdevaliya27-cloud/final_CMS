@@ -213,30 +213,58 @@ export const masterDataAPI = {
             },
           })
         ).data,
-      (s) => s.offlineGetMasterItems(type, search),
+      (s) => s.offlineGetMasterItems(type, search, page, limit),
       async (res, s) => {
         if (res?.success && Array.isArray(res.data) && type && !search && page === 1 && limit >= 500) {
           await s.cacheMasterItems(type, res.data);
         }
       }
     ),
-  addItem: async (data) => {
-    const response = await api.post('/master-data', data);
-    if (response.data?.success) emitRealtimeDataChange('masterData', 'create');
-    return response.data;
-  },
-  updateItem: async (id, data) => {
-    const response = await api.put(`/master-data/${id}`, data);
-    if (response.data?.success) emitRealtimeDataChange('masterData', 'update');
-    return response.data;
-  },
-  deleteItem: async (id, type = '') => {
-    const response = await api.delete(`/master-data/${id}`, {
-      params: type ? { type } : {},
-    });
-    if (response.data?.success) emitRealtimeDataChange('masterData', 'delete');
-    return response.data;
-  },
+  addItem: (data) =>
+    withOfflineFallback(
+      async () => (await api.post('/master-data', data)).data,
+      (s) => s.offlineAddMasterItem(data),
+      async (res, s) => {
+        if (res?.success && res.data && data?.type) {
+          const existing = await s.getCachedMasterItems(data.type);
+          const next = [res.data, ...existing.filter((i) => String(i._id) !== String(res.data._id))];
+          await s.cacheMasterItems(data.type, next);
+        }
+      },
+      { entity: 'masterData', action: 'create' }
+    ),
+  updateItem: (id, data) =>
+    withOfflineFallback(
+      async () => (await api.put(`/master-data/${id}`, data)).data,
+      (s) => s.offlineUpdateMasterItem(id, data),
+      async (res, s) => {
+        const type = data?.type || res?.data?.type;
+        if (res?.success && res.data && type) {
+          const existing = await s.getCachedMasterItems(type);
+          const next = existing.map((i) => (String(i._id) === String(id) ? res.data : i));
+          await s.cacheMasterItems(type, next);
+        }
+      },
+      { entity: 'masterData', action: 'update' }
+    ),
+  deleteItem: (id, type = '') =>
+    withOfflineFallback(
+      async () =>
+        (
+          await api.delete(`/master-data/${id}`, {
+            params: type ? { type } : {},
+          })
+        ).data,
+      (s) => s.offlineDeleteMasterItem(id, type),
+      async (res, s) => {
+        if (res?.success && type) {
+          const existing = await s.getCachedMasterItems(type);
+          const next = existing.filter((i) => String(i._id) !== String(id));
+          await s.cacheMasterItems(type, next);
+        }
+      },
+      { entity: 'masterData', action: 'delete' }
+    ),
 };
 
 export const patientAPI = {
@@ -327,11 +355,20 @@ export const visitAPI = {
       (s) => s.offlineGetRecentVisits(params),
       async (res, s) => {
         const list = res?.visits || res?.data;
-        if (res?.success && Array.isArray(list) && !params.search && (!params.page || params.page === 1)) {
-          await s.cacheVisitsList(list, (params.limit || 0) >= 250);
+        // Merge fetched page into IndexedDB without wiping existing 10,000+ cached visits
+        if (res?.success && Array.isArray(list) && !params.search && (!params.period || params.period === 'all')) {
+          await s.cacheVisitsList(list, false);
         }
       }
     ),
+  fetchRecentPageDirect: async (params = {}) => {
+    const response = await api.get('/visits/recent', { params, timeout: 45000 });
+    return response.data;
+  },
+  fetchBootstrapVisitsPage: async (params = {}) => {
+    const response = await api.get('/sync/bootstrap-visits', { params, timeout: 60000 });
+    return response.data;
+  },
   collectDue: async (data) => {
     const response = await api.post('/visits/collect-due', data);
     if (response.data?.success) emitRealtimeDataChange('visit', 'update');
@@ -495,8 +532,16 @@ export const expenseAPI = {
       async () => (await api.get('/expenses', { params })).data,
       (s) => s.offlineGetExpenses(params),
       async (res, s) => {
-        if (res?.success && Array.isArray(res.expenses) && !params.companyName && !params.from && !params.to && !params.search) {
-          await s.cacheExpensesList(res.expenses, (params.limit || 0) >= 400);
+        if (
+          res?.success &&
+          Array.isArray(res.expenses) &&
+          (!params.period || params.period === 'all') &&
+          !params.companyName &&
+          !params.from &&
+          !params.to &&
+          !params.search
+        ) {
+          await s.cacheExpensesList(res.expenses, (params.limit || 0) >= 5000);
         }
       }
     ),
@@ -542,8 +587,16 @@ export const cutAPI = {
       async () => (await api.get('/cuts', { params })).data,
       (s) => s.offlineGetCuts(params),
       async (res, s) => {
-        if (res?.success && Array.isArray(res.cuts) && !params.centerName && !params.from && !params.to && !params.search) {
-          await s.cacheCutsList(res.cuts, (params.limit || 0) >= 400);
+        if (
+          res?.success &&
+          Array.isArray(res.cuts) &&
+          (!params.period || params.period === 'all') &&
+          !params.centerName &&
+          !params.from &&
+          !params.to &&
+          !params.search
+        ) {
+          await s.cacheCutsList(res.cuts, (params.limit || 0) >= 5000);
         }
       }
     ),

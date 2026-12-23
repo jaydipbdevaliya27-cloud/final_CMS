@@ -137,7 +137,7 @@ export const createCertificateTemplate = async (req, res) => {
   try {
     const { name, defaultBodyText, category = 'Custom' } = req.body;
 
-    if (!name || !defaultBodyText) {
+    if (!name || !String(defaultBodyText || '').trim()) {
       return res.status(400).json({
         success: false,
         message: 'Template name and body text are required.',
@@ -149,7 +149,7 @@ export const createCertificateTemplate = async (req, res) => {
       templateKey,
       name: name.trim(),
       category: category.trim(),
-      defaultBodyText: defaultBodyText.trim(),
+      defaultBodyText: String(defaultBodyText),
       isCustom: true,
     });
 
@@ -235,6 +235,7 @@ export const issueCertificate = async (req, res) => {
       toDate,
       joiningDate,
       restDays,
+      showDatesSummaryBox,
       bodyText,
       digitalSignature,
     } = req.body;
@@ -302,6 +303,13 @@ export const issueCertificate = async (req, res) => {
       { upsert: true, returnDocument: 'after' }
     );
 
+    if (!bodyText || !String(bodyText).trim()) {
+      return res.status(400).json({
+        success: false,
+        message: 'Certificate body text is required.',
+      });
+    }
+
     // 4. Create Certificate Record using ObjectId refs (no duplicated patient/doctor snapshots)
     const certificate = await Certificate.create({
       certificateId,
@@ -316,7 +324,8 @@ export const issueCertificate = async (req, res) => {
       toDate,
       joiningDate: joiningDate || '',
       restDays: Number(restDays) || 1,
-      bodyText: bodyText.trim(),
+      showDatesSummaryBox: showDatesSummaryBox !== false,
+      bodyText: String(bodyText),
       digitalSignature: digitalSignature || '',
       issueDate: new Date().toISOString().split('T')[0],
       status: 'Issued',
