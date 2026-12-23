@@ -320,11 +320,16 @@ export const visitAPI = {
       (s) => s.offlineGetRecentVisits(params),
       async (res, s) => {
         const list = res?.visits || res?.data;
-        if (res?.success && Array.isArray(list) && !params.search && (!params.page || params.page === 1)) {
-          await s.cacheVisitsList(list, (params.limit || 0) >= 250);
+        // Merge fetched page into IndexedDB without wiping existing 10,000+ cached visits
+        if (res?.success && Array.isArray(list) && !params.search && (!params.period || params.period === 'all')) {
+          await s.cacheVisitsList(list, false);
         }
       }
     ),
+  fetchRecentPageDirect: async (params = {}) => {
+    const response = await api.get('/visits/recent', { params, timeout: 30000 });
+    return response.data;
+  },
   collectDue: async (data) => {
     const response = await api.post('/visits/collect-due', data);
     if (response.data?.success) emitRealtimeDataChange('visit', 'update');
@@ -488,8 +493,16 @@ export const expenseAPI = {
       async () => (await api.get('/expenses', { params })).data,
       (s) => s.offlineGetExpenses(params),
       async (res, s) => {
-        if (res?.success && Array.isArray(res.expenses) && !params.companyName && !params.from && !params.to && !params.search) {
-          await s.cacheExpensesList(res.expenses, (params.limit || 0) >= 400);
+        if (
+          res?.success &&
+          Array.isArray(res.expenses) &&
+          (!params.period || params.period === 'all') &&
+          !params.companyName &&
+          !params.from &&
+          !params.to &&
+          !params.search
+        ) {
+          await s.cacheExpensesList(res.expenses, (params.limit || 0) >= 5000);
         }
       }
     ),
@@ -535,8 +548,16 @@ export const cutAPI = {
       async () => (await api.get('/cuts', { params })).data,
       (s) => s.offlineGetCuts(params),
       async (res, s) => {
-        if (res?.success && Array.isArray(res.cuts) && !params.centerName && !params.from && !params.to && !params.search) {
-          await s.cacheCutsList(res.cuts, (params.limit || 0) >= 400);
+        if (
+          res?.success &&
+          Array.isArray(res.cuts) &&
+          (!params.period || params.period === 'all') &&
+          !params.centerName &&
+          !params.from &&
+          !params.to &&
+          !params.search
+        ) {
+          await s.cacheCutsList(res.cuts, (params.limit || 0) >= 5000);
         }
       }
     ),
