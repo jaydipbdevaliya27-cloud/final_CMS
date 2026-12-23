@@ -46,9 +46,13 @@ if ('serviceWorker' in navigator) {
     });
 
     navigator.serviceWorker
-      .register('/sw.js')
+      .register('/sw.js', { updateViaCache: 'none' })
       .then((reg) => {
         console.log('[PWA] Service Worker registered with scope:', reg.scope);
+        reg.update().catch(() => { });
+        window.addEventListener('online', () => {
+          reg.update().catch(() => { });
+        });
         if (reg.waiting) {
           reg.waiting.postMessage({ type: 'SKIP_WAITING' });
         }
