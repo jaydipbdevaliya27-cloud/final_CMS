@@ -90,8 +90,10 @@ export const MedicalCertificate = () => {
   const [errorMsg, setErrorMsg] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
 
-  // Active Certificate for Printing
+  // Active Certificate for Printing & Viewing
   const [printCertificate, setPrintCertificate] = useState(null);
+  const [viewCertificate, setViewCertificate] = useState(null);
+  const bodyTextareaRef = useRef(null);
 
   // Modals
   const [showAddTemplateModal, setShowAddTemplateModal] = useState(false);
@@ -111,6 +113,18 @@ export const MedicalCertificate = () => {
   // Signature Canvas Ref
   const canvasRef = useRef(null);
   const [isDrawing, setIsDrawing] = useState(false);
+
+  // Close View Certificate modal on Escape
+  useEffect(() => {
+    if (!viewCertificate) return;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        setViewCertificate(null);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [viewCertificate]);
 
   // Auto-calculate Rest Days and default Joining Date whenever fromDate or toDate changes
   useEffect(() => {
@@ -287,9 +301,26 @@ export const MedicalCertificate = () => {
     }
   };
 
-  // Insert Token into Body Text
+  // Insert Token into Body Text at cursor position without altering existing spaces/newlines
   const insertToken = (token) => {
-    setBodyText((prev) => `${prev} ${token}`);
+    const el = bodyTextareaRef.current;
+    if (el && typeof el.selectionStart === 'number' && typeof el.selectionEnd === 'number') {
+      const start = el.selectionStart;
+      const end = el.selectionEnd;
+      setBodyText((prev) => {
+        const text = prev || '';
+        return `${text.slice(0, start)}${token}${text.slice(end)}`;
+      });
+      requestAnimationFrame(() => {
+        if (bodyTextareaRef.current) {
+          const caret = start + token.length;
+          bodyTextareaRef.current.focus();
+          bodyTextareaRef.current.setSelectionRange(caret, caret);
+        }
+      });
+      return;
+    }
+    setBodyText((prev) => `${prev}${token}`);
   };
 
   // Live Interpolation for Preview & Print
@@ -468,7 +499,7 @@ export const MedicalCertificate = () => {
       const res = await certificateAPI.createTemplate({
         name: newTemplateName.trim(),
         category: newTemplateCategory.trim() || 'Custom',
-        defaultBodyText: newTemplateBody.trim(),
+        defaultBodyText: newTemplateBody,
       });
       if (res?.success) {
         setShowAddTemplateModal(false);
@@ -601,6 +632,141 @@ export const MedicalCertificate = () => {
 
   const activeTemplateName =
     templates.find((t) => t.templateKey === selectedTemplateKey)?.name || 'Medical Fitness Certificate';
+
+  // Shared A4 certificate card renderer used by both Live Preview and Registry View Modal
+  const renderCertificateSheet = (certData, { showIssueDate = false } = {}) => {
+    const subLine = [
+      certData.clinicAddress || doctor?.address,
+      certData.clinicPhone || doctor?.phone ? `Ph: ${certData.clinicPhone || doctor?.phone}` : '',
+    ]
+      .filter(Boolean)
+      .join(' • ');
+    const sigValue = certData.digitalSignature || certData.doctorName || doctor?.name || '';
+    const isImgSig =
+      certData.isImageSignature !== undefined
+        ? certData.isImageSignature
+        : String(sigValue).startsWith('data:image');
+    const showBox = certData.showDatesSummaryBox !== false;
+
+    return (
+      <div style={styles.a4Paper}>
+        <div style={styles.a4InnerBorder}>
+          {/* Clinic Crest & Brand Header */}
+          <div style={styles.a4ClinicHeader}>
+            <div style={styles.a4CrestBadge}>
+              <Award size={20} color="#146B5C" />
+            </div>
+            <h2 style={styles.a4ClinicTitle}>
+              {certData.clinicName || doctor?.clinicName || ''}
+            </h2>
+            <p style={styles.a4ClinicSub}>{subLine}</p>
+            <div style={styles.a4OrnamentalDivider}>
+              <div style={styles.a4DividerLineLeft} />
+              <span style={styles.a4DividerEmblem}>✦</span>
+              <div style={styles.a4DividerLineRight} />
+            </div>
+          </div>
+
+          {/* Certificate Title Banner */}
+          <div style={styles.a4TitleWrap}>
+            <div style={styles.a4CertTitleBadge}>
+              {String(certData.templateName || 'MEDICAL FITNESS CERTIFICATE').toUpperCase()}
+            </div>
+          </div>
+
+          {/* Cert ID (& Issue Date when viewing issued record) */}
+          <div style={styles.a4MetaBar}>
+            <div style={styles.a4CertIdWrap}>
+              <span style={styles.a4CertIdLabel}>CERTIFICATE NO:</span>
+              <span style={styles.a4CertIdVal}>{certData.certificateId}</span>
+            </div>
+            {showIssueDate && (
+              <div style={styles.a4CertIdWrap}>
+                <span style={styles.a4CertIdLabel}>DATE:</span>
+                <span style={styles.a4CertIdVal}>{formatDDMMYYYY(certData.issueDate)}</span>
+              </div>
+            )}
+          </div>
+
+          {/* Certificate Body Paragraph (Preserves exact Enter paragraphs & multiple spaces) */}
+          <div style={{ ...styles.a4BodyBox, margin: '18px 0', padding: '4px 6px' }}>
+            <p
+              style={{
+                ...styles.a4BodyText,
+                whiteSpace: 'pre-wrap',
+                wordBreak: 'break-word',
+                textAlign: 'left',
+                lineHeight: 1.75,
+              }}
+            >
+              {renderBoldFormattedBody(certData.bodyText, certData)}
+            </p>
+          </div>
+
+          {/* Period & Joining Dates Details Box (Optional via Checkbox) */}
+          {showBox && (
+            <div style={{
+              margin: '12px 0 16px',
+              padding: '8px 12px',
+              backgroundColor: '#F8FAFC',
+              border: '1px solid #CBD5E1',
+              borderRadius: '6px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '8px',
+              fontSize: '11px',
+            }}>
+              <div>
+                <span style={{ fontSize: '9px', color: '#64748B', fontWeight: 600, display: 'block', textTransform: 'uppercase' }}>From Date</span>
+                <strong style={{ color: '#0F172A', fontSize: '11px' }}>{formatDDMMYYYY(certData.fromDate || todayStr)}</strong>
+              </div>
+              <div style={{ width: '1px', height: '22px', backgroundColor: '#CBD5E1' }} />
+              <div>
+                <span style={{ fontSize: '9px', color: '#64748B', fontWeight: 600, display: 'block', textTransform: 'uppercase' }}>To Date</span>
+                <strong style={{ color: '#0F172A', fontSize: '11px' }}>{formatDDMMYYYY(certData.toDate || todayStr)}</strong>
+              </div>
+              <div style={{ width: '1px', height: '22px', backgroundColor: '#CBD5E1' }} />
+              <div>
+                <span style={{ fontSize: '9px', color: '#64748B', fontWeight: 600, display: 'block', textTransform: 'uppercase' }}>Rest Period</span>
+                <strong style={{ color: '#0F172A', fontSize: '11px' }}>{certData.restDays || 1} Day(s)</strong>
+              </div>
+              <div style={{ width: '1px', height: '22px', backgroundColor: '#CBD5E1' }} />
+              <div style={{ backgroundColor: '#F0FDF4', padding: '3px 8px', borderRadius: '4px', border: '1px solid #86EFAC' }}>
+                <span style={{ fontSize: '9px', color: '#166534', fontWeight: 700, display: 'block', textTransform: 'uppercase' }}>Joining Date</span>
+                <strong style={{ color: '#15803D', fontSize: '11px', fontWeight: 800 }}>{formatDDMMYYYY(certData.joiningDate || todayStr)}</strong>
+              </div>
+            </div>
+          )}
+
+          {/* Bottom Meta & Doctor Sign Off */}
+          <div style={{ ...styles.a4Footer, justifyContent: 'flex-end' }}>
+            <div style={styles.a4FooterRight}>
+              <div style={styles.a4SignatureWrap}>
+                {isImgSig ? (
+                  <img
+                    src={sigValue}
+                    alt="Doctor Signature"
+                    style={{ maxHeight: '44px', objectFit: 'contain' }}
+                  />
+                ) : (
+                  <span style={styles.cursiveSignature}>{sigValue}</span>
+                )}
+              </div>
+              <div style={styles.a4SignRule} />
+              <p style={styles.a4DocName}>{certData.doctorName || doctor?.name || ''}</p>
+              <p style={styles.a4DocRole}>{certData.doctorQualifications || doctor?.specialization || ''}</p>
+              <p style={styles.a4DocReg}>
+                {(certData.doctorRegNo || doctor?.regNo)
+                  ? `Reg. No. ${certData.doctorRegNo || doctor?.regNo}`
+                  : ''}
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  };
 
   return (
     <div style={styles.container}>
@@ -1094,6 +1260,7 @@ export const MedicalCertificate = () => {
                   </div>
 
                   <textarea
+                    ref={bodyTextareaRef}
                     rows={4}
                     value={bodyText}
                     onChange={(e) => setBodyText(e.target.value)}
@@ -1156,120 +1323,27 @@ export const MedicalCertificate = () => {
               </div>
 
               {/* A4 Paper Certificate Container */}
-              <div style={styles.a4Paper}>
-                <div style={styles.a4InnerBorder}>
-                  {/* Clinic Crest & Brand Header */}
-                  <div style={styles.a4ClinicHeader}>
-                    <div style={styles.a4CrestBadge}>
-                      <Award size={20} color="#146B5C" />
-                    </div>
-                    <h2 style={styles.a4ClinicTitle}>
-                      {doctor?.clinicName || ''}
-                    </h2>
-                    <p style={styles.a4ClinicSub}>
-                      {[doctor?.address, doctor?.phone ? `Ph: ${doctor.phone}` : ''].filter(Boolean).join(' • ')}
-                    </p>
-                    <div style={styles.a4OrnamentalDivider}>
-                      <div style={styles.a4DividerLineLeft} />
-                      <span style={styles.a4DividerEmblem}>✦</span>
-                      <div style={styles.a4DividerLineRight} />
-                    </div>
-                  </div>
-
-                  {/* Certificate Title Banner */}
-                  <div style={styles.a4TitleWrap}>
-                    <div style={styles.a4CertTitleBadge}>
-                      {activeTemplateName.toUpperCase()}
-                    </div>
-                  </div>
-
-                  {/* Cert ID */}
-                  <div style={styles.a4MetaBar}>
-                    <div style={styles.a4CertIdWrap}>
-                      <span style={styles.a4CertIdLabel}>CERTIFICATE NO:</span>
-                      <span style={styles.a4CertIdVal}>{nextCertId}</span>
-                    </div>
-                  </div>
-
-                  {/* Certificate Body Paragraph */}
-                  <div style={{ ...styles.a4BodyBox, margin: '18px 0', padding: '4px 6px' }}>
-                    <p style={{ ...styles.a4BodyText, textAlign: 'justify', textJustify: 'inter-word', lineHeight: 1.75 }}>
-                      {renderBoldFormattedBody(currentFormattedBody, {
-                        patientName: patientFullName,
-                        age,
-                        medicalDiagnosis,
-                        fromDate,
-                        toDate,
-                        joiningDate,
-                        restDays,
-                      })}
-                    </p>
-                  </div>
-
-                  {/* Period & Joining Dates Details Box (Optional via Checkbox) */}
-                  {showDatesSummaryBox && (
-                    <div style={{
-                      margin: '12px 0 16px',
-                      padding: '8px 12px',
-                      backgroundColor: '#F8FAFC',
-                      border: '1px solid #CBD5E1',
-                      borderRadius: '6px',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      gap: '8px',
-                      fontSize: '11px',
-                    }}>
-                      <div>
-                        <span style={{ fontSize: '9px', color: '#64748B', fontWeight: 600, display: 'block', textTransform: 'uppercase' }}>From Date</span>
-                        <strong style={{ color: '#0F172A', fontSize: '11px' }}>{formatDDMMYYYY(fromDate || todayStr)}</strong>
-                      </div>
-                      <div style={{ width: '1px', height: '22px', backgroundColor: '#CBD5E1' }} />
-                      <div>
-                        <span style={{ fontSize: '9px', color: '#64748B', fontWeight: 600, display: 'block', textTransform: 'uppercase' }}>To Date</span>
-                        <strong style={{ color: '#0F172A', fontSize: '11px' }}>{formatDDMMYYYY(toDate || todayStr)}</strong>
-                      </div>
-                      <div style={{ width: '1px', height: '22px', backgroundColor: '#CBD5E1' }} />
-                      <div>
-                        <span style={{ fontSize: '9px', color: '#64748B', fontWeight: 600, display: 'block', textTransform: 'uppercase' }}>Rest Period</span>
-                        <strong style={{ color: '#0F172A', fontSize: '11px' }}>{restDays || 1} Day(s)</strong>
-                      </div>
-                      <div style={{ width: '1px', height: '22px', backgroundColor: '#CBD5E1' }} />
-                      <div style={{ backgroundColor: '#F0FDF4', padding: '3px 8px', borderRadius: '4px', border: '1px solid #86EFAC' }}>
-                        <span style={{ fontSize: '9px', color: '#166534', fontWeight: 700, display: 'block', textTransform: 'uppercase' }}>Joining Date</span>
-                        <strong style={{ color: '#15803D', fontSize: '11px', fontWeight: 800 }}>{formatDDMMYYYY(joiningDate || todayStr)}</strong>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Bottom Meta & Doctor Sign Off */}
-                  <div style={{ ...styles.a4Footer, justifyContent: 'flex-end' }}>
-
-                    <div style={styles.a4FooterRight}>
-                      {/* Doctor Signature Rendering */}
-                      <div style={styles.a4SignatureWrap}>
-                        {isCanvasSignature && digitalSignature.startsWith('data:image') ? (
-                          <img
-                            src={digitalSignature}
-                            alt="Doctor Signature"
-                            style={{ maxHeight: '44px', objectFit: 'contain' }}
-                          />
-                        ) : (
-                          <span style={styles.cursiveSignature}>
-                            {digitalSignature || doctor?.name || ''}
-                          </span>
-                        )}
-                      </div>
-                      <div style={styles.a4SignRule} />
-                      <p style={styles.a4DocName}>{doctor?.name || ''}</p>
-                      <p style={styles.a4DocRole}>
-                        {doctor?.specialization || ''}
-                      </p>
-                      <p style={styles.a4DocReg}>{doctor?.regNo ? `Reg. No. ${doctor.regNo}` : ''}</p>
-                    </div>
-                  </div>
-                </div>
-              </div>
+              {renderCertificateSheet({
+                certificateId: nextCertId,
+                patientName: patientFullName,
+                age,
+                medicalDiagnosis,
+                fromDate,
+                toDate,
+                joiningDate,
+                restDays,
+                showDatesSummaryBox,
+                templateName: activeTemplateName,
+                bodyText: currentFormattedBody,
+                clinicName: doctor?.clinicName || '',
+                clinicAddress: doctor?.address || '',
+                clinicPhone: doctor?.phone || '',
+                doctorName: doctor?.name || '',
+                doctorQualifications: doctor?.specialization || '',
+                doctorRegNo: doctor?.regNo || '',
+                digitalSignature,
+                isImageSignature: isCanvasSignature && String(digitalSignature || '').startsWith('data:image'),
+              })}
             </div>
           </div>
 
@@ -1362,6 +1436,15 @@ export const MedicalCertificate = () => {
                         <div style={{ display: 'inline-flex', gap: 6 }}>
                           <button
                             type="button"
+                            onClick={() => setViewCertificate(cert)}
+                            style={styles.iconBtnView}
+                            title="View this Certificate"
+                          >
+                            <Eye size={13} />
+                            <span>View</span>
+                          </button>
+                          <button
+                            type="button"
                             onClick={() => handlePrintExisting(cert)}
                             style={styles.iconBtnPrint}
                             title="Print this Certificate"
@@ -1423,7 +1506,7 @@ export const MedicalCertificate = () => {
             </span>
           </div>
 
-          {/* Body Paragraph — balanced left/right margin, larger serif font & comfortable line spacing */}
+          {/* Body Paragraph — balanced left/right margin, larger serif font & preserves spaces/newlines */}
           <div style={{
             width: '100%',
             boxSizing: 'border-box',
@@ -1433,8 +1516,9 @@ export const MedicalCertificate = () => {
             fontSize: '14.5px',
             lineHeight: 2.05,
             color: '#000000',
-            textAlign: 'justify',
-            textJustify: 'inter-word',
+            textAlign: 'left',
+            whiteSpace: 'pre-wrap',
+            wordBreak: 'break-word',
           }}>
             {renderBoldFormattedBody(activePrintCert.bodyText, activePrintCert)}
           </div>
@@ -1510,6 +1594,78 @@ export const MedicalCertificate = () => {
           </div>
         </div>
       </div>
+
+      {/* 4B. MODAL: VIEW GENERATED CERTIFICATE FROM REGISTRY */}
+      {viewCertificate && (
+        <div
+          style={styles.modalOverlay}
+          className="no-print"
+          onClick={() => setViewCertificate(null)}
+        >
+          <div
+            style={{
+              backgroundColor: '#FFFFFF',
+              borderRadius: '12px',
+              padding: '16px 18px',
+              width: '720px',
+              maxWidth: '94vw',
+              maxHeight: '90vh',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '12px',
+              boxShadow: '0 20px 45px rgba(0, 0, 0, 0.25)',
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                borderBottom: '1px solid var(--border)',
+                paddingBottom: '10px',
+                gap: '10px',
+                flexWrap: 'wrap',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <Eye size={18} color="var(--primary)" />
+                <div>
+                  <h3 style={{ margin: 0, fontSize: '14px', fontWeight: 700, color: 'var(--text)' }}>
+                    Certificate Preview &bull; {viewCertificate.certificateId}
+                  </h3>
+                  <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                    {viewCertificate.patientName} &bull; Issued: {formatDDMMYYYY(viewCertificate.issueDate)}
+                  </div>
+                </div>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <button
+                  type="button"
+                  onClick={() => handlePrintExisting(viewCertificate)}
+                  style={styles.submitBtn}
+                  title="Print this Certificate"
+                >
+                  <Printer size={14} />
+                  <span>Print</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewCertificate(null)}
+                  style={styles.modalCloseBtn}
+                  title="Close (Esc)"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+            </div>
+
+            <div style={{ overflowY: 'auto', paddingRight: '2px' }}>
+              {renderCertificateSheet(viewCertificate, { showIssueDate: true })}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* 5. MODAL: ADD CUSTOM TEMPLATE */}
       {showAddTemplateModal && (
@@ -2052,6 +2208,7 @@ const styles = {
     color: 'var(--text)',
     fontFamily: 'inherit',
     lineHeight: '1.5',
+    whiteSpace: 'pre-wrap',
     resize: 'vertical',
     backgroundColor: '#F8FAFC',
     boxSizing: 'border-box',
@@ -2265,7 +2422,9 @@ const styles = {
     fontSize: '12.5px',
     lineHeight: '1.75',
     color: '#1E293B',
-    textAlign: 'justify',
+    textAlign: 'left',
+    whiteSpace: 'pre-wrap',
+    wordBreak: 'break-word',
     margin: 0,
   },
   a4Footer: {
@@ -2535,6 +2694,19 @@ const styles = {
     fontSize: '10px',
     fontWeight: '700',
   },
+  iconBtnView: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: '4px',
+    padding: '4px 8px',
+    backgroundColor: '#EFF6FF',
+    border: '1px solid #BFDBFE',
+    borderRadius: '4px',
+    fontSize: '11px',
+    fontWeight: '600',
+    color: '#1D4ED8',
+    cursor: 'pointer',
+  },
   iconBtnPrint: {
     display: 'inline-flex',
     alignItems: 'center',
@@ -2643,7 +2815,9 @@ const styles = {
     lineHeight: '1.9',
     color: '#1F2937',
     fontFamily: "'Georgia', 'Times New Roman', serif",
-    textAlign: 'justify',
+    textAlign: 'left',
+    whiteSpace: 'pre-wrap',
+    wordBreak: 'break-word',
     flex: 1,
     marginBottom: '40px',
   },
