@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { reportAPI, visitAPI } from '../services/api';
+import { useRealtimeRefresh } from '../hooks/useRealtimeRefresh';
 import { InvestigationReportModal } from '../components/reports/InvestigationReportModal';
 import {
   Printer,
@@ -304,6 +305,10 @@ export const Reports = ({ onNavigateToPatient, onLock }) => {
     dueSearch,
     minDue,
   ]);
+
+  useRealtimeRefresh(['visit', 'patient', 'family', 'cut', 'expense'], () => {
+    fetchReport();
+  });
 
   // Handle Print
   const handlePrint = () => {

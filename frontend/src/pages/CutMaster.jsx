@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { cutAPI, masterDataAPI } from '../services/api';
 import { MasterDataInput, invalidateMasterCache } from '../components/common/MasterDataInput';
 import { useDebounce } from '../hooks/useDebounce';
+import { useRealtimeRefresh } from '../hooks/useRealtimeRefresh';
 import {
   Scissors,
   X,
@@ -100,6 +101,11 @@ export const CutMaster = ({ onNavigateToDashboard, onLock }) => {
   useEffect(() => {
     fetchCuts({ company: debouncedFilterCompany, from: filterFrom, to: filterTo });
   }, [debouncedFilterCompany, filterFrom, filterTo]);
+
+  useRealtimeRefresh(['cut'], () => {
+    fetchCuts({ company: debouncedFilterCompany, from: filterFrom, to: filterTo });
+    loadSuggestions();
+  });
 
   // Esc key closes Cut Master cleanly
   useEffect(() => {

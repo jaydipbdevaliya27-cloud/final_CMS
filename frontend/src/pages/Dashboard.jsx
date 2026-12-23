@@ -4,6 +4,10 @@ import { useDebounce } from '../hooks/useDebounce';
 import { familyAPI, universalSearchAPI, reportAPI } from '../services/api';
 import { preloadMasterData } from '../components/common/MasterDataInput';
 import { preloadPatients, searchPatientsInMemory, updateCachedPatient } from '../utils/patientCache';
+import { ensureOfflineHydrated, getPendingSyncCount } from '../utils/offlineStore';
+import { preloadOfflineWorkspace, syncThenRefresh } from '../utils/syncManager';
+import { startRealtimeWebSocket } from '../utils/realtimeSync';
+import { useRealtimeRefresh } from '../hooks/useRealtimeRefresh';
 import { SidebarTabs, SIDEBAR_TABS, useNavigationShortcuts } from '../components/common/SidebarTabs';
 import { FamilyHeadRegistration } from './FamilyHeadRegistration';
 import { MasterDataManagement } from './MasterDataManagement';
@@ -61,7 +65,7 @@ import {
 } from 'lucide-react';
 
 export const Dashboard = () => {
-  const { doctor, logout } = useAuth();
+  const { doctor, isOfflineSession, login, logout, checkAuth } = useAuth();
   const [activeTab, setActiveTab] = useState('dashboard');
   const [isFinanceUnlocked, setIsFinanceUnlocked] = useState(false);
   const [selectedFamilyId, setSelectedFamilyId] = useState('');
@@ -97,6 +101,24 @@ export const Dashboard = () => {
   // PWA Install State & Network Status
   const [installPrompt, setInstallPrompt] = useState(null);
   const [isOnline, setIsOnline] = useState(typeof navigator !== 'undefined' ? navigator.onLine : true);
+  const [pendingSyncCount, setPendingSyncCount] = useState(0);
+  const [isSyncingNow, setIsSyncingNow] = useState(false);
+  const [syncReauthOpen, setSyncReauthOpen] = useState(false);
+  const [syncReauthPassword, setSyncReauthPassword] = useState('');
+  const [syncReauthError, setSyncReauthError] = useState('');
+  const [syncReauthLoading, setSyncReauthLoading] = useState(false);
+
+  const runSyncAndRefresh = useCallback(async (forceRefresh = true) => {
+    try {
+      setIsSyncingNow(true);
+      await syncThenRefresh({ forceRefresh });
+    } catch (err) {
+      console.warn('Sync & refresh error:', err);
+    } finally {
+      setIsSyncingNow(false);
+      setPendingSyncCount(getPendingSyncCount());
+    }
+  }, []);
 
   useEffect(() => {
     const handleBeforeInstallPrompt = (e) => {
@@ -108,30 +130,65 @@ export const Dashboard = () => {
       setInstallPrompt(null);
     };
 
-    const handleOnline = () => setIsOnline(true);
+    const handleOnline = () => {
+      setIsOnline(true);
+      // First sync pending offline records, then refresh fresh DB data
+      runSyncAndRefresh(true);
+    };
     const handleOffline = () => setIsOnline(false);
+
+    const handleSyncStatusChanged = (e) => {
+      const detail = e?.detail || {};
+      if (typeof detail.syncing === 'boolean') setIsSyncingNow(detail.syncing);
+      if (typeof detail.pendingCount === 'number') setPendingSyncCount(detail.pendingCount);
+      else if (typeof detail.remainingCount === 'number') setPendingSyncCount(detail.remainingCount);
+      else setPendingSyncCount(getPendingSyncCount());
+    };
+
+    const handleNeedsReauth = () => {
+      setSyncReauthError('');
+      setSyncReauthPassword('');
+      setSyncReauthOpen(true);
+    };
 
     window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
     window.addEventListener('appinstalled', handleAppInstalled);
     window.addEventListener('online', handleOnline);
     window.addEventListener('offline', handleOffline);
+    window.addEventListener('cms_sync_status_changed', handleSyncStatusChanged);
+    window.addEventListener('cms_sync_needs_reauth', handleNeedsReauth);
 
     return () => {
       window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
       window.removeEventListener('appinstalled', handleAppInstalled);
       window.removeEventListener('online', handleOnline);
       window.removeEventListener('offline', handleOffline);
+      window.removeEventListener('cms_sync_status_changed', handleSyncStatusChanged);
+      window.removeEventListener('cms_sync_needs_reauth', handleNeedsReauth);
     };
-  }, []);
+  }, [runSyncAndRefresh]);
 
-  // Background pre-fetch all clinical master data & patients into RAM for instant 0ms search
+  // Hydrate offline store & preload clinical workspace; sync first if online with pending items
   useEffect(() => {
-    preloadPatients().catch(() => { });
-    const categories = ['medicine', 'complaint', 'investigation', 'dietary', 'allergy', 'navigation', 'area'];
-    categories.forEach((cat) => {
-      preloadMasterData(cat).catch(() => { });
-    });
-  }, []);
+    let active = true;
+    (async () => {
+      await ensureOfflineHydrated();
+      if (!active) return;
+      const pending = getPendingSyncCount();
+      setPendingSyncCount(pending);
+
+      if (typeof navigator !== 'undefined' && navigator.onLine !== false) {
+        if (pending > 0) {
+          await runSyncAndRefresh(true);
+        } else {
+          await preloadOfflineWorkspace();
+        }
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [runSyncAndRefresh]);
 
   const handleInstallPWA = async () => {
     if (!installPrompt) return;
@@ -193,6 +250,20 @@ export const Dashboard = () => {
     setSelectedDate(dateVal);
     fetchDashboardData('custom', dateVal);
   };
+
+  useEffect(() => {
+    const stopWs = startRealtimeWebSocket();
+    return () => stopWs();
+  }, []);
+
+  useRealtimeRefresh(['visit', 'patient', 'family', 'cut', 'expense', 'certificate', 'doctor'], (detail) => {
+    if (detail?.entity === 'doctor' && detail?.fromRemote) {
+      checkAuth(true).catch(() => { });
+    }
+    if (activeTab === 'dashboard' && isFinanceUnlocked) {
+      fetchDashboardData();
+    }
+  });
 
   useEffect(() => {
     if (activeTab === 'dashboard' && isFinanceUnlocked) {
@@ -364,6 +435,59 @@ export const Dashboard = () => {
 
   const handleLogout = async () => {
     await logout();
+  };
+
+  const handleSyncReauthSubmit = async (e) => {
+    e.preventDefault();
+    if (!syncReauthPassword || !doctor?.username) return;
+    try {
+      setSyncReauthLoading(true);
+      setSyncReauthError('');
+      await login(doctor.username, syncReauthPassword);
+      setSyncReauthOpen(false);
+      setSyncReauthPassword('');
+      await runSyncAndRefresh(true);
+    } catch (err) {
+      setSyncReauthError(err.response?.data?.message || err.message || 'Authentication failed.');
+    } finally {
+      setSyncReauthLoading(false);
+    }
+  };
+
+  const renderSyncStatusBadge = () => {
+    if (!isOnline) {
+      return (
+        <div
+          style={styles.offlineStatusPill}
+          title="No internet connection. Changes are saved locally and will sync automatically when online."
+        >
+          <span style={styles.offlineDot} />
+          <span>Offline{pendingSyncCount > 0 ? ` · ${pendingSyncCount} pending` : ''}</span>
+        </div>
+      );
+    }
+    if (isSyncingNow) {
+      return (
+        <div style={{ ...styles.offlineStatusPill, backgroundColor: '#ECFDF5', color: '#065F46', borderColor: '#A7F3D0' }}>
+          <RefreshCw size={12} />
+          <span>Syncing...</span>
+        </div>
+      );
+    }
+    if (pendingSyncCount > 0 || isOfflineSession) {
+      return (
+        <button
+          type="button"
+          onClick={() => runSyncAndRefresh(true)}
+          style={{ ...styles.offlineStatusPill, cursor: 'pointer' }}
+          title="Click to sync pending offline records and refresh from database"
+        >
+          <RefreshCw size={12} />
+          <span>{pendingSyncCount > 0 ? `Sync ${pendingSyncCount}` : 'Reconnect Sync'}</span>
+        </button>
+      );
+    }
+    return null;
   };
 
   const handleSearchFocus = useCallback(() => {
@@ -1115,14 +1239,14 @@ export const Dashboard = () => {
               }}
             >
               <img
-                src="/icons/logo.png"
-                alt="Dhyey Clinic"
-                style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                src="/icons/logo.png?v=6"
+                alt="Medicure"
+                style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }}
               />
             </div>
             <div style={{ minWidth: 0 }}>
               <h2 style={{ ...styles.brandTitle, ...(isMobile ? { fontSize: '0.95rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '175px' } : {}) }}>
-                {doctor?.clinicName || 'Dhyey Clinic'}
+                {doctor?.clinicName || 'Medicure'}
               </h2>
               {!isMobile && doctor?.clinicTagline && (
                 <span style={styles.brandSub}>{doctor.clinicTagline}</span>
@@ -1132,12 +1256,13 @@ export const Dashboard = () => {
 
           {isMobile && (
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
+              {renderSyncStatusBadge()}
               {installPrompt && (
                 <button
                   type="button"
                   onClick={handleInstallPWA}
                   className="cms-pwa-install-btn"
-                  title="Install Dhyey CMS App"
+                  title="Install Medicure App"
                 >
                   <Download size={13} />
                   <span>Install</span>
@@ -1380,13 +1505,8 @@ export const Dashboard = () => {
         {/* Doctor Badge, PWA Install & Sign Out (Desktop) */}
         {!isMobile && (
           <div style={styles.navActions}>
-            {/* Offline Status Indicator */}
-            {!isOnline && (
-              <div style={styles.offlineStatusPill} title="No internet connection. App running from offline cache.">
-                <span style={styles.offlineDot} />
-                <span>Offline</span>
-              </div>
-            )}
+            {/* Offline & Pending Sync Indicator */}
+            {renderSyncStatusBadge()}
 
             {/* PWA App Install Button */}
             {installPrompt && (
@@ -1394,7 +1514,7 @@ export const Dashboard = () => {
                 type="button"
                 onClick={handleInstallPWA}
                 style={styles.pwaInstallNavBtn}
-                title="Install Dhyey Clinic Management System as a desktop/mobile native app"
+                title="Install Medicure as a desktop/mobile native app"
               >
                 <Download size={13} />
                 <span>Install App</span>
@@ -1449,12 +1569,12 @@ export const Dashboard = () => {
           <aside className="cms-mobile-drawer" onClick={(e) => e.stopPropagation()}>
             <div className="cms-mobile-drawer-header">
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <div style={{ ...styles.brandIcon, width: '36px', height: '36px' }}>
-                  <Stethoscope size={20} color="#FFFFFF" />
+                <div style={{ ...styles.brandIcon, width: '36px', height: '36px', backgroundColor: 'transparent', padding: 0, overflow: 'hidden' }}>
+                  <img src="/icons/logo.png?v=6" alt="Medicure" style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }} />
                 </div>
                 <div>
                   <div style={{ fontWeight: 800, fontSize: '0.95rem', color: '#0F172A' }}>
-                    {doctor?.clinicName || 'Dhyey CMS'}
+                    {doctor?.clinicName || 'Medicure'}
                   </div>
                   <div style={{ fontSize: '0.72rem', color: '#64748B', fontWeight: 600 }}>
                     {doctor?.name || 'Dr. Dhyey'} &bull; {doctor?.specialization || 'Physician'}
@@ -1642,6 +1762,102 @@ export const Dashboard = () => {
             <span>More</span>
           </button>
         </nav>
+      )}
+
+      {/* Re-authenticate to Sync Modal (when doctor logged in offline and internet is restored) */}
+      {syncReauthOpen && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            backgroundColor: 'rgba(15, 23, 42, 0.55)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 10000,
+            padding: '16px',
+          }}
+        >
+          <form
+            onSubmit={handleSyncReauthSubmit}
+            style={{
+              width: '100%',
+              maxWidth: '400px',
+              backgroundColor: '#FFFFFF',
+              borderRadius: '12px',
+              padding: '22px',
+              boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.2)',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '14px',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <strong style={{ fontSize: '15px', color: 'var(--text)' }}>
+                Internet Restored · Sync Offline Records
+              </strong>
+              <button
+                type="button"
+                onClick={() => setSyncReauthOpen(false)}
+                style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)' }}
+              >
+                <X size={18} />
+              </button>
+            </div>
+            <p style={{ margin: 0, fontSize: '12.5px', color: 'var(--text-muted)' }}>
+              You worked in offline mode ({pendingSyncCount} pending change{pendingSyncCount === 1 ? '' : 's'}). Enter your password for <strong>{doctor?.username}</strong> to sync to the database and refresh.
+            </p>
+            {syncReauthError && (
+              <div style={{ padding: '8px 10px', backgroundColor: '#FEF2F2', color: '#991B1B', borderRadius: '6px', fontSize: '12px' }}>
+                {syncReauthError}
+              </div>
+            )}
+            <input
+              type="password"
+              required
+              autoFocus
+              placeholder="Enter doctor password"
+              value={syncReauthPassword}
+              onChange={(e) => setSyncReauthPassword(e.target.value)}
+              style={{
+                padding: '10px 12px',
+                borderRadius: '8px',
+                border: '1px solid var(--border)',
+                fontSize: '13.5px',
+              }}
+            />
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
+              <button
+                type="button"
+                onClick={() => setSyncReauthOpen(false)}
+                style={{
+                  padding: '8px 14px',
+                  borderRadius: '8px',
+                  border: '1px solid var(--border)',
+                  background: '#FFFFFF',
+                  cursor: 'pointer',
+                }}
+              >
+                Later
+              </button>
+              <button
+                type="submit"
+                disabled={syncReauthLoading}
+                style={{
+                  padding: '8px 16px',
+                  borderRadius: '8px',
+                  border: 'none',
+                  backgroundColor: 'var(--primary)',
+                  color: '#FFFFFF',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                }}
+              >
+                {syncReauthLoading ? 'Syncing...' : 'Verify & Sync'}
+              </button>
+            </div>
+          </form>
+        </div>
       )}
     </div>
   );

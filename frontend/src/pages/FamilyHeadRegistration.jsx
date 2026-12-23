@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { familyAPI } from '../services/api';
 import { MasterDataInput } from '../components/common/MasterDataInput';
 import { useDebounce } from '../hooks/useDebounce';
+import { useRealtimeRefresh } from '../hooks/useRealtimeRefresh';
 import { removeCachedFamily } from '../utils/patientCache';
 import { calculateContinuousAge } from '../utils/ageUtils';
 import {
@@ -158,6 +159,11 @@ export const FamilyHeadRegistration = ({ onNavigateToAddMember, onNavigateToPati
   useEffect(() => {
     loadFamilies(debouncedDirectorySearch);
   }, [debouncedDirectorySearch]);
+
+  useRealtimeRefresh(['family', 'patient'], () => {
+    loadFamilies(debouncedDirectorySearch);
+    loadNextId();
+  });
 
   const handleInputChange = (field, value) => {
     setFormData((prev) => ({

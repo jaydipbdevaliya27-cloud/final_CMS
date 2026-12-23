@@ -809,6 +809,26 @@ export const updateVisit = async (req, res) => {
   }
 };
 
+// Shared helper to delete a visit, its attached LabReport, and recalculate dues
+export const performVisitDeletion = async (visitId) => {
+  const visit = await Visit.findById(visitId);
+  if (!visit) {
+    return null;
+  }
+
+  if (visit.labReportId) {
+    try {
+      await LabReport.findByIdAndDelete(visit.labReportId);
+    } catch (err) {
+      console.warn('Error deleting attached LabReport on visit deletion:', err.message);
+    }
+  }
+
+  await Visit.findByIdAndDelete(visitId);
+  const { patientDue, patientDeposit, famDue, famDeposit } = await recalculateDues(visit.patientId, visit.familyId);
+  return { visit, patientDue, patientDeposit, famDue, famDeposit };
+};
+
 // @desc    Delete a visit (Protected by Doctor Password)
 // @route   DELETE /api/visits/:id
 // @access  Private
@@ -840,34 +860,21 @@ export const deleteVisit = async (req, res) => {
       });
     }
 
-    const visit = await Visit.findById(req.params.id);
-    if (!visit) {
+    const deleted = await performVisitDeletion(req.params.id);
+    if (!deleted) {
       return res.status(404).json({
         success: false,
         message: 'Visit record not found',
       });
     }
 
-    if (visit.labReportId) {
-      try {
-        await LabReport.findByIdAndDelete(visit.labReportId);
-      } catch (err) {
-        console.warn('Error deleting attached LabReport on visit deletion:', err.message);
-      }
-    }
-
-    await Visit.findByIdAndDelete(req.params.id);
-
-    // Recalculate dues after deletion
-    const { patientDue, patientDeposit, famDue, famDeposit } = await recalculateDues(visit.patientId, visit.familyId);
-
     return res.status(200).json({
       success: true,
       message: 'Visit record deleted successfully',
-      totalDue: patientDue,
-      deposit: patientDeposit,
-      familyDue: famDue,
-      familyDeposit: famDeposit,
+      totalDue: deleted.patientDue,
+      deposit: deleted.patientDeposit,
+      familyDue: deleted.famDue,
+      familyDeposit: deleted.famDeposit,
     });
   } catch (error) {
     return res.status(500).json({
