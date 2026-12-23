@@ -69,7 +69,7 @@ export const ExpenseMaster = ({ onNavigateToDashboard, onLock }) => {
   // Load Companies & Categories from combined Expense Companies Master Data
   const loadMasterData = async () => {
     try {
-      const compRes = await masterDataAPI.getItems('expense_company', '', 1, 200);
+      const compRes = await masterDataAPI.getItems('expense_company', '', 1, 5000);
       if (compRes?.success && Array.isArray(compRes.data)) {
         const comps = [];
         const cats = [];
@@ -104,7 +104,7 @@ export const ExpenseMaster = ({ onNavigateToDashboard, onLock }) => {
       const activeTo = overrideFilters ? overrideFilters.to : filterTo;
 
       const params = {
-        limit: 500,
+        limit: 5000,
       };
 
       if (activeComp && activeComp.trim() && !activeComp.toUpperCase().includes('ALL')) {

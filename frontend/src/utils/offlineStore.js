@@ -306,10 +306,15 @@ export const getOfflineStorageStats = async () => {
   } catch {
     // Ignore estimate errors
   }
+  const masterDataCount = Object.values(masterDataStoreCache).reduce(
+    (sum, arr) => sum + (Array.isArray(arr) ? arr.length : 0),
+    0
+  );
   return {
     visits: visitsCache.length,
     families: familiesCache.length,
     patients: Array.isArray(patientCache) ? patientCache.length : 0,
+    masterData: masterDataCount,
     cuts: cutsCache.length,
     expenses: expensesCache.length,
     usageBytes,
@@ -365,8 +370,12 @@ const addLocalMasterItem = async (type, value, category = '') => {
   const list = masterDataStoreCache[type] || [];
   const exists = list.some((i) => upper(i.value) === clean);
   if (!exists) {
-    const next = [...list, { _id: makeTempId('OFF-MD-'), type, value: clean, category: upper(category), shortcut: '' }];
+    const item = { _id: makeTempId('OFF-MD-'), type, value: clean, category: upper(category), shortcut: '' };
+    const next = [...list, item];
     await cacheMasterItems(type, next);
+    if (typeof window !== 'undefined' && window.masterDataCache) {
+      window.masterDataCache[type] = next;
+    }
   }
 };
 
@@ -715,7 +724,7 @@ export const offlineGetRecentVisits = async ({ search = '', period = 'all', date
   };
 };
 
-export const offlineGetMasterItems = async (type = '', search = '') => {
+export const offlineGetMasterItems = async (type = '', search = '', page = 1, limit = 50) => {
   await ensureOfflineHydrated();
   const list = masterDataStoreCache[type] || [];
   const q = String(search || '').trim().toUpperCase();
@@ -723,14 +732,178 @@ export const offlineGetMasterItems = async (type = '', search = '') => {
     ? list.filter(
         (i) =>
           (i.value || '').toUpperCase().includes(q) ||
-          (i.shortcut || '').toUpperCase().includes(q)
+          (i.shortcut || '').toUpperCase().includes(q) ||
+          (i.category || '').toUpperCase().includes(q)
       )
     : list;
+
+  const pageNum = Math.max(1, parseInt(page, 10) || 1);
+  const pageLimit = Math.max(1, parseInt(limit, 10) || 50);
+  const total = filtered.length;
+  const totalPages = Math.ceil(total / pageLimit) || 1;
+  const start = (pageNum - 1) * pageLimit;
+  const paged = filtered.slice(start, start + pageLimit);
+
   return {
     success: true,
     offline: true,
-    count: filtered.length,
-    data: filtered,
+    count: paged.length,
+    total,
+    page: pageNum,
+    totalPages,
+    data: paged,
+  };
+};
+
+export const offlineAddMasterItem = async (payload = {}) => {
+  await ensureOfflineHydrated();
+  const type = String(payload.type || '').trim().toLowerCase();
+  const rawVal = String(payload.value || '').trim();
+  if (!type || !rawVal) {
+    throw new Error('Category type and name/value are required');
+  }
+
+  const trimmedValue = type === 'dietary' ? rawVal : upper(rawVal);
+  const trimmedShortcut = upper(payload.shortcut);
+  const trimmedCategory = upper(payload.category);
+
+  const list = masterDataStoreCache[type] || [];
+  const existing = list.find((i) => upper(i.value) === upper(trimmedValue));
+  if (existing) {
+    const err = new Error(`"${trimmedValue}" already exists under ${type}`);
+    err.response = { status: 400, data: { success: false, message: err.message, item: existing } };
+    throw err;
+  }
+
+  const newItem = {
+    _id: makeTempId('OFF-MD-'),
+    type,
+    value: trimmedValue,
+    shortcut: trimmedShortcut,
+    category: trimmedCategory,
+    isOfflinePending: true,
+    createdAt: new Date().toISOString(),
+  };
+
+  const next = [newItem, ...list];
+  await cacheMasterItems(type, next);
+  if (typeof window !== 'undefined' && window.masterDataCache) {
+    window.masterDataCache[type] = next;
+  }
+
+  await enqueueSyncOperation({
+    opType: 'CREATE_MASTER_DATA',
+    clientMasterId: newItem._id,
+    payload: {
+      type,
+      value: trimmedValue,
+      shortcut: trimmedShortcut,
+      category: trimmedCategory,
+    },
+  });
+
+  return {
+    success: true,
+    offline: true,
+    message: 'Master item added offline. Will sync when online.',
+    data: newItem,
+  };
+};
+
+export const offlineUpdateMasterItem = async (id, payload = {}) => {
+  await ensureOfflineHydrated();
+  const strId = String(id || '');
+  let resolvedType = String(payload.type || '').trim().toLowerCase();
+  let list = resolvedType ? masterDataStoreCache[resolvedType] || [] : [];
+  let idx = list.findIndex((i) => String(i._id) === strId);
+
+  if (idx === -1) {
+    for (const [t, arr] of Object.entries(masterDataStoreCache)) {
+      const foundIdx = (arr || []).findIndex((i) => String(i._id) === strId);
+      if (foundIdx !== -1) {
+        resolvedType = t;
+        list = arr;
+        idx = foundIdx;
+        break;
+      }
+    }
+  }
+
+  if (idx === -1 || !resolvedType) {
+    throw new Error('Master item not found in offline cache');
+  }
+
+  const existing = list[idx];
+  const updated = {
+    ...existing,
+    value:
+      payload.value && String(payload.value).trim()
+        ? resolvedType === 'dietary'
+          ? String(payload.value).trim()
+          : upper(payload.value)
+        : existing.value,
+    shortcut: payload.shortcut !== undefined ? upper(payload.shortcut) : existing.shortcut,
+    category: payload.category !== undefined ? upper(payload.category) : existing.category,
+    updatedAt: new Date().toISOString(),
+  };
+
+  const next = [...list];
+  next[idx] = updated;
+  await cacheMasterItems(resolvedType, next);
+  if (typeof window !== 'undefined' && window.masterDataCache) {
+    window.masterDataCache[resolvedType] = next;
+  }
+
+  await enqueueSyncOperation({
+    opType: 'UPDATE_MASTER_DATA',
+    targetId: strId,
+    payload: { ...payload, type: resolvedType },
+  });
+
+  return {
+    success: true,
+    offline: true,
+    message: 'Master item updated offline.',
+    data: updated,
+  };
+};
+
+export const offlineDeleteMasterItem = async (id, type = '') => {
+  await ensureOfflineHydrated();
+  const strId = String(id || '');
+  let resolvedType = String(type || '').trim().toLowerCase();
+  if (!resolvedType || !(masterDataStoreCache[resolvedType] || []).some((i) => String(i._id) === strId)) {
+    for (const [t, arr] of Object.entries(masterDataStoreCache)) {
+      if ((arr || []).some((i) => String(i._id) === strId)) {
+        resolvedType = t;
+        break;
+      }
+    }
+  }
+
+  if (resolvedType && Array.isArray(masterDataStoreCache[resolvedType])) {
+    const next = masterDataStoreCache[resolvedType].filter((i) => String(i._id) !== strId);
+    await cacheMasterItems(resolvedType, next);
+    if (typeof window !== 'undefined' && window.masterDataCache) {
+      window.masterDataCache[resolvedType] = next;
+    }
+  }
+
+  if (strId.startsWith('OFF-MD-')) {
+    await removeSyncOperationsWhere((op) => op.clientMasterId === strId || op.targetId === strId);
+  } else {
+    await removeSyncOperationsWhere((op) => op.targetId === strId);
+    await enqueueSyncOperation({
+      opType: 'DELETE_MASTER_DATA',
+      targetId: strId,
+      masterType: resolvedType,
+    });
+  }
+
+  return {
+    success: true,
+    offline: true,
+    message: 'Master item deleted offline.',
   };
 };
 
@@ -1486,7 +1659,7 @@ export const offlineDeleteVisit = async (id, password = null) => {
 // --- Shared Offline Cut Master & Expense Master Helpers ---
 
 const filterFinanceRecords = (list, params = {}, nameField = 'centerName') => {
-  const { period = 'all', date, centerName, companyName, category, status, from, to, search, limit = 500 } = params;
+  const { period = 'all', date, centerName, companyName, category, status, from, to, search, limit = 50000 } = params;
   const now = new Date();
   const pad = (n) => String(n).padStart(2, '0');
   const todayStr = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
@@ -1536,7 +1709,7 @@ const filterFinanceRecords = (list, params = {}, nameField = 'centerName') => {
       if (db !== da) return db.localeCompare(da);
       return new Date(b.createdAt || 0) - new Date(a.createdAt || 0);
     })
-    .slice(0, Number(limit) || 500);
+    .slice(0, Number(limit) || 50000);
 };
 
 const computeFinanceSummary = (list, groupField) => {
@@ -1769,6 +1942,7 @@ const applyIdMapLocally = async (idMap) => {
   const visMap = idMap.visits || {};
   const cutMap = idMap.cuts || {};
   const expMap = idMap.expenses || {};
+  const mdMap = idMap.masterData || {};
 
   let patChanged = false;
   const nextPatients = patientCache.map((p) => {
@@ -1836,12 +2010,30 @@ const applyIdMapLocally = async (idMap) => {
   }
   await idbPutMany('expenses', expensesCache, true);
 
+  for (const [mType, arr] of Object.entries(masterDataStoreCache)) {
+    let mdChanged = false;
+    const nextArr = (arr || []).map((item) => {
+      const mReal = mdMap[String(item._id)];
+      if (!mReal) return item;
+      mdChanged = true;
+      return { ...item, _id: mReal._id || item._id, isOfflinePending: false };
+    });
+    if (mdChanged) {
+      masterDataStoreCache[mType] = nextArr;
+      await idbPutMany('masterData', [{ type: mType, items: nextArr }]);
+      if (typeof window !== 'undefined' && window.masterDataCache) {
+        window.masterDataCache[mType] = nextArr;
+      }
+    }
+  }
+
   for (const op of syncQueueCache) {
     if (op.targetId && famMap[op.targetId]) op.targetId = famMap[op.targetId].familyId;
     if (op.targetId && patMap[op.targetId]) op.targetId = patMap[op.targetId].patientId;
     if (op.targetId && visMap[op.targetId]) op.targetId = visMap[op.targetId]._id;
     if (op.targetId && cutMap[op.targetId]) op.targetId = cutMap[op.targetId]._id;
     if (op.targetId && expMap[op.targetId]) op.targetId = expMap[op.targetId]._id;
+    if (op.targetId && mdMap[op.targetId]) op.targetId = mdMap[op.targetId]._id;
     if (op.payload) {
       if (op.payload.familyId && famMap[op.payload.familyId]) {
         op.payload.familyId = famMap[op.payload.familyId].familyId;

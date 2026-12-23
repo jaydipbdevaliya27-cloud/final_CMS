@@ -8,6 +8,7 @@ import {
   pruneRemovedServerVisits,
   cacheCutsList,
   cacheExpensesList,
+  getOfflineStorageStats,
   syncPendingQueue,
   getPendingSyncCount,
 } from './offlineStore';
@@ -27,133 +28,140 @@ const MASTER_CATEGORIES = [
   'lab_name',
   'cut_company',
   'expense_company',
+  'expense_category',
 ];
 
-const SYNC_VISIT_PAGE_SIZE = 1000;
-const SYNC_VISIT_CONCURRENCY = 3;
+const SYNC_VISIT_PAGE_SIZE = 500;
 
 let activeSyncPromise = null;
 let activeWarmPromise = null;
 
+const emitSyncProgress = (detail = {}) => {
+  if (typeof window !== 'undefined') {
+    try {
+      window.dispatchEvent(new CustomEvent('cms_sync_progress', { detail }));
+    } catch {
+      // Ignore
+    }
+  }
+};
+
+const fetchWithRetry = async (fn, retries = 2) => {
+  let lastErr = null;
+  for (let attempt = 0; attempt <= retries; attempt += 1) {
+    try {
+      return await fn();
+    } catch (err) {
+      lastErr = err;
+      if (err?.response?.status === 401 || err?.response?.status === 403) {
+        throw err;
+      }
+      if (attempt < retries) {
+        await new Promise((r) => setTimeout(r, 400 * (attempt + 1)));
+      }
+    }
+  }
+  throw lastErr;
+};
+
 /**
- * Download ALL visits from MongoDB page-by-page (1,000 per page) and persist into IndexedDB.
- * Only prunes deleted visits once every page completes without error so mid-sync drops never lose data.
+ * Download ALL visits from MongoDB using fast keyset cursor pagination (500 per batch)
+ * and persist into IndexedDB. Only prunes deleted visits once every batch completes cleanly.
  */
 const syncAllVisitsToIndexedDB = async () => {
-  const firstRes = await visitAPI.fetchRecentPageDirect({ limit: SYNC_VISIT_PAGE_SIZE, page: 1 });
-  const firstList = firstRes?.visits || firstRes?.data;
-  if (!firstRes?.success || !Array.isArray(firstList)) return;
-
-  await cacheVisitsList(firstList, false);
-
   const seenIds = new Set();
-  for (const v of firstList) {
-    if (v?._id) seenIds.add(String(v._id));
-  }
+  let cursorId = '';
+  let totalCount = null;
+  let visitsSynced = 0;
+  let completedAll = true;
+  let pageSafety = 0;
 
-  const totalCount = Number(firstRes.totalCount || firstList.length);
-  const totalPages = Math.max(1, Math.ceil(totalCount / SYNC_VISIT_PAGE_SIZE));
+  while (pageSafety < 500) {
+    pageSafety += 1;
+    const params = { limit: SYNC_VISIT_PAGE_SIZE };
+    if (cursorId) params.cursorId = cursorId;
 
-  if (!firstRes.hasMore && totalPages <= 1) {
-    await pruneRemovedServerVisits(seenIds);
-    return;
-  }
-
-  let completedAllPages = true;
-  let nextPage = 2;
-
-  while (nextPage <= totalPages || nextPage === 2) {
-    const batchPages = [];
-    for (let i = 0; i < SYNC_VISIT_CONCURRENCY && nextPage <= totalPages; i += 1) {
-      batchPages.push(nextPage);
-      nextPage += 1;
-    }
-    if (batchPages.length === 0) break;
-
-    const results = await Promise.all(
-      batchPages.map((page) =>
-        visitAPI.fetchRecentPageDirect({ limit: SYNC_VISIT_PAGE_SIZE, page })
-      )
-    );
-
-    let batchHadMore = false;
-    for (const res of results) {
-      const list = res?.visits || res?.data;
-      if (!res?.success || !Array.isArray(list)) {
-        completedAllPages = false;
-        continue;
-      }
-      if (list.length > 0) {
-        await cacheVisitsList(list, false);
-        for (const v of list) {
-          if (v?._id) seenIds.add(String(v._id));
-        }
-      }
-      if (res.hasMore) batchHadMore = true;
-    }
-
-    if (!batchHadMore && nextPage > totalPages) break;
-  }
-
-  // Handle any extra pages if MongoDB grew past initial totalCount during sync
-  let extraPage = totalPages + 1;
-  while (completedAllPages && extraPage <= totalPages + 100) {
-    const extraRes = await visitAPI.fetchRecentPageDirect({
-      limit: SYNC_VISIT_PAGE_SIZE,
-      page: extraPage,
-    });
-    const extraList = extraRes?.visits || extraRes?.data;
-    if (!extraRes?.success || !Array.isArray(extraList)) {
-      completedAllPages = false;
+    const res = await fetchWithRetry(() => visitAPI.fetchBootstrapVisitsPage(params), 2);
+    const list = res?.visits || res?.data;
+    if (!res?.success || !Array.isArray(list)) {
+      completedAll = false;
       break;
     }
-    if (extraList.length === 0) break;
-    await cacheVisitsList(extraList, false);
-    for (const v of extraList) {
-      if (v?._id) seenIds.add(String(v._id));
+
+    if (totalCount === null && typeof res.totalCount === 'number') {
+      totalCount = res.totalCount;
     }
-    if (!extraRes.hasMore) break;
-    extraPage += 1;
+
+    if (list.length > 0) {
+      await cacheVisitsList(list, false);
+      for (const v of list) {
+        if (v?._id) seenIds.add(String(v._id));
+      }
+      visitsSynced += list.length;
+      emitSyncProgress({
+        syncing: true,
+        visitsSynced,
+        visitsTotal: totalCount || visitsSynced,
+      });
+    }
+
+    if (!res.hasMore || !res.nextCursor || list.length === 0) {
+      break;
+    }
+    cursorId = res.nextCursor;
   }
 
-  if (completedAllPages) {
+  if (completedAll && seenIds.size > 0) {
     await pruneRemovedServerVisits(seenIds);
   }
 };
 
-const warmAllCollections = async (forcePatients = false) => {
+const warmAllCollections = async (forceRefresh = false) => {
   if (activeWarmPromise) return activeWarmPromise;
 
   activeWarmPromise = (async () => {
+    emitSyncProgress({ syncing: true, visitsSynced: 0, visitsTotal: null });
     await Promise.allSettled([
-      preloadPatients(forcePatients).catch(() => []),
-      familyAPI
-        .getAll('', 50000)
+      preloadPatients(forceRefresh).catch((err) => {
+        console.warn('Offline patient preload failed:', err);
+        return [];
+      }),
+      fetchWithRetry(() => familyAPI.getAll('', 50000), 1)
         .then((res) => {
           if (res?.success && Array.isArray(res.data) && !res.offline) {
             return cacheFamiliesList(res.data, true);
           }
         })
-        .catch(() => { }),
-      syncAllVisitsToIndexedDB().catch(() => { }),
-      cutAPI
-        .getAll({ limit: 50000 })
+        .catch((err) => {
+          console.warn('Offline family preload failed:', err);
+        }),
+      syncAllVisitsToIndexedDB().catch((err) => {
+        console.warn('Offline visit sync failed:', err);
+      }),
+      fetchWithRetry(() => cutAPI.getAll({ limit: 50000 }), 1)
         .then((res) => {
           if (res?.success && Array.isArray(res.cuts) && !res.offline) {
             return cacheCutsList(res.cuts, true);
           }
         })
-        .catch(() => { }),
-      expenseAPI
-        .getAll({ limit: 50000 })
+        .catch((err) => {
+          console.warn('Offline cuts preload failed:', err);
+        }),
+      fetchWithRetry(() => expenseAPI.getAll({ limit: 50000 }), 1)
         .then((res) => {
           if (res?.success && Array.isArray(res.expenses) && !res.offline) {
             return cacheExpensesList(res.expenses, true);
           }
         })
-        .catch(() => { }),
-      ...MASTER_CATEGORIES.map((cat) => preloadMasterData(cat).catch(() => [])),
+        .catch((err) => {
+          console.warn('Offline expenses preload failed:', err);
+        }),
+      ...MASTER_CATEGORIES.map((cat) => preloadMasterData(cat, forceRefresh).catch(() => [])),
     ]);
+
+    const stats = await getOfflineStorageStats().catch(() => null);
+    emitSyncProgress({ syncing: false, stats });
+    return stats;
   })();
 
   try {
@@ -169,12 +177,13 @@ const warmAllCollections = async (forcePatients = false) => {
 export const refreshAllFromServer = async () => {
   await ensureOfflineHydrated();
   invalidateMasterCache();
-  await warmAllCollections(true);
+  const stats = await warmAllCollections(true);
 
   if (typeof window !== 'undefined') {
-    emitRealtimeDataChange('sync', 'sync', { refreshedFromServer: true });
-    window.dispatchEvent(new CustomEvent('cms_offline_refreshed'));
+    emitRealtimeDataChange('sync', 'sync', { refreshedFromServer: true, stats });
+    window.dispatchEvent(new CustomEvent('cms_offline_refreshed', { detail: { stats } }));
   }
+  return stats;
 };
 
 /**
@@ -183,11 +192,12 @@ export const refreshAllFromServer = async () => {
 export const preloadOfflineWorkspace = async () => {
   await ensureOfflineHydrated();
   if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+  if (activeSyncPromise) return activeSyncPromise;
   await warmAllCollections(false);
 };
 
 /**
- * Core Case 1 & Case 2 reconnect flow:
+ * Core Case 1 & Case 2 reconnect & login sync flow:
  * 1. First sync all pending offline operations in order (preserving relationships)
  * 2. Then refresh RAM & IndexedDB with fresh data from MongoDB
  */

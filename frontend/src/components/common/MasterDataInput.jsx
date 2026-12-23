@@ -15,16 +15,16 @@ if (typeof window !== 'undefined') {
 }
 const cacheFetchPromises = {};
 
-export const preloadMasterData = async (type) => {
-  if (masterDataCache[type] && masterDataCache[type].length > 0) {
+export const preloadMasterData = async (type, force = false) => {
+  if (!force && masterDataCache[type] && masterDataCache[type].length > 0) {
     return masterDataCache[type];
   }
-  if (cacheFetchPromises[type]) {
+  if (!force && cacheFetchPromises[type]) {
     return cacheFetchPromises[type];
   }
 
   cacheFetchPromises[type] = masterDataAPI
-    .getItems(type, '', 1, 2000)
+    .getItems(type, '', 1, 20000)
     .then(async (res) => {
       if (res.success && Array.isArray(res.data)) {
         masterDataCache[type] = res.data;

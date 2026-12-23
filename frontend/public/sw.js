@@ -1,4 +1,4 @@
-const CACHE_NAME = 'medicure-v17';
+const CACHE_NAME = 'medicure-v18';
 
 const CORE_ASSETS = [
   '/',
@@ -176,7 +176,7 @@ self.addEventListener('fetch', (event) => {
           if (offlineShell) return offlineShell;
         }
         try {
-          const networkResponse = await fetchWithTimeout(request, 2500);
+          const networkResponse = await fetchWithTimeout(request, 6000);
           if (networkResponse && networkResponse.ok) {
             const cache = await caches.open(CACHE_NAME);
             cache.put('/index.html', networkResponse.clone()).catch(() => { });

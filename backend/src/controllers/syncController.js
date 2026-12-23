@@ -1,21 +1,26 @@
+import mongoose from 'mongoose';
 import SyncRecord from '../models/SyncRecord.js';
 import Family from '../models/Family.js';
+import Visit from '../models/Visit.js';
+import Patient from '../models/Patient.js';
+import LabReport from '../models/LabReport.js';
 import { registerFamilyHead, updateFamily, deleteFamily } from './familyController.js';
 import { addPatientMember, updatePatient, deletePatient } from './patientController.js';
 import { recordVisit, updateVisit, collectDue, performVisitDeletion } from './visitController.js';
 import { createCut, updateCut, deleteCut } from './cutController.js';
 import { createExpense, updateExpense, deleteExpense } from './expenseController.js';
+import { addMasterItem, updateMasterItem, deleteMasterItem } from './masterDataController.js';
 
-const ID_MAP_BUCKETS = ['families', 'patients', 'visits', 'cuts', 'expenses'];
+const ID_MAP_BUCKETS = ['families', 'patients', 'visits', 'cuts', 'expenses', 'masterData'];
 
 /**
  * Invoke an Express controller handler in-process so offline sync reuses
  * all existing validation, ID generation, dues recalculation, and master-data logic.
  */
-const invokeController = (handler, { body = {}, params = {}, doctor = null }) =>
+const invokeController = (handler, { body = {}, params = {}, query = {}, doctor = null }) =>
   new Promise((resolve, reject) => {
     let statusCode = 200;
-    const req = { body, params, query: {}, doctor };
+    const req = { body, params, query, doctor };
     const res = {
       status(code) {
         statusCode = code;
@@ -59,6 +64,7 @@ const emptyIdMapping = () => ({
   visits: {},
   cuts: {},
   expenses: {},
+  masterData: {},
 });
 
 const mergeIdMapping = (target, addition) => {
@@ -372,6 +378,134 @@ const OP_EXECUTORS = {
     });
     return { ok: Boolean(data?.success) || statusCode === 404, statusCode, data, idMapping: {} };
   },
+
+  CREATE_MASTER_DATA: async (op, _idMap, doctor) => {
+    const { payload = {}, clientMasterId } = op;
+    const { statusCode, data } = await invokeController(addMasterItem, { body: payload, doctor });
+    const idMapping = emptyIdMapping();
+    const item = data?.data || data?.item;
+    if ((data?.success || (statusCode === 400 && item)) && item) {
+      if (clientMasterId) {
+        idMapping.masterData[clientMasterId] = { _id: String(item._id), type: item.type || payload.type };
+      }
+      return {
+        ok: true,
+        statusCode: data?.success ? statusCode : 200,
+        data: data?.success ? data : { success: true, mergedExisting: true, data: item },
+        idMapping,
+      };
+    }
+    return { ok: false, statusCode, data, idMapping };
+  },
+
+  UPDATE_MASTER_DATA: async (op, idMap, doctor) => {
+    const targetId = await resolveEntityRef(op.targetId, 'OFF-MD-', 'masterData', '_id', idMap);
+    const { statusCode, data } = await invokeController(updateMasterItem, {
+      params: { id: targetId },
+      body: op.payload || {},
+      doctor,
+    });
+    return { ok: Boolean(data?.success) || statusCode === 404, statusCode, data, idMapping: {} };
+  },
+
+  DELETE_MASTER_DATA: async (op, idMap, doctor) => {
+    const targetId = await resolveEntityRef(op.targetId, 'OFF-MD-', 'masterData', '_id', idMap);
+    if (isTempId(targetId, 'OFF-MD-')) {
+      return { ok: true, statusCode: 200, data: { success: true, skippedUnsynced: true }, idMapping: {} };
+    }
+    const { statusCode, data } = await invokeController(deleteMasterItem, {
+      params: { id: targetId },
+      query: op.masterType ? { type: op.masterType } : {},
+      body: op.masterType ? { type: op.masterType } : {},
+      doctor,
+    });
+    return { ok: Boolean(data?.success) || statusCode === 404, statusCode, data, idMapping: {} };
+  },
+};
+
+// @desc    Keyset-paginated fast visit bootstrap for storing all 10,000+ visits in IndexedDB
+// @route   GET /api/sync/bootstrap-visits
+// @access  Private
+export const bootstrapVisitsForOffline = async (req, res) => {
+  try {
+    const pageLimit = Math.min(1000, Math.max(50, parseInt(req.query.limit, 10) || 500));
+    const cursorId = String(req.query.cursorId || '').trim();
+    const query =
+      cursorId && mongoose.isValidObjectId(cursorId)
+        ? { _id: { $lt: new mongoose.Types.ObjectId(cursorId) } }
+        : {};
+
+    const [totalCount, visits] = await Promise.all([
+      !cursorId ? Visit.estimatedDocumentCount() : Promise.resolve(null),
+      Visit.find(query)
+        .select(
+          'patientId patientRef familyRef visitDate createdAt updatedAt isEdited editedAt complaintList ipdDetails treatments prescriptions bp sugar other reference charge received due investigationList labReportId dietary'
+        )
+        .sort({ _id: -1 })
+        .limit(pageLimit)
+        .lean(),
+    ]);
+
+    const patientIds = [...new Set(visits.map((v) => v.patientId).filter(Boolean))];
+    const labReportIds = [...new Set(visits.map((v) => v.labReportId).filter(Boolean))];
+
+    const [patients, labReports] = await Promise.all([
+      patientIds.length > 0
+        ? Patient.find({ patientId: { $in: patientIds } })
+            .select('patientId familyId name age dob ageRecordedAt phone allergies totalDue createdAt')
+            .lean()
+        : Promise.resolve([]),
+      labReportIds.length > 0
+        ? LabReport.find({ _id: { $in: labReportIds } }).lean()
+        : Promise.resolve([]),
+    ]);
+
+    const patMap = new Map();
+    for (const p of patients) patMap.set(p.patientId, p);
+    const labMap = new Map();
+    for (const r of labReports) labMap.set(String(r._id), r);
+
+    const enriched = visits.map((v) => {
+      const pat = patMap.get(v.patientId);
+      const derivedComplaint = (v.complaintList || []).filter(Boolean).join(', ');
+      const derivedInvestigation = (v.investigationList || [])
+        .map((i) => (typeof i === 'string' ? i : i?.reportType || ''))
+        .filter(Boolean)
+        .join(', ');
+
+      return {
+        ...v,
+        patientName: pat?.name || 'Patient',
+        age: pat?.age || '',
+        dob: pat?.dob || '',
+        ageRecordedAt: pat?.ageRecordedAt || pat?.createdAt || null,
+        phone: pat?.phone || '',
+        familyId: pat?.familyId || '',
+        complaint: derivedComplaint,
+        investigation: derivedInvestigation,
+        labReport: v.labReportId ? labMap.get(String(v.labReportId)) || null : null,
+        allergies: Array.isArray(pat?.allergies) ? pat.allergies : [],
+        patientTotalDue: pat !== undefined ? Number(pat.totalDue || 0) : null,
+      };
+    });
+
+    const lastVisit = visits.length > 0 ? visits[visits.length - 1] : null;
+    return res.status(200).json({
+      success: true,
+      count: enriched.length,
+      ...(totalCount !== null ? { totalCount } : {}),
+      nextCursor: lastVisit ? String(lastVisit._id) : null,
+      hasMore: visits.length === pageLimit,
+      visits: enriched,
+    });
+  } catch (error) {
+    console.error('Bootstrap visits sync error:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to load visits for offline storage.',
+      error: error.message,
+    });
+  }
 };
 
 // @desc    Replay ordered offline operations idempotently while preserving relationships
