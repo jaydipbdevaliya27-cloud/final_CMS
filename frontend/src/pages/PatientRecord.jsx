@@ -6489,9 +6489,6 @@ export const PatientRecord = ({
                 <label style={{ fontSize: '12px', fontWeight: 700, color: '#92400E', margin: 0 }}>
                   Merge Another Patient into This Record (Fix Spelling / Duplicate):
                 </label>
-                <span style={{ fontSize: '11px', color: '#78350F' }}>
-                  Select a duplicate patient (e.g. &ldquo;JENY&rdquo;) to move all their visits, lab reports &amp; dues into <strong>{currentPatient?.name}</strong> ({currentPatient?.patientId}) and delete the duplicate.
-                </span>
                 <input
                   type="text"
                   placeholder="Search duplicate patient by name, PID, or mobile..."
