@@ -992,7 +992,7 @@ export const getRecentVisits = async (req, res) => {
   try {
     const { search = '', period = 'all', date = '', limit = 150, page = 1 } = req.query;
     const pageNum = Math.max(1, parseInt(page, 10) || 1);
-    const pageLimit = Math.min(500, Math.max(1, parseInt(limit, 10) || 150));
+    const pageLimit = Math.min(1000, Math.max(1, parseInt(limit, 10) || 150));
     const skip = (pageNum - 1) * pageLimit;
 
     const query = {};

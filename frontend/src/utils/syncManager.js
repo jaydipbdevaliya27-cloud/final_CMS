@@ -5,6 +5,7 @@ import {
   ensureOfflineHydrated,
   cacheFamiliesList,
   cacheVisitsList,
+  pruneRemovedServerVisits,
   cacheCutsList,
   cacheExpensesList,
   syncPendingQueue,
@@ -28,46 +29,138 @@ const MASTER_CATEGORIES = [
   'expense_company',
 ];
 
+const SYNC_VISIT_PAGE_SIZE = 1000;
+const SYNC_VISIT_CONCURRENCY = 3;
+
 let activeSyncPromise = null;
+let activeWarmPromise = null;
+
+/**
+ * Download ALL visits from MongoDB page-by-page (1,000 per page) and persist into IndexedDB.
+ * Only prunes deleted visits once every page completes without error so mid-sync drops never lose data.
+ */
+const syncAllVisitsToIndexedDB = async () => {
+  const firstRes = await visitAPI.fetchRecentPageDirect({ limit: SYNC_VISIT_PAGE_SIZE, page: 1 });
+  const firstList = firstRes?.visits || firstRes?.data;
+  if (!firstRes?.success || !Array.isArray(firstList)) return;
+
+  await cacheVisitsList(firstList, false);
+
+  const seenIds = new Set();
+  for (const v of firstList) {
+    if (v?._id) seenIds.add(String(v._id));
+  }
+
+  const totalCount = Number(firstRes.totalCount || firstList.length);
+  const totalPages = Math.max(1, Math.ceil(totalCount / SYNC_VISIT_PAGE_SIZE));
+
+  if (!firstRes.hasMore && totalPages <= 1) {
+    await pruneRemovedServerVisits(seenIds);
+    return;
+  }
+
+  let completedAllPages = true;
+  let nextPage = 2;
+
+  while (nextPage <= totalPages || nextPage === 2) {
+    const batchPages = [];
+    for (let i = 0; i < SYNC_VISIT_CONCURRENCY && nextPage <= totalPages; i += 1) {
+      batchPages.push(nextPage);
+      nextPage += 1;
+    }
+    if (batchPages.length === 0) break;
+
+    const results = await Promise.all(
+      batchPages.map((page) =>
+        visitAPI.fetchRecentPageDirect({ limit: SYNC_VISIT_PAGE_SIZE, page })
+      )
+    );
+
+    let batchHadMore = false;
+    for (const res of results) {
+      const list = res?.visits || res?.data;
+      if (!res?.success || !Array.isArray(list)) {
+        completedAllPages = false;
+        continue;
+      }
+      if (list.length > 0) {
+        await cacheVisitsList(list, false);
+        for (const v of list) {
+          if (v?._id) seenIds.add(String(v._id));
+        }
+      }
+      if (res.hasMore) batchHadMore = true;
+    }
+
+    if (!batchHadMore && nextPage > totalPages) break;
+  }
+
+  // Handle any extra pages if MongoDB grew past initial totalCount during sync
+  let extraPage = totalPages + 1;
+  while (completedAllPages && extraPage <= totalPages + 100) {
+    const extraRes = await visitAPI.fetchRecentPageDirect({
+      limit: SYNC_VISIT_PAGE_SIZE,
+      page: extraPage,
+    });
+    const extraList = extraRes?.visits || extraRes?.data;
+    if (!extraRes?.success || !Array.isArray(extraList)) {
+      completedAllPages = false;
+      break;
+    }
+    if (extraList.length === 0) break;
+    await cacheVisitsList(extraList, false);
+    for (const v of extraList) {
+      if (v?._id) seenIds.add(String(v._id));
+    }
+    if (!extraRes.hasMore) break;
+    extraPage += 1;
+  }
+
+  if (completedAllPages) {
+    await pruneRemovedServerVisits(seenIds);
+  }
+};
 
 const warmAllCollections = async (forcePatients = false) => {
-  await Promise.allSettled([
-    preloadPatients(forcePatients).catch(() => []),
-    familyAPI
-      .getAll('', 2000)
-      .then((res) => {
-        if (res?.success && Array.isArray(res.data) && !res.offline) {
-          return cacheFamiliesList(res.data, true);
-        }
-      })
-      .catch(() => { }),
-    visitAPI
-      .getRecent({ limit: 400, page: 1 })
-      .then((res) => {
-        const list = res?.visits || res?.data;
-        if (res?.success && Array.isArray(list) && !res.offline) {
-          return cacheVisitsList(list, true);
-        }
-      })
-      .catch(() => { }),
-    cutAPI
-      .getAll({ limit: 500 })
-      .then((res) => {
-        if (res?.success && Array.isArray(res.cuts) && !res.offline) {
-          return cacheCutsList(res.cuts, true);
-        }
-      })
-      .catch(() => { }),
-    expenseAPI
-      .getAll({ limit: 500 })
-      .then((res) => {
-        if (res?.success && Array.isArray(res.expenses) && !res.offline) {
-          return cacheExpensesList(res.expenses, true);
-        }
-      })
-      .catch(() => { }),
-    ...MASTER_CATEGORIES.map((cat) => preloadMasterData(cat).catch(() => [])),
-  ]);
+  if (activeWarmPromise) return activeWarmPromise;
+
+  activeWarmPromise = (async () => {
+    await Promise.allSettled([
+      preloadPatients(forcePatients).catch(() => []),
+      familyAPI
+        .getAll('', 50000)
+        .then((res) => {
+          if (res?.success && Array.isArray(res.data) && !res.offline) {
+            return cacheFamiliesList(res.data, true);
+          }
+        })
+        .catch(() => { }),
+      syncAllVisitsToIndexedDB().catch(() => { }),
+      cutAPI
+        .getAll({ limit: 50000 })
+        .then((res) => {
+          if (res?.success && Array.isArray(res.cuts) && !res.offline) {
+            return cacheCutsList(res.cuts, true);
+          }
+        })
+        .catch(() => { }),
+      expenseAPI
+        .getAll({ limit: 50000 })
+        .then((res) => {
+          if (res?.success && Array.isArray(res.expenses) && !res.offline) {
+            return cacheExpensesList(res.expenses, true);
+          }
+        })
+        .catch(() => { }),
+      ...MASTER_CATEGORIES.map((cat) => preloadMasterData(cat).catch(() => [])),
+    ]);
+  })();
+
+  try {
+    return await activeWarmPromise;
+  } finally {
+    activeWarmPromise = null;
+  }
 };
 
 /**

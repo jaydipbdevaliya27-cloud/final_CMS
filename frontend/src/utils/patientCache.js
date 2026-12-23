@@ -56,11 +56,20 @@ if (typeof window !== 'undefined') {
   window.patientCache = patientCache;
 }
 
-const persistCacheToStorage = (list) => {
+const persistPatientsToIdb = (list, replaceAll = false) => {
+  import('./offlineStore.js')
+    .then((m) => m.cachePatientsList?.(list, replaceAll))
+    .catch(() => { });
+};
+
+const persistCacheToStorage = (list, { skipIdbWrite = false, replaceIdbAll = false } = {}) => {
+  if (!skipIdbWrite) {
+    persistPatientsToIdb(list, replaceIdbAll);
+  }
   try {
     if (typeof window !== 'undefined' && window.localStorage) {
-      // Store essential fields to keep storage compact & fast for 5,000+ patients
-      const compactList = list.slice(0, 6000).map((p) => ({
+      // Keep localStorage within ~5MB browser quota for fast 0ms boot; full list lives in IndexedDB
+      const compactList = list.slice(0, 4000).map((p) => ({
         _id: p._id,
         patientId: p.patientId,
         familyId: p.familyId,
@@ -125,7 +134,7 @@ export const preloadPatients = async (force = false) => {
       if (typeof window !== 'undefined') {
         window.patientCache = patientCache;
       }
-      persistCacheToStorage(patientCache);
+      persistCacheToStorage(patientCache, { replaceIdbAll: true });
       return patientCache;
     }
   } catch (err) {
@@ -137,14 +146,14 @@ export const preloadPatients = async (force = false) => {
 };
 
 /**
- * Replace the live patient cache list (used after offline ID remapping).
+ * Replace the live patient cache list (used after offline ID remapping or IDB hydration).
  */
-export const replaceAllCachedPatients = (list = []) => {
+export const replaceAllCachedPatients = (list = [], options = {}) => {
   patientCache = list.map(indexPatient).filter(Boolean);
   if (typeof window !== 'undefined') {
     window.patientCache = patientCache;
   }
-  persistCacheToStorage(patientCache);
+  persistCacheToStorage(patientCache, options);
 };
 
 /**
@@ -166,7 +175,8 @@ export const updateCachedPatient = (patient) => {
   if (typeof window !== 'undefined') {
     window.patientCache = patientCache;
   }
-  persistCacheToStorage(patientCache);
+  persistCacheToStorage(patientCache, { skipIdbWrite: true });
+  persistPatientsToIdb([indexed], false);
 };
 
 /**
