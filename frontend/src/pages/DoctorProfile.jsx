@@ -29,7 +29,7 @@ import {
 
 export const DoctorProfile = () => {
   const { doctor, updateProfile, changeCredentials } = useAuth();
-  const ACTIONS_DISABLED = true;
+  const ACTIONS_DISABLED = false;
 
   // Clinic and Doctor Profile Form State
   const [profileForm, setProfileForm] = useState({
