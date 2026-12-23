@@ -34,6 +34,7 @@ import {
   Languages,
   MessageCircle,
   Smartphone,
+  FlaskConical,
 } from 'lucide-react';
 
 // Official-style WhatsApp logo SVG for icon-only action button
@@ -627,18 +628,68 @@ export const RecentHistory = ({
     return '';
   };
 
-  // Open IPD vs Prescription WhatsApp share modal
+  // Extract structured Lab Investigations (Report Type + optional Lab Name) from visit
+  const extractVisitInvestigations = (visit) => {
+    const structured = Array.isArray(visit?.investigationList)
+      ? visit.investigationList
+          .map((inv) => {
+            if (!inv) return null;
+            if (typeof inv === 'string') {
+              const reportType = inv.trim();
+              return reportType ? { reportType, labName: '' } : null;
+            }
+            const reportType = String(inv.reportType || inv.testName || inv.name || '').trim();
+            if (!reportType) return null;
+            const labName = String(inv.labName || '').trim();
+            return { reportType, labName };
+          })
+          .filter(Boolean)
+      : [];
+
+    if (structured.length > 0) return structured;
+
+    if (visit?.investigation && String(visit.investigation).trim()) {
+      return String(visit.investigation)
+        .split(',')
+        .map((item) => item.trim())
+        .filter(Boolean)
+        .map((reportType) => ({ reportType, labName: '' }));
+    }
+
+    return [];
+  };
+
+  // Open IPD vs Lab Investigation vs Prescription WhatsApp share modal
   const handleActionWhatsApp = (visit, ipdList = []) => {
     const rxMeds = Array.isArray(visit?.prescriptions) ? visit.prescriptions : [];
+    const labInvestigations = extractVisitInvestigations(visit);
     // Preload canvas renderer so clipboard copy completes within browser user-activation window
     import('html2canvas').catch(() => { });
     setWhatsappPhone(resolveRegisteredPhone(visit));
-    setWhatsappChoiceTarget({ visit, ipdList: ipdList || [], rxMeds });
+    setWhatsappChoiceTarget({
+      visit,
+      ipdList: ipdList || [],
+      rxMeds,
+      labInvestigations,
+    });
+  };
+
+  // Launch the installed WhatsApp app directly via whatsapp:// protocol without opening a Chrome web tab
+  const launchWhatsAppApp = (deepLinkUrl) => {
+    try {
+      const link = document.createElement('a');
+      link.href = deepLinkUrl;
+      link.style.display = 'none';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    } catch {
+      window.location.href = deepLinkUrl;
+    }
   };
 
   const openWhatsAppWithText = (message) => {
-    const url = `https://wa.me/?text=${encodeURIComponent(message)}`;
-    window.open(url, '_blank', 'noopener,noreferrer');
+    launchWhatsAppApp(`whatsapp://send?text=${encodeURIComponent(message)}`);
   };
 
   // IPD Details always opens WhatsApp contact list so doctor can choose whom to forward it to
@@ -653,6 +704,35 @@ export const RecentHistory = ({
     const message = `Patient Name: ${patientName}\nIPD Details: ${ipdList.join(', ')}\nCharge: ₹${chargeFormatted}`;
     setWhatsappChoiceTarget(null);
     openWhatsAppWithText(message);
+  };
+
+  // Lab Investigation always opens WhatsApp contact list (Patient Name, Report Type, and Lab Name only if added)
+  const handleShareLabInvestigationOnWhatsApp = () => {
+    if (!whatsappChoiceTarget) return;
+    const { visit, labInvestigations } = whatsappChoiceTarget;
+    if (!labInvestigations || labInvestigations.length === 0) return;
+
+    const patientName = String(visit?.patientName || 'Patient').trim();
+    const distinctLabs = Array.from(
+      new Set(labInvestigations.map((item) => item.labName).filter(Boolean))
+    );
+
+    const lines = [`Patient Name: ${patientName}`];
+    if (distinctLabs.length === 1 && labInvestigations.every((item) => item.labName)) {
+      lines.push(`Report Type: ${labInvestigations.map((item) => item.reportType).join(', ')}`);
+      lines.push(`Lab Name: ${distinctLabs[0]}`);
+    } else if (distinctLabs.length === 0) {
+      lines.push(`Report Type: ${labInvestigations.map((item) => item.reportType).join(', ')}`);
+    } else {
+      lines.push(
+        `Report Type: ${labInvestigations
+          .map((item) => (item.labName ? `${item.reportType} (${item.labName})` : item.reportType))
+          .join(', ')}`
+      );
+    }
+
+    setWhatsappChoiceTarget(null);
+    openWhatsAppWithText(lines.join('\n'));
   };
 
   const handleChoosePrescriptionForWhatsApp = () => {
@@ -829,8 +909,8 @@ export const RecentHistory = ({
           setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
         }
 
-        const waUrl = targetDigits.length >= 10 ? `https://wa.me/${targetDigits}` : 'https://wa.me/';
-        window.open(waUrl, '_blank', 'noopener,noreferrer');
+        const waUrl = targetDigits.length >= 10 ? `whatsapp://send?phone=${targetDigits}` : 'whatsapp://send';
+        launchWhatsAppApp(waUrl);
         showToast(
           targetDigits.length >= 10
             ? clipboardMode === 'pdf'
@@ -1493,7 +1573,7 @@ export const RecentHistory = ({
                       type="button"
                       onClick={() => handleActionWhatsApp(visit, ipdList)}
                       style={{ ...styles.btnWhatsApp, flex: '0 0 36px', width: '36px', padding: '6px' }}
-                      title="Share via WhatsApp (IPD or Prescription)"
+                      title="Share via WhatsApp (IPD, Lab Investigation or Prescription)"
                       aria-label="Share via WhatsApp"
                     >
                       <WhatsAppLogoIcon size={17} />
@@ -1899,7 +1979,7 @@ export const RecentHistory = ({
                               type="button"
                               onClick={() => handleActionWhatsApp(visit, ipdList)}
                               style={styles.btnWhatsApp}
-                              title="Share via WhatsApp (IPD or Prescription)"
+                              title="Share via WhatsApp (IPD, Lab Investigation or Prescription)"
                               aria-label="Share via WhatsApp"
                             >
                               <WhatsAppLogoIcon size={16} />
@@ -2367,7 +2447,45 @@ export const RecentHistory = ({
                 <MessageCircle size={18} color="#C2410C" />
               </button>
 
-              {/* 2. Prescription (Rx): Opens patient's WhatsApp chat directly & copies PDF to clipboard */}
+              {/* 2. Lab Investigation: Opens WhatsApp contact list directly with Patient Name, Report Type & optional Lab Name */}
+              <button
+                type="button"
+                disabled={!whatsappChoiceTarget.labInvestigations || whatsappChoiceTarget.labInvestigations.length === 0}
+                onClick={handleShareLabInvestigationOnWhatsApp}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  padding: '13px 16px',
+                  backgroundColor:
+                    whatsappChoiceTarget.labInvestigations?.length > 0 ? '#EFF6FF' : '#F8FAFC',
+                  border:
+                    whatsappChoiceTarget.labInvestigations?.length > 0
+                      ? '1.5px solid #93C5FD'
+                      : '1.5px solid #E2E8F0',
+                  borderRadius: '8px',
+                  cursor:
+                    whatsappChoiceTarget.labInvestigations?.length > 0 ? 'pointer' : 'not-allowed',
+                  opacity: whatsappChoiceTarget.labInvestigations?.length > 0 ? 1 : 0.5,
+                  textAlign: 'left',
+                }}
+              >
+                <div>
+                  <div style={{ fontWeight: 800, fontSize: '14px', color: '#1D4ED8' }}>
+                    Lab Investigation
+                  </div>
+                  <div style={{ fontSize: '11.5px', color: '#64748B', marginTop: '2px' }}>
+                    {whatsappChoiceTarget.labInvestigations?.length > 0
+                      ? `${whatsappChoiceTarget.labInvestigations
+                          .map((item) => (item.labName ? `${item.reportType} (${item.labName})` : item.reportType))
+                          .join(', ')} · Opens contact list`
+                      : 'No lab investigation recorded for this visit'}
+                  </div>
+                </div>
+                <FlaskConical size={18} color="#2563EB" />
+              </button>
+
+              {/* 3. Prescription (Rx): Opens patient's WhatsApp chat directly & copies prescription to clipboard */}
               <div
                 style={{
                   padding: '12px',
