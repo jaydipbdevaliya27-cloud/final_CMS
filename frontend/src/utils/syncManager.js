@@ -6,6 +6,7 @@ import {
   cacheFamiliesList,
   cacheVisitsList,
   pruneRemovedServerVisits,
+  setAllVisitsSyncedFlag,
   cacheCutsList,
   cacheExpensesList,
   getOfflineStorageStats,
@@ -111,8 +112,11 @@ const syncAllVisitsToIndexedDB = async () => {
     cursorId = res.nextCursor;
   }
 
-  if (completedAll && seenIds.size > 0) {
-    await pruneRemovedServerVisits(seenIds);
+  if (completedAll) {
+    if (seenIds.size > 0) {
+      await pruneRemovedServerVisits(seenIds);
+    }
+    await setAllVisitsSyncedFlag(true);
   }
 };
 
