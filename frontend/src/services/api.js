@@ -345,6 +345,7 @@ export const visitAPI = {
       async (res, s) => {
         if (res?.success && res.visit) {
           await s.cacheVisitsList([res.visit]);
+          await s.applyOnlineDueResponse(res, data?.patientId, data?.familyId);
         }
       },
       { entity: 'visit', action: 'create' }
@@ -369,11 +370,18 @@ export const visitAPI = {
     const response = await api.get('/sync/bootstrap-visits', { params, timeout: 60000 });
     return response.data;
   },
-  collectDue: async (data) => {
-    const response = await api.post('/visits/collect-due', data);
-    if (response.data?.success) emitRealtimeDataChange('visit', 'update');
-    return response.data;
-  },
+  collectDue: (data) =>
+    withOfflineFallback(
+      async () => (await api.post('/visits/collect-due', data)).data,
+      (s) => s.offlineCollectDue(data),
+      async (res, s) => {
+        if (res?.success) {
+          if (res.visit) await s.cacheVisitsList([res.visit]);
+          await s.applyOnlineDueResponse(res, data?.patientId, data?.familyId);
+        }
+      },
+      { entity: 'visit', action: 'update' }
+    ),
   getByPatient: (patientId, params = {}) =>
     withOfflineFallback(
       async () => (await api.get('/visits', { params: { patientId, ...params } })).data,
@@ -401,6 +409,7 @@ export const visitAPI = {
       async (res, s) => {
         if (res?.success && res.visit) {
           await s.cacheVisitsList([res.visit]);
+          await s.applyOnlineDueResponse(res, data?.patientId, data?.familyId);
         }
       },
       { entity: 'visit', action: 'update' }
@@ -409,14 +418,24 @@ export const visitAPI = {
     withOfflineFallback(
       async () => (await api.delete(`/visits/${id}`)).data,
       (s) => s.offlineDeleteVisit(id, null),
-      null,
+      async (res, s) => {
+        if (res?.success) {
+          await s.removeCachedVisitById(id);
+          await s.applyOnlineDueResponse(res);
+        }
+      },
       { entity: 'visit', action: 'delete' }
     ),
   deleteWithPassword: (id, password) =>
     withOfflineFallback(
       async () => (await api.delete(`/visits/${id}`, { data: { password } })).data,
       (s) => s.offlineDeleteVisit(id, password),
-      null,
+      async (res, s) => {
+        if (res?.success) {
+          await s.removeCachedVisitById(id);
+          await s.applyOnlineDueResponse(res);
+        }
+      },
       { entity: 'visit', action: 'delete' }
     ),
 };
@@ -429,10 +448,11 @@ export const syncAPI = {
 };
 
 export const reportAPI = {
-  getDashboardSummary: async (params = {}) => {
-    const response = await api.get('/reports/dashboard-summary', { params });
-    return response.data;
-  },
+  getDashboardSummary: (params = {}) =>
+    withOfflineFallback(
+      async () => (await api.get('/reports/dashboard-summary', { params })).data,
+      (s) => s.offlineGetDashboardSummary(params)
+    ),
   getAreaWise: async (params = {}) => {
     const response = await api.get('/reports/area-wise', { params });
     return response.data;
@@ -445,18 +465,21 @@ export const reportAPI = {
     const response = await api.get('/reports/patient-history', { params });
     return response.data;
   },
-  getDailyCollections: async (params = {}) => {
-    const response = await api.get('/reports/daily-collections', { params });
-    return response.data;
-  },
-  getMonthlyIncome: async (params = {}) => {
-    const response = await api.get('/reports/monthly-income', { params });
-    return response.data;
-  },
-  getDues: async (params = {}) => {
-    const response = await api.get('/reports/dues', { params });
-    return response.data;
-  },
+  getDailyCollections: (params = {}) =>
+    withOfflineFallback(
+      async () => (await api.get('/reports/daily-collections', { params })).data,
+      (s) => s.offlineGetDailyCollectionsReport(params)
+    ),
+  getMonthlyIncome: (params = {}) =>
+    withOfflineFallback(
+      async () => (await api.get('/reports/monthly-income', { params })).data,
+      (s) => s.offlineGetMonthlyIncomeReport(params)
+    ),
+  getDues: (params = {}) =>
+    withOfflineFallback(
+      async () => (await api.get('/reports/dues', { params })).data,
+      (s) => s.offlineGetDueReport(params)
+    ),
 };
 
 export const certificateAPI = {

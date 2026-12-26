@@ -321,7 +321,15 @@ const OP_EXECUTORS = {
       },
       doctor,
     });
-    return { ok: Boolean(data?.success), statusCode, data, idMapping: {} };
+    const idMapping = emptyIdMapping();
+    if (data?.success && op.clientVisitId && data.visit?._id) {
+      idMapping.visits[op.clientVisitId] = {
+        _id: String(data.visit._id),
+        patientId: data.visit.patientId,
+        familyId: payload.familyId || '',
+      };
+    }
+    return { ok: Boolean(data?.success), statusCode, data, idMapping };
   },
 
   CREATE_CUT: async (op, idMap, doctor) => {

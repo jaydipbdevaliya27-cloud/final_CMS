@@ -9,6 +9,7 @@ import {
   resolveMasterShortcut,
 } from '../components/common/MasterDataInput';
 import {
+  patientCache,
   preloadPatients,
   searchPatientsInMemory,
   searchFamiliesInMemory,
@@ -1109,6 +1110,8 @@ export const PatientRecord = ({
         allergies: patient.allergies,
         familyId: patient.familyId,
         family: patient.family,
+        totalDue: patient.totalDue ?? 0,
+        deposit: patient.deposit ?? 0,
         searchedAt: Date.now(),
         isRecentlySearched: true,
       };
@@ -1129,7 +1132,12 @@ export const PatientRecord = ({
   // --- Load Recent Patients for Landing Search View (At least 6 items guaranteed) ---
   const loadRecentOPDPatients = async () => {
     try {
-      const searched = getStoredSearchedPatients();
+      const searched = getStoredSearchedPatients().map((item) => {
+        const live = (patientCache || []).find(
+          (c) => (item.patientId && c.patientId === item.patientId) || (item._id && c._id === item._id)
+        );
+        return live ? { ...item, ...live, family: live.family || item.family } : item;
+      });
 
       // If we already have 6 or more searched patients, show top 8
       if (searched.length >= 6) {
@@ -1338,14 +1346,36 @@ export const PatientRecord = ({
     }
   });
 
-  const handleSelectPatient = (patient, autoStartCase = true) => {
-    if (!patient) return;
+  const handleSelectPatient = (rawPatient, autoStartCase = true) => {
+    if (!rawPatient) return;
+    let patient = rawPatient;
     if (!patient.isNewPatient) {
+      const liveCached = (patientCache || []).find(
+        (c) => (patient.patientId && c.patientId === patient.patientId) || (patient._id && c._id === patient._id)
+      );
+      if (liveCached) {
+        patient = {
+          ...patient,
+          ...liveCached,
+          family: liveCached.family || patient.family,
+        };
+      }
       addToRecentSearched(patient);
       let resolvedFam = patient.family || null;
-      if (!resolvedFam?.headName && patient.familyId) {
+      if (patient.familyId) {
         const ramFam = searchFamiliesInMemory(patient.familyId, 10).find((f) => f.familyId === patient.familyId);
-        if (ramFam) resolvedFam = ramFam;
+        if (ramFam) {
+          resolvedFam = resolvedFam
+            ? {
+                ...ramFam,
+                ...resolvedFam,
+                headName: resolvedFam.headName || ramFam.headName,
+                familyDue: resolvedFam.familyDue ?? ramFam.familyDue,
+                familyDeposit: resolvedFam.familyDeposit ?? ramFam.familyDeposit,
+              }
+            : ramFam;
+          patient = { ...patient, family: resolvedFam };
+        }
       }
       const existingHead = resolvedFam?.headName || (patient.isHead ? patient.name : '');
       setFamilyHeadName(existingHead);
@@ -2380,6 +2410,7 @@ export const PatientRecord = ({
       validPrescriptions.length > 0 ||
       (form.dietary && form.dietary.trim()) ||
       formCharge > 0 ||
+      formReceived > 0 ||
       labReport;
 
     const resetCaseFormAfterSave = () => {
@@ -2620,10 +2651,20 @@ export const PatientRecord = ({
             : 'New visit saved successfully and dues updated!'
         );
 
+        const nextTotalDue = res.totalDue ?? res.patientDue;
+        const nextDeposit = res.deposit ?? res.patientDeposit;
+        const nextFamilyDue = res.familyDue ?? res.famDue;
+        const nextFamilyDeposit = res.familyDeposit ?? res.famDeposit;
+
+        const savedFamId =
+          res.visit?.familyId !== undefined
+            ? res.visit.familyId
+            : (resolvedFamilyId === 'UNLINKED' || resolvedFamilyId === 'NEW' ? '' : (resolvedFamilyId || ''));
+
         const savedPatientObj = {
           ...patient,
           patientId: res.visit?.patientId || patient.patientId,
-          familyId: res.visit?.familyId || resolvedFamilyId,
+          familyId: savedFamId,
           isNewPatient: false,
           isHead: !selectedFamily && resolvedHeadName.toUpperCase() === (patient.name || '').trim().toUpperCase(),
           age: patientAge || patient.age,
@@ -2636,18 +2677,22 @@ export const PatientRecord = ({
           family: selectedFamily
             ? {
               ...selectedFamily,
-              familyDue: res.familyDue !== undefined ? res.familyDue : selectedFamily.familyDue,
+              familyDue: nextFamilyDue !== undefined ? nextFamilyDue : selectedFamily.familyDue,
+              familyDeposit: nextFamilyDeposit !== undefined ? nextFamilyDeposit : (selectedFamily.familyDeposit || 0),
             }
-            : {
-              familyId: res.visit?.familyId || resolvedFamilyId,
-              headName: resolvedHeadName,
-              area: patientArea,
-              houseNo: patientHouseNo,
-              phone: patientPhone,
-              familyDue: res.familyDue !== undefined ? res.familyDue : 0,
-            },
-          totalDue: res.totalDue !== undefined ? res.totalDue : patient.totalDue,
-          deposit: res.deposit !== undefined ? res.deposit : (patient.deposit || 0),
+            : savedFamId
+              ? {
+                familyId: savedFamId,
+                headName: resolvedHeadName,
+                area: patientArea,
+                houseNo: patientHouseNo,
+                phone: patientPhone,
+                familyDue: nextFamilyDue !== undefined ? nextFamilyDue : 0,
+                familyDeposit: nextFamilyDeposit !== undefined ? nextFamilyDeposit : 0,
+              }
+              : null,
+          totalDue: nextTotalDue !== undefined ? nextTotalDue : patient.totalDue,
+          deposit: nextDeposit !== undefined ? nextDeposit : (patient.deposit || 0),
         };
 
         if (patient.isNewPatient && res.visit?.patientId) {

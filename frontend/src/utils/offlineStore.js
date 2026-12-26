@@ -24,6 +24,7 @@ let masterDataStoreCache = {};
 let syncQueueCache = [];
 let cutsCache = [];
 let expensesCache = [];
+let allVisitsSynced = false;
 
 const upper = (v) => (v === undefined || v === null ? '' : String(v).trim().toUpperCase());
 
@@ -152,9 +153,12 @@ export const ensureOfflineHydrated = async () => {
       // Ignore storage persist errors
     }
 
-    const [fams, vis, pats, masterRows, queue, cuts, expenses] = await Promise.all(
-      HYDRATE_STORES.map((s) => idbGetAll(s))
-    );
+    const [fams, vis, pats, masterRows, queue, cuts, expenses, metaRows] = await Promise.all([
+      ...HYDRATE_STORES.map((s) => idbGetAll(s)),
+      idbGetAll('meta'),
+    ]);
+    const syncedMeta = Array.isArray(metaRows) ? metaRows.find((r) => r?.key === 'allVisitsSynced') : null;
+    allVisitsSynced = Boolean(syncedMeta?.value);
     familiesCache = Array.isArray(fams) ? fams : [];
     visitsCache = Array.isArray(vis) ? vis : [];
     if (Array.isArray(pats) && pats.length > 0) {
@@ -422,30 +426,146 @@ const removeSyncOperationsWhere = async (predicate) => {
 
 // --- Local Due Recalculation Helper ---
 
-const recalculateLocalDues = async (patientId, familyId) => {
+export const setAllVisitsSyncedFlag = async (synced = true) => {
+  await ensureOfflineHydrated();
+  allVisitsSynced = Boolean(synced);
+  await idbPutMany('meta', [{ key: 'allVisitsSynced', value: allVisitsSynced, updatedAt: new Date().toISOString() }]);
+};
+
+export const removeCachedVisitById = async (visitId) => {
+  await ensureOfflineHydrated();
+  if (!visitId) return;
+  const target = String(visitId);
+  visitsCache = visitsCache.filter((v) => String(v._id) !== target);
+  await idbDeleteMany('visits', [target]);
+};
+
+export const applyOnlineDueResponse = async (res, patientIdHint = '', familyIdHint = '') => {
+  await ensureOfflineHydrated();
+  if (!res || !res.success) return;
+
+  const visit = res.visit || null;
+  const targetPid = visit?.patientId || patientIdHint || '';
+  const targetFamId =
+    visit?.familyId ||
+    visit?.familyRef?.familyId ||
+    familyIdHint ||
+    patientCache.find((p) => p.patientId === targetPid)?.familyId ||
+    '';
+
+  const famDueVal = res.familyDue !== undefined ? Number(res.familyDue) : res.famDue;
+  const famDepositVal = res.familyDeposit !== undefined ? Number(res.familyDeposit) : res.famDeposit;
+
+  if (targetFamId && (famDueVal !== undefined || famDepositVal !== undefined)) {
+    const famIdx = familiesCache.findIndex((f) => f.familyId === targetFamId);
+    if (famIdx !== -1) {
+      familiesCache[famIdx] = {
+        ...familiesCache[famIdx],
+        ...(famDueVal !== undefined ? { familyDue: famDueVal } : {}),
+        ...(famDepositVal !== undefined ? { familyDeposit: famDepositVal } : {}),
+      };
+      await idbPutMany('families', [familiesCache[famIdx]]);
+    }
+
+    for (const p of patientCache) {
+      if (p.familyId === targetFamId && p.patientId !== targetPid) {
+        updateCachedPatient({
+          ...p,
+          family: p.family
+            ? {
+                ...p.family,
+                ...(famDueVal !== undefined ? { familyDue: famDueVal } : {}),
+                ...(famDepositVal !== undefined ? { familyDeposit: famDepositVal } : {}),
+              }
+            : p.family,
+        });
+      }
+    }
+  }
+
+  if (targetPid) {
+    const pat = patientCache.find((p) => p.patientId === targetPid);
+    if (pat) {
+      const nextTotalDue = res.totalDue !== undefined ? Number(res.totalDue) : res.patientDue;
+      const nextDeposit = res.deposit !== undefined ? Number(res.deposit) : res.patientDeposit;
+      const patVisits = visitsCache
+        .filter((v) => v.patientId === targetPid)
+        .sort((a, b) => new Date(b.createdAt || b.visitDate || 0) - new Date(a.createdAt || a.visitDate || 0))
+        .slice(0, 3);
+      updateCachedPatient({
+        ...pat,
+        ...(nextTotalDue !== undefined ? { totalDue: nextTotalDue } : {}),
+        ...(nextDeposit !== undefined ? { deposit: nextDeposit } : {}),
+        ...(patVisits.length > 0 ? { recentVisits: patVisits } : {}),
+        family: pat.family
+          ? {
+              ...pat.family,
+              ...(famDueVal !== undefined ? { familyDue: famDueVal } : {}),
+              ...(famDepositVal !== undefined ? { familyDeposit: famDepositVal } : {}),
+            }
+          : pat.family,
+      });
+    }
+  }
+};
+
+const recalculateLocalDues = async (patientId, familyId = '', deltaHint = null) => {
+  const cachedPat = patientCache.find((p) => p.patientId === patientId);
+  const resolvedFamilyId = String(
+    familyId || cachedPat?.familyId || cachedPat?.family?.familyId || ''
+  ).trim();
+
   const patVisits = visitsCache.filter((v) => v.patientId === patientId);
   const pCharge = patVisits.reduce((s, v) => s + (Number(v.charge) || 0), 0);
   const pRecv = patVisits.reduce((s, v) => s + (Number(v.received) || 0), 0);
-  const pDiff = pCharge - pRecv;
+  const pCacheDiff = pCharge - pRecv;
+
+  let pDiff = pCacheDiff;
+  if (!allVisitsSynced && deltaHint && typeof deltaHint.patNetDelta === 'number' && cachedPat) {
+    const prevPatBalance = (Number(cachedPat.totalDue) || 0) - (Number(cachedPat.deposit) || 0);
+    const cacheBeforeDelta = pCacheDiff - deltaHint.patNetDelta;
+    if (Math.abs(prevPatBalance - cacheBeforeDelta) > 0.01) {
+      pDiff = prevPatBalance + deltaHint.patNetDelta;
+    }
+  }
   const totalDue = pDiff > 0 ? pDiff : 0;
   const deposit = pDiff < 0 ? Math.abs(pDiff) : 0;
 
   let famDue = 0;
   let famDeposit = 0;
-  if (familyId) {
+  let famSummaryObj = cachedPat?.family || null;
+
+  if (resolvedFamilyId) {
+    const famIdx = familiesCache.findIndex((f) => f.familyId === resolvedFamilyId);
+    const mergedFam = famIdx !== -1
+      ? familiesCache[famIdx]
+      : getMergedFamilies().find((f) => f.familyId === resolvedFamilyId) || null;
+
     const famMemberIds = new Set(
-      patientCache.filter((p) => p.familyId === familyId).map((p) => p.patientId)
+      patientCache.filter((p) => p.familyId === resolvedFamilyId).map((p) => p.patientId)
     );
     const famVisits = visitsCache.filter(
-      (v) => v.familyId === familyId || famMemberIds.has(v.patientId)
+      (v) =>
+        v.familyId === resolvedFamilyId ||
+        v.familyRef?.familyId === resolvedFamilyId ||
+        famMemberIds.has(v.patientId)
     );
     const fCharge = famVisits.reduce((s, v) => s + (Number(v.charge) || 0), 0);
     const fRecv = famVisits.reduce((s, v) => s + (Number(v.received) || 0), 0);
-    const fDiff = fCharge - fRecv;
+    const fCacheDiff = fCharge - fRecv;
+
+    let fDiff = fCacheDiff;
+    if (!allVisitsSynced && deltaHint && typeof deltaHint.famNetDelta === 'number' && (mergedFam || cachedPat?.family)) {
+      const refFam = mergedFam || cachedPat.family;
+      const prevFamBalance = (Number(refFam.familyDue) || 0) - (Number(refFam.familyDeposit) || 0);
+      const famCacheBeforeDelta = fCacheDiff - deltaHint.famNetDelta;
+      if (Math.abs(prevFamBalance - famCacheBeforeDelta) > 0.01) {
+        fDiff = prevFamBalance + deltaHint.famNetDelta;
+      }
+    }
     famDue = fDiff > 0 ? fDiff : 0;
     famDeposit = fDiff < 0 ? Math.abs(fDiff) : 0;
 
-    const famIdx = familiesCache.findIndex((f) => f.familyId === familyId);
     if (famIdx !== -1) {
       familiesCache[famIdx] = {
         ...familiesCache[famIdx],
@@ -453,25 +573,64 @@ const recalculateLocalDues = async (patientId, familyId) => {
         familyDeposit: famDeposit,
       };
       await idbPutMany('families', [familiesCache[famIdx]]);
+    } else if (mergedFam) {
+      const updatedFamEntry = {
+        ...mergedFam,
+        familyDue: famDue,
+        familyDeposit: famDeposit,
+      };
+      familiesCache.unshift(updatedFamEntry);
+      await idbPutMany('families', [updatedFamEntry]);
+    }
+
+    const baseFam = mergedFam || cachedPat?.family || {};
+    famSummaryObj = {
+      familyId: resolvedFamilyId,
+      headName: baseFam.headName || (cachedPat?.isHead ? cachedPat.name : 'Family Head'),
+      area: baseFam.area || cachedPat?.area || '',
+      houseNo: baseFam.houseNo || cachedPat?.houseNo || '',
+      phone: baseFam.phone || cachedPat?.phone || '',
+      familyDue: famDue,
+      familyDeposit: famDeposit,
+    };
+
+    // Keep all sibling family members' familyDue/familyDeposit synchronized offline
+    for (const member of [...patientCache]) {
+      if (member.familyId === resolvedFamilyId && member.patientId !== patientId) {
+        updateCachedPatient({
+          ...member,
+          family: {
+            ...(member.family || famSummaryObj),
+            familyDue: famDue,
+            familyDeposit: famDeposit,
+          },
+        });
+      }
     }
   }
 
-  const cachedPat = patientCache.find((p) => p.patientId === patientId);
   if (cachedPat) {
     updateCachedPatient({
       ...cachedPat,
       totalDue,
       deposit,
-      recentVisits: patVisits
+      recentVisits: [...patVisits]
         .sort((a, b) => new Date(b.createdAt || b.visitDate || 0) - new Date(a.createdAt || a.visitDate || 0))
         .slice(0, 3),
-      family: cachedPat.family
-        ? { ...cachedPat.family, familyDue: famDue, familyDeposit: famDeposit }
-        : cachedPat.family,
+      family: resolvedFamilyId ? famSummaryObj : cachedPat.family,
     });
   }
 
-  return { patientDue: totalDue, patientDeposit: deposit, famDue, famDeposit };
+  return {
+    totalDue,
+    deposit,
+    familyDue: famDue,
+    familyDeposit: famDeposit,
+    patientDue: totalDue,
+    patientDeposit: deposit,
+    famDue,
+    famDeposit,
+  };
 };
 
 // --- Offline Read APIs ---
@@ -1544,9 +1703,13 @@ export const offlineCreateVisit = async (payload) => {
     updatedAt: nowIso,
   };
 
+  const visitNet = numCharge - numReceived;
   visitsCache.unshift(visit);
   await idbPutMany('visits', [visit]);
-  const dues = await recalculateLocalDues(finalPatientId, finalFamilyId || '');
+  const dues = await recalculateLocalDues(finalPatientId, finalFamilyId || '', {
+    patNetDelta: visitNet,
+    famNetDelta: visitNet,
+  });
 
   await enqueueSyncOperation({
     opType: 'CREATE_VISIT',
@@ -1579,8 +1742,10 @@ export const offlineUpdateVisit = async (id, payload) => {
   }
 
   const existing = visitsCache[idx];
-  const numCharge = payload.charge !== undefined ? Math.max(0, Number(payload.charge) || 0) : existing.charge;
-  const numReceived = payload.received !== undefined ? Math.max(0, Number(payload.received) || 0) : existing.received;
+  const oldNet = (Number(existing.charge) || 0) - (Number(existing.received) || 0);
+  const numCharge = payload.charge !== undefined ? Math.max(0, Number(payload.charge) || 0) : (Number(existing.charge) || 0);
+  const numReceived = payload.received !== undefined ? Math.max(0, Number(payload.received) || 0) : (Number(existing.received) || 0);
+  const newNet = numCharge - numReceived;
   const compList = payload.complaintList !== undefined
     ? (Array.isArray(payload.complaintList) ? payload.complaintList.map(upper).filter(Boolean) : existing.complaintList)
     : existing.complaintList;
@@ -1607,7 +1772,10 @@ export const offlineUpdateVisit = async (id, payload) => {
 
   visitsCache[idx] = updated;
   await idbPutMany('visits', [updated]);
-  const dues = await recalculateLocalDues(updated.patientId, updated.familyId);
+  const dues = await recalculateLocalDues(updated.patientId, updated.familyId || existing.familyRef?.familyId || '', {
+    patNetDelta: newNet - oldNet,
+    famNetDelta: newNet - oldNet,
+  });
 
   await enqueueSyncOperation({
     opType: 'UPDATE_VISIT',
@@ -1640,12 +1808,16 @@ export const offlineDeleteVisit = async (id, password = null) => {
 
   const strId = String(id);
   const existing = visitsCache.find((v) => String(v._id) === strId);
+  const oldNet = existing ? (Number(existing.charge) || 0) - (Number(existing.received) || 0) : 0;
   visitsCache = visitsCache.filter((v) => String(v._id) !== strId);
   await idbDeleteMany('visits', [strId]);
 
   const dues = existing
-    ? await recalculateLocalDues(existing.patientId, existing.familyId)
-    : { patientDue: 0, patientDeposit: 0, famDue: 0, famDeposit: 0 };
+    ? await recalculateLocalDues(existing.patientId, existing.familyId || existing.familyRef?.familyId || '', {
+        patNetDelta: -oldNet,
+        famNetDelta: -oldNet,
+      })
+    : { totalDue: 0, deposit: 0, familyDue: 0, familyDeposit: 0, patientDue: 0, patientDeposit: 0, famDue: 0, famDeposit: 0 };
 
   if (strId.startsWith('OFF-VIS-')) {
     await removeSyncOperationsWhere(
@@ -2136,4 +2308,371 @@ export const syncPendingQueue = async (sendBatchFn) => {
       pendingCount: getPendingSyncCount(),
     });
   }
+};
+
+// --- Offline Due Collection & Offline Reports ---
+
+export const offlineCollectDue = async (payload = {}) => {
+  await ensureOfflineHydrated();
+  const { patientId, amount, paymentMode = 'Cash', notes = '' } = payload;
+  if (!patientId) {
+    throw new Error('Patient ID is required');
+  }
+  const numAmount = Math.max(0, Number(amount) || 0);
+  if (numAmount <= 0) {
+    throw new Error('A valid collection amount greater than 0 is required');
+  }
+
+  const patient = patientCache.find((p) => p.patientId === patientId);
+  if (!patient) {
+    throw new Error('Patient record not found in offline cache');
+  }
+
+  const nowIso = new Date().toISOString();
+  const visitDate = payload.visitDate || nowIso.split('T')[0];
+  const modeUpper = String(paymentMode || 'Cash').toUpperCase();
+  const cleanNotes = notes ? String(notes).trim() : '';
+  const refString = `DUE COLLECTION (${modeUpper})${cleanNotes ? ' - ' + cleanNotes : ''}`;
+
+  const tempVisitId = makeTempId('OFF-VIS-');
+  const visit = {
+    _id: tempVisitId,
+    patientId: patient.patientId,
+    familyId: patient.familyId || '',
+    patientName: patient.name || 'Patient',
+    visitDate,
+    bp: '',
+    sugar: '',
+    other: '',
+    reference: refString,
+    treatments: [],
+    prescriptions: [],
+    dietary: '',
+    ipdDetails: [],
+    charge: 0,
+    received: numAmount,
+    due: -numAmount,
+    isOfflinePending: true,
+    createdAt: nowIso,
+    updatedAt: nowIso,
+  };
+
+  // Settle due on unpaid visits (oldest first) without altering received so balance math stays exact
+  let remainingToSettle = numAmount;
+  const settledUpdates = [];
+  const unpaidVisits = visitsCache
+    .filter((v) => v.patientId === patient.patientId && Number(v.charge || 0) > 0)
+    .sort((a, b) => {
+      const da = String(a.visitDate || '');
+      const db = String(b.visitDate || '');
+      if (da !== db) return da.localeCompare(db);
+      return new Date(a.createdAt || 0) - new Date(b.createdAt || 0);
+    });
+
+  for (const uv of unpaidVisits) {
+    if (remainingToSettle <= 0) break;
+    const currentVisitDue = Math.max(
+      0,
+      uv.due !== undefined && uv.due !== null
+        ? Number(uv.due)
+        : (Number(uv.charge || 0) - Number(uv.received || 0))
+    );
+    if (currentVisitDue > 0) {
+      const deducted = Math.min(remainingToSettle, currentVisitDue);
+      uv.due = Math.max(0, currentVisitDue - deducted);
+      remainingToSettle -= deducted;
+      settledUpdates.push(uv);
+    }
+  }
+
+  visitsCache.unshift(visit);
+  await idbPutMany('visits', [visit, ...settledUpdates]);
+
+  const dues = await recalculateLocalDues(patient.patientId, patient.familyId || '', {
+    patNetDelta: -numAmount,
+    famNetDelta: -numAmount,
+  });
+
+  await enqueueSyncOperation({
+    opType: 'COLLECT_DUE',
+    clientVisitId: tempVisitId,
+    payload: {
+      patientId: patient.patientId,
+      familyId: patient.familyId || '',
+      amount: numAmount,
+      paymentMode,
+      notes: cleanNotes,
+      visitDate,
+      createdAt: nowIso,
+    },
+  });
+
+  return {
+    success: true,
+    offline: true,
+    message: `₹${numAmount.toLocaleString('en-IN')} collected offline. Will sync when online.`,
+    visit: formatOfflineVisit(visit),
+    ...dues,
+  };
+};
+
+export const offlineGetDueReport = async (params = {}) => {
+  await ensureOfflineHydrated();
+  const { search = '', minDue = 0, area = '' } = params;
+  const minVal = Number(minDue) || 0;
+  const q = String(search || '').trim().toUpperCase();
+  const areaQ = String(area || '').trim().toUpperCase();
+
+  const famMap = new Map(getMergedFamilies().map((f) => [f.familyId, f]));
+  const lastVisitMap = new Map();
+  for (const v of visitsCache) {
+    if (!v?.patientId || !v?.visitDate) continue;
+    const prev = lastVisitMap.get(v.patientId);
+    if (!prev || String(v.visitDate) > prev) {
+      lastVisitMap.set(v.patientId, String(v.visitDate));
+    }
+  }
+
+  let patientsWithDue = (patientCache || []).filter((p) => Number(p?.totalDue || 0) > minVal);
+  if (q) {
+    patientsWithDue = patientsWithDue.filter((p) => {
+      const hay = `${p.name || ''} ${p.patientId || ''} ${p.familyId || ''} ${p.phone || ''}`.toUpperCase();
+      return hay.includes(q);
+    });
+  }
+  if (areaQ) {
+    patientsWithDue = patientsWithDue.filter((p) =>
+      String(p.area || p.family?.area || '').toUpperCase().includes(areaQ)
+    );
+  }
+  patientsWithDue.sort((a, b) => Number(b.totalDue || 0) - Number(a.totalDue || 0));
+
+  let totalOutstanding = 0;
+  const famIds = new Set();
+  const reportData = patientsWithDue.map((p) => {
+    totalOutstanding += Number(p.totalDue || 0);
+    if (p.familyId) famIds.add(p.familyId);
+    const fam = p.familyId ? famMap.get(p.familyId) : null;
+    return {
+      ...p,
+      familyHeadName: fam?.headName || p.family?.headName || p.name,
+      familyDue: fam?.familyDue ?? p.family?.familyDue ?? p.totalDue ?? 0,
+      lastVisitDate: lastVisitMap.get(p.patientId) || 'No visit recorded',
+    };
+  });
+
+  return {
+    success: true,
+    offline: true,
+    summary: {
+      totalOutstandingDue: totalOutstanding,
+      patientsWithDueCount: reportData.length,
+      familiesWithDueCount: famIds.size,
+    },
+    data: reportData,
+  };
+};
+
+export const offlineGetDailyCollectionsReport = async (params = {}) => {
+  await ensureOfflineHydrated();
+  const { date, startDate, endDate, status } = params;
+  const todayStr = new Date().toISOString().split('T')[0];
+
+  let list = visitsCache.filter((v) => {
+    const d = String(v.visitDate || '').slice(0, 10);
+    if (startDate && endDate) return d >= startDate && d <= endDate;
+    if (date) return d === date;
+    return d === todayStr;
+  });
+
+  if (status === 'paid') list = list.filter((v) => Number(v.due || 0) === 0);
+  else if (status === 'due') list = list.filter((v) => Number(v.due || 0) > 0);
+
+  const { patMap, famMap } = buildPatientAndFamilyMaps();
+  const formatted = list
+    .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0))
+    .map((v) => formatOfflineVisit(v, patMap, famMap));
+
+  let totalCharge = 0;
+  let totalReceived = 0;
+  formatted.forEach((v) => {
+    totalCharge += Number(v.charge) || 0;
+    totalReceived += Number(v.received) || 0;
+  });
+  const totalDue = Math.max(0, totalCharge - totalReceived);
+
+  return {
+    success: true,
+    offline: true,
+    summary: {
+      totalTransactions: formatted.length,
+      totalCharge,
+      totalReceived,
+      totalDue,
+      collectionRate: totalCharge > 0 ? Math.round((totalReceived / totalCharge) * 100) : 100,
+    },
+    data: formatted,
+  };
+};
+
+export const offlineGetMonthlyIncomeReport = async (params = {}) => {
+  await ensureOfflineHydrated();
+  const year = Number(params.year || new Date().getFullYear());
+  const month = params.month;
+  const startStr = `${year}-01-01`;
+  const endStr = `${year}-12-31`;
+  const monthNames = [
+    'January', 'February', 'March', 'April', 'May', 'June',
+    'July', 'August', 'September', 'October', 'November', 'December',
+  ];
+
+  const monthlyData = {};
+  for (let i = 1; i <= 12; i++) {
+    const mStr = String(i).padStart(2, '0');
+    monthlyData[mStr] = {
+      monthKey: `${year}-${mStr}`,
+      monthNum: i,
+      monthName: monthNames[i - 1],
+      year,
+      visitsCount: 0,
+      totalCharge: 0,
+      totalReceived: 0,
+      totalDue: 0,
+    };
+  }
+
+  let grandCharge = 0;
+  let grandReceived = 0;
+  let grandDue = 0;
+
+  visitsCache.forEach((v) => {
+    const vd = String(v.visitDate || '').slice(0, 10);
+    if (vd < startStr || vd > endStr) return;
+    const vMonth = vd.split('-')[1];
+    if (vMonth && monthlyData[vMonth]) {
+      monthlyData[vMonth].visitsCount += 1;
+      monthlyData[vMonth].totalCharge += Number(v.charge) || 0;
+      monthlyData[vMonth].totalReceived += Number(v.received) || 0;
+      if ((Number(v.due) || 0) > 0) {
+        monthlyData[vMonth].totalDue += Number(v.due) || 0;
+        grandDue += Number(v.due) || 0;
+      }
+      grandCharge += Number(v.charge) || 0;
+      grandReceived += Number(v.received) || 0;
+    }
+  });
+
+  let monthsList = Object.values(monthlyData);
+  if (month) {
+    monthsList = monthsList.filter((m) => m.monthNum === Number(month));
+  }
+
+  return {
+    success: true,
+    offline: true,
+    year,
+    summary: {
+      totalVisits: monthsList.reduce((s, m) => s + m.visitsCount, 0),
+      totalCharge: grandCharge,
+      totalReceived: grandReceived,
+      totalDue: grandDue,
+      averagePerMonth: Math.round(grandReceived / 12),
+    },
+    data: monthsList,
+  };
+};
+
+export const offlineGetDashboardSummary = async (params = {}) => {
+  await ensureOfflineHydrated();
+  const { period = 'today', date: customDate } = params;
+  const now = new Date();
+  const pad = (n) => String(n).padStart(2, '0');
+  const todayStr = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+
+  let startDate = todayStr;
+  let endDate = todayStr;
+  let periodKey = String(period || 'today').toLowerCase();
+  let periodLabel = 'Today';
+
+  if (customDate && String(customDate).trim()) {
+    startDate = String(customDate).trim();
+    endDate = startDate;
+    periodKey = 'custom';
+    periodLabel = startDate;
+  } else if (periodKey === 'yesterday') {
+    const yDate = new Date();
+    yDate.setDate(yDate.getDate() - 1);
+    startDate = `${yDate.getFullYear()}-${pad(yDate.getMonth() + 1)}-${pad(yDate.getDate())}`;
+    endDate = startDate;
+    periodLabel = 'Yesterday';
+  } else if (periodKey === 'last7days') {
+    const d7 = new Date();
+    d7.setDate(d7.getDate() - 6);
+    startDate = `${d7.getFullYear()}-${pad(d7.getMonth() + 1)}-${pad(d7.getDate())}`;
+    endDate = todayStr;
+    periodLabel = 'Last 7 Days';
+  } else if (periodKey === 'thismonth') {
+    startDate = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-01`;
+    endDate = todayStr;
+    periodLabel = 'This Month';
+  } else {
+    periodKey = 'today';
+  }
+
+  const periodVisits = visitsCache.filter((v) => v.visitDate >= startDate && v.visitDate <= endDate);
+  const todayVisits = visitsCache.filter((v) => v.visitDate === todayStr);
+  const sum = (arr, k) => arr.reduce((s, x) => s + (Number(x?.[k]) || 0), 0);
+
+  const periodCharge = sum(periodVisits, 'charge');
+  let periodReceived = sum(periodVisits, 'received');
+  const periodDue = periodVisits.reduce((s, v) => s + Math.max(0, Number(v.due) || 0), 0);
+  const todayCharge = sum(todayVisits, 'charge');
+  let todayReceived = sum(todayVisits, 'received');
+  const todayDue = todayVisits.reduce((s, v) => s + Math.max(0, Number(v.due) || 0), 0);
+
+  const todayCutIncome = sum(cutsCache.filter((c) => c.date === todayStr), 'amount');
+  const periodCutIncome = sum(cutsCache.filter((c) => c.date >= startDate && c.date <= endDate), 'amount');
+  const todayExpense = sum(expensesCache.filter((e) => e.date === todayStr), 'amount');
+  const periodExpense = sum(expensesCache.filter((e) => e.date >= startDate && e.date <= endDate), 'amount');
+
+  todayReceived += todayCutIncome;
+  periodReceived += periodCutIncome;
+
+  const overallDue = (patientCache || []).reduce((s, p) => s + Math.max(0, Number(p?.totalDue) || 0), 0);
+  const { patMap, famMap } = buildPatientAndFamilyMaps();
+
+  return {
+    success: true,
+    offline: true,
+    filter: { period: periodKey, periodLabel, startDate, endDate, customDate: customDate || null },
+    stats: {
+      totalPatients: (patientCache || []).length,
+      totalFamilies: getMergedFamilies().length,
+      totalVisits: visitsCache.length,
+      totalCertificates: 0,
+      periodVisitsCount: periodVisits.length,
+      periodCharge,
+      periodReceived,
+      periodDue,
+      todayVisitsCount: todayVisits.length,
+      todayCharge,
+      todayReceived,
+      todayDue,
+      todayCutIncome,
+      periodCutIncome,
+      todayExpense,
+      periodExpense,
+      todayNetIncome: todayReceived - todayExpense,
+      periodNetIncome: periodReceived - periodExpense,
+      overallCharge: sum(visitsCache, 'charge'),
+      overallReceived: sum(visitsCache, 'received') + todayCutIncome,
+      overallDue,
+    },
+    recentVisits: periodVisits
+      .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0))
+      .map((v) => formatOfflineVisit(v, patMap, famMap)),
+    recentPatients: (patientCache || []).slice(0, 5),
+    last7Days: [],
+    trendData: [],
+  };
 };

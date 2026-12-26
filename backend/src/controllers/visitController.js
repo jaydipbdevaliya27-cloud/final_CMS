@@ -840,7 +840,16 @@ export const performVisitDeletion = async (visitId) => {
   }
 
   await Visit.findByIdAndDelete(visitId);
-  const { patientDue, patientDeposit, famDue, famDeposit } = await recalculateDues(visit.patientId, visit.familyId);
+  let resolvedFamilyId = '';
+  if (visit.familyRef) {
+    const famDoc = await Family.findById(visit.familyRef).select('familyId').lean();
+    resolvedFamilyId = famDoc?.familyId || '';
+  }
+  if (!resolvedFamilyId && visit.patientId) {
+    const patForDue = await Patient.findOne({ patientId: visit.patientId }).select('familyId').lean();
+    resolvedFamilyId = patForDue?.familyId || '';
+  }
+  const { patientDue, patientDeposit, famDue, famDeposit } = await recalculateDues(visit.patientId, resolvedFamilyId);
   return { visit, patientDue, patientDeposit, famDue, famDeposit };
 };
 

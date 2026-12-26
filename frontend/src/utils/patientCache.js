@@ -353,12 +353,21 @@ export const searchFamiliesInMemory = (rawQuery = '', maxResults = 25) => {
         area: p.family?.area || p.area || '',
         houseNo: p.family?.houseNo || p.houseNo || '',
         phone: p.family?.phone || p.phone || '',
-        familyDue: p.family?.familyDue ?? p.totalDue ?? 0,
+        familyDue: p.family?.familyDue !== undefined ? Number(p.family.familyDue || 0) : Number(p.totalDue || 0),
+        familyDeposit: Number(p.family?.familyDeposit || 0),
+        _hasExplicitFamDue: p.family?.familyDue !== undefined,
       });
-    } else if (p.isHead && p.name) {
+    } else {
       const existing = famMap.get(famId);
-      if (!existing.headName || existing.headName === 'Family Head') {
+      if (p.isHead && p.name && (!existing.headName || existing.headName === 'Family Head')) {
         existing.headName = p.name;
+      }
+      if (p.family?.familyDue !== undefined) {
+        existing.familyDue = Number(p.family.familyDue || 0);
+        existing.familyDeposit = Number(p.family?.familyDeposit || 0);
+        existing._hasExplicitFamDue = true;
+      } else if (!existing._hasExplicitFamDue) {
+        existing.familyDue = (existing.familyDue || 0) + Number(p.totalDue || 0);
       }
     }
   }
