@@ -31,6 +31,9 @@ const syncRecordSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+// Automatically delete sync records older than 7 days
+syncRecordSchema.index({ createdAt: 1 }, { expireAfterSeconds: 7 * 24 * 60 * 60 });
+
 const SyncRecord = mongoose.model('SyncRecord', syncRecordSchema);
 
 export default SyncRecord;

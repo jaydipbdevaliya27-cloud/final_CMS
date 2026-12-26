@@ -455,7 +455,7 @@ export const updateFamily = async (req, res) => {
   }
 };
 
-// @desc    Delete Family and all associated Patient members
+// @desc    Delete Family and unlink all associated Patient members (convert to Individual)
 // @route   DELETE /api/families/:familyId
 // @access  Private
 export const deleteFamily = async (req, res) => {
@@ -470,33 +470,20 @@ export const deleteFamily = async (req, res) => {
       });
     }
 
-    // Collect all patientIds in this family before deleting them
-    const familyPatients = await Patient.find({ familyId }).select('patientId').lean();
-    const patientIds = familyPatients.map((p) => p.patientId).filter(Boolean);
-
-    // Cascade delete all associated patients, visits, lab reports, and certificates
-    const [deletedPatients, deletedVisits, deletedLabReports, deletedCertificates] = await Promise.all([
-      Patient.deleteMany({ familyId }),
-      Visit.deleteMany({
-        $or: [
-          { familyId },
-          ...(patientIds.length > 0 ? [{ patientId: { $in: patientIds } }] : []),
-        ],
-      }),
-      LabReport.deleteMany({
-        $or: [
-          { familyId },
-          ...(patientIds.length > 0 ? [{ patientId: { $in: patientIds } }] : []),
-        ],
-      }),
-      patientIds.length > 0
-        ? Certificate.deleteMany({ patientId: { $in: patientIds } })
-        : Promise.resolve({ deletedCount: 0 }),
+    // Unlink all patients, visits, and lab reports from this family (do NOT delete patient records)
+    const [unlinkedPatients] = await Promise.all([
+      Patient.updateMany(
+        { familyId },
+        { $set: { familyId: null, isHead: false, relation: 'Individual' } }
+      ),
+      Visit.updateMany({ familyId }, { $set: { familyId: null } }),
+      LabReport.updateMany({ familyId }, { $set: { familyId: null } }),
     ]);
 
     return res.status(200).json({
       success: true,
-      message: `Family FAM-${familyId} and ${deletedPatients.deletedCount} linked patient(s), ${deletedVisits.deletedCount} visit(s), ${deletedLabReports.deletedCount} lab report(s), and ${deletedCertificates.deletedCount} certificate(s) deleted successfully`,
+      unlinkedCount: unlinkedPatients.modifiedCount || 0,
+      message: `Family FAM-${familyId} deleted successfully. ${unlinkedPatients.modifiedCount || 0} linked patient(s) kept as Individual (unlinked).`,
     });
   } catch (error) {
     console.error('Error deleting family:', error);

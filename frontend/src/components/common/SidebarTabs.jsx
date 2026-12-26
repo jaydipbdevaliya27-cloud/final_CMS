@@ -60,7 +60,7 @@ export const SIDEBAR_TABS = [
   },
   {
     id: 'cut-master',
-    label: 'Cut Master',
+    label: 'Ex. Income',
     icon: Percent,
     shortcut: 'F8',
   },
@@ -120,7 +120,7 @@ export const useNavigationShortcuts = (onSelectTab, onSearchFocus) => {
           if (val.includes('family head')) map['family-head'] = key;
           else if (val.includes('add member') || val.includes('family member')) map['add-member'] = key;
           else if (val.includes('patient record') || val.includes('opd consultation') || val.includes('case consultation')) map['patient-record'] = key;
-          else if (val.includes('cut master') || val.includes('commission')) map['cut-master'] = key;
+          else if (val.includes('cut master') || val.includes('ex. income') || val.includes('commission')) map['cut-master'] = key;
           else if (val.includes('expense master') || val.includes('expense')) map['expense-master'] = key;
           else if (val.includes('recent') || val.includes('history')) map['recent-history'] = key;
           else if (val.includes('dashboard')) map['dashboard'] = key;

@@ -328,6 +328,13 @@ export const patientAPI = {
       },
       { entity: 'patient', action: 'delete' }
     ),
+  merge: async (primaryPatientId, duplicatePatientId) => {
+    const response = await api.post('/patients/merge', {
+      primaryPatientId,
+      duplicatePatientId,
+    });
+    return response.data;
+  },
 };
 
 export const visitAPI = {

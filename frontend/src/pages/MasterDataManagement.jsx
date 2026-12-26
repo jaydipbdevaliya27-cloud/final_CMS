@@ -156,14 +156,14 @@ export const CATEGORIES = [
   },
   {
     id: 'cut_company',
-    label: 'Cut Companies',
+    label: 'Ex. Income Companies',
     icon: Building,
-    title: 'All Cut Master Diagnostic Centers & Companies',
+    title: 'All Ex. Income Diagnostic Centers & Companies',
     singular: 'Cut Company',
     plural: 'Cut Companies',
     hideCodeColumn: true,
-    nameHeader: 'CUT MASTER COMPANY / CENTER NAME',
-    searchPlaceholder: 'Search cut company...',
+    nameHeader: 'EX. INCOME COMPANY / CENTER NAME',
+    searchPlaceholder: 'Search company...',
     namePlaceholder: 'e.g. APOLLO DIAGNOSTICS, RADIANCE LAB',
   },
   {
@@ -222,9 +222,9 @@ export const NAVIGATION_TARGETS = [
         description: 'Open Master Data Management (F7)',
       },
       {
-        value: 'Cut Master (Diagnostic Center Commission Tracker)',
+        value: 'Ex. Income (Diagnostic Center Commission Tracker)',
         shortcut: 'F8',
-        description: 'Open Cut Master Commission Tracker (F8)',
+        description: 'Open Ex. Income Commission Tracker (F8)',
       },
       {
         value: 'Expense Master (Clinic Expenses & Cash Ledger)',

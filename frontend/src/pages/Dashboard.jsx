@@ -822,7 +822,7 @@ export const Dashboard = () => {
                     Due: ₹{activeDue.toLocaleString('en-IN')}
                   </span>
                   <span style={{ backgroundColor: '#ECFDF5', color: '#0D5C4E', padding: '1px 6px', borderRadius: '4px', fontWeight: 600 }}>
-                    Cut Master: ₹{activeCutIncome.toLocaleString('en-IN')}
+                    Ex. Income: ₹{activeCutIncome.toLocaleString('en-IN')}
                   </span>
                 </div>
               </div>
@@ -1105,39 +1105,9 @@ export const Dashboard = () => {
       }
 
       case 'family-head':
-        return (
-          <div style={styles.tabContentContainer}>
-            <FamilyHeadRegistration
-              onNavigateToAddMember={(famId) => {
-                if (famId) setSelectedFamilyId(famId);
-                setActiveTab('add-member');
-              }}
-              onNavigateToPatient={(patientId) => {
-                if (patientId) setSelectedPatientId(patientId);
-                setActiveTab('patient-record');
-              }}
-            />
-          </div>
-        );
-
       case 'add-member':
-        return (
-          <div style={styles.tabContentContainer}>
-            <AddMember
-              initialFamilyId={selectedFamilyId}
-              onProceedToCaseEntry={(patient) => {
-                if (patient) {
-                  setSelectedPatientId(patient.patientId || patient._id);
-                }
-                setActiveTab('patient-record');
-              }}
-              onNavigateToFamilyHead={() => setActiveTab('family-head')}
-            />
-          </div>
-        );
-
       case 'patient-record':
-        // Rendered persistently outside the switch to preserve un-saved clinical case data across tab switching
+        // Rendered persistently outside the switch to preserve search, form, and clinical case data across tab switching
         return null;
 
       case 'recent-history':
@@ -1174,7 +1144,7 @@ export const Dashboard = () => {
           return (
             <div style={styles.tabContentContainer}>
               <ProtectedTabLock
-                tabName="Cut Master"
+                tabName="Ex. Income"
                 onUnlock={() => setIsFinanceUnlocked(true)}
                 onCancel={() => setActiveTab('patient-record')}
               />
@@ -1590,7 +1560,7 @@ export const Dashboard = () => {
                 type="button"
                 onClick={() => setIsFinanceUnlocked(false)}
                 style={styles.navLockActionBtn}
-                title="Lock sensitive financial tabs (Expense Master, Cut Master, Dashboard)"
+                title="Lock sensitive financial tabs (Expense Master, Ex. Income, Dashboard)"
               >
                 <Lock size={12} color="#F59E0B" />
                 <span>Lock Tabs</span>
@@ -1779,6 +1749,44 @@ export const Dashboard = () => {
                 setPatientForNewCase(null);
                 setVisitToEdit(null);
               }}
+            />
+          </div>
+
+          {/* FamilyHeadRegistration is kept alive in the DOM so search & form state persist across tab switches */}
+          <div
+            style={{
+              ...styles.tabContentContainer,
+              display: activeTab === 'family-head' ? 'flex' : 'none',
+            }}
+          >
+            <FamilyHeadRegistration
+              onNavigateToAddMember={(famId) => {
+                if (famId) setSelectedFamilyId(famId);
+                setActiveTab('add-member');
+              }}
+              onNavigateToPatient={(patientId) => {
+                if (patientId) setSelectedPatientId(patientId);
+                setActiveTab('patient-record');
+              }}
+            />
+          </div>
+
+          {/* AddMember is kept alive in the DOM so search & form state persist across tab switches */}
+          <div
+            style={{
+              ...styles.tabContentContainer,
+              display: activeTab === 'add-member' ? 'flex' : 'none',
+            }}
+          >
+            <AddMember
+              initialFamilyId={selectedFamilyId}
+              onProceedToCaseEntry={(patient) => {
+                if (patient) {
+                  setSelectedPatientId(patient.patientId || patient._id);
+                }
+                setActiveTab('patient-record');
+              }}
+              onNavigateToFamilyHead={() => setActiveTab('family-head')}
             />
           </div>
 
