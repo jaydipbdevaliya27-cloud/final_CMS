@@ -5,7 +5,7 @@ import Visit from '../models/Visit.js';
 import LabReport from '../models/LabReport.js';
 import Certificate from '../models/Certificate.js';
 import { autoSaveMasterItem } from './masterDataController.js';
-import { toUpperTrim, toUpperArray } from '../utils/textUtils.js';
+import { toUpperTrim, toUpperArray, parseClientTimestamp } from '../utils/textUtils.js';
 import { getNextFamilyIdValue } from './familyController.js';
 import {
   escapeRegex,
@@ -41,6 +41,11 @@ export const addPatientMember = async (req, res) => {
         message: 'Member full name is required.',
       });
     }
+
+    const offlineCreatedAt = parseClientTimestamp(req.body.createdAt);
+    const createdTimestampFields = offlineCreatedAt
+      ? { createdAt: offlineCreatedAt, updatedAt: offlineCreatedAt }
+      : {};
 
     // Normalize allergies
     const patientAllergies = toUpperArray(allergies);
@@ -86,6 +91,7 @@ export const addPatientMember = async (req, res) => {
         phone: phone ? phone.trim() : '',
         isHead: false,
         registrationDoneBy: 'Individual Patient',
+        ...createdTimestampFields,
       });
 
       if (newPatient.area) await autoSaveMasterItem('area', newPatient.area);
@@ -154,6 +160,7 @@ export const addPatientMember = async (req, res) => {
       phone: phone ? phone.trim() : family.phone || '',
       isHead: false,
       registrationDoneBy: 'Family Member',
+      ...createdTimestampFields,
     });
 
     // Increment family member counter

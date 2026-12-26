@@ -8,7 +8,7 @@ import { autoSaveMasterItem } from './masterDataController.js';
 import { getNextReportId, generateLabSummary } from './labReportController.js';
 import { getNextFamilyIdValue } from './familyController.js';
 import { escapeRegex } from '../utils/searchHelpers.js';
-import { toUpperTrim, toUpperArray } from '../utils/textUtils.js';
+import { toUpperTrim, toUpperArray, parseClientTimestamp } from '../utils/textUtils.js';
 
 // Helper to recalculate dues and deposits for patient & family concurrently using fast aggregation
 export const recalculateDues = async (patientId, familyId, additionalPatientUpdates = {}) => {
@@ -149,7 +149,12 @@ export const recordVisit = async (req, res) => {
       charge,
       received,
       labReport,
+      createdAt: rawCreatedAt,
     } = req.body;
+    const offlineCreatedAt = parseClientTimestamp(rawCreatedAt);
+    const createdTimestampFields = offlineCreatedAt
+      ? { createdAt: offlineCreatedAt, updatedAt: offlineCreatedAt }
+      : {};
 
     let finalPatientId = patientId;
     let finalFamilyId = familyId;
@@ -195,6 +200,7 @@ export const recordVisit = async (req, res) => {
               ageRecordedAt: req.body.age ? new Date() : null,
               gender: req.body.gender ? String(req.body.gender).trim() : '',
               allergies: toUpperArray(allergies),
+              ...createdTimestampFields,
             });
             finalPatientId = patId;
             finalFamilyId = '';
@@ -236,6 +242,7 @@ export const recordVisit = async (req, res) => {
                 ageRecordedAt: req.body.age ? new Date() : null,
                 gender: req.body.gender ? String(req.body.gender).trim() : '',
                 allergies: toUpperArray(allergies),
+                ...createdTimestampFields,
               });
               existingFamily.membersCount = nextSeq;
               await existingFamily.save();
@@ -467,6 +474,7 @@ export const recordVisit = async (req, res) => {
       received: numReceived,
       due: numDue,
       labReportId: savedLabReport ? savedLabReport._id : null,
+      ...createdTimestampFields,
     });
 
     if (savedLabReport) {
@@ -621,7 +629,12 @@ export const updateVisit = async (req, res) => {
       charge,
       received,
       labReport,
+      createdAt: rawCreatedAt,
     } = req.body;
+    const offlineCreatedAt = parseClientTimestamp(rawCreatedAt);
+    const createdTimestampFields = offlineCreatedAt
+      ? { createdAt: offlineCreatedAt, updatedAt: offlineCreatedAt }
+      : {};
 
     const visit = await Visit.findById(id);
     if (!visit) {
@@ -763,10 +776,12 @@ export const updateVisit = async (req, res) => {
       }
     }
 
+    const offlineEditedAt = parseClientTimestamp(req.body.editedAt);
+    const offlineUpdatedAt = parseClientTimestamp(req.body.updatedAt) || offlineEditedAt;
     visit.isEdited = true;
-    visit.editedAt = new Date();
-    visit.updatedAt = new Date();
-    await visit.save();
+    visit.editedAt = offlineEditedAt || new Date();
+    visit.updatedAt = offlineUpdatedAt || new Date();
+    await visit.save(offlineEditedAt ? { timestamps: false } : undefined);
 
     // Sync patient demographic updates (dob, age, ageRecordedAt, phone, area, allergies)
     const patUpdates = {};
@@ -915,7 +930,8 @@ export const collectDue = async (req, res) => {
       });
     }
 
-    const visitDate = new Date().toISOString().split('T')[0];
+    const offlineCreatedAt = parseClientTimestamp(req.body?.createdAt);
+    const visitDate = req.body?.visitDate || (offlineCreatedAt ? offlineCreatedAt.toISOString().split('T')[0] : new Date().toISOString().split('T')[0]);
     const modeUpper = (paymentMode || 'Cash').toUpperCase();
     const cleanNotes = notes ? notes.trim() : '';
     const refString = `DUE COLLECTION (${modeUpper})${cleanNotes ? ' - ' + cleanNotes : ''}`;
@@ -940,6 +956,7 @@ export const collectDue = async (req, res) => {
       charge: 0,
       received: numAmount,
       due: -numAmount,
+      ...(offlineCreatedAt ? { createdAt: offlineCreatedAt, updatedAt: offlineCreatedAt } : {}),
     });
 
     // Settle due on unpaid visits (oldest first) without altering received so recalculateDues stays exact

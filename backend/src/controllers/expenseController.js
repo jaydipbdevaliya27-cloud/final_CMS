@@ -1,5 +1,6 @@
 import Expense from '../models/Expense.js';
 import { autoSaveMasterItem } from './masterDataController.js';
+import { parseClientTimestamp } from '../utils/textUtils.js';
 
 // Helper: Resolve date range from period or custom date
 const resolveDateRange = (period, customDate) => {
@@ -164,6 +165,7 @@ export const createExpense = async (req, res) => {
     const cleanStatus = status === 'Paid' ? 'Paid' : 'Unpaid';
     const todayStr = new Date().toISOString().split('T')[0];
 
+    const offlineCreatedAt = parseClientTimestamp(req.body.createdAt);
     const expense = await Expense.create({
       date: date || todayStr,
       companyName: cleanCompany,
@@ -171,6 +173,7 @@ export const createExpense = async (req, res) => {
       amount: numAmount,
       status: cleanStatus,
       description: description.trim(),
+      ...(offlineCreatedAt ? { createdAt: offlineCreatedAt, updatedAt: offlineCreatedAt } : {}),
     });
 
     // Auto-save category & company in Master Data

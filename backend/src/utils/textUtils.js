@@ -16,3 +16,9 @@ export const toUpperArray = (arr) => {
   return [];
 };
 
+export const parseClientTimestamp = (val) => {
+  if (!val) return null;
+  const d = new Date(val);
+  return Number.isNaN(d.getTime()) ? null : d;
+};
+
