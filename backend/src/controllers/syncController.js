@@ -79,7 +79,10 @@ const OP_EXECUTORS = {
   CREATE_FAMILY: async (op, idMap, doctor) => {
     const { payload = {}, clientFamilyId, clientHeadPatientId } = op;
     const { statusCode, data } = await invokeController(registerFamilyHead, {
-      body: payload,
+      body: {
+        ...payload,
+        createdAt: payload.createdAt || op.createdAt,
+      },
       doctor,
     });
 
@@ -167,7 +170,11 @@ const OP_EXECUTORS = {
     const { payload = {}, clientPatientId } = op;
     const resolvedFamilyId = await resolveEntityRef(payload.familyId, 'OFF-FAM-', 'families', 'familyId', idMap);
     const { statusCode, data } = await invokeController(addPatientMember, {
-      body: { ...payload, familyId: resolvedFamilyId },
+      body: {
+        ...payload,
+        familyId: resolvedFamilyId,
+        createdAt: payload.createdAt || op.createdAt,
+      },
       doctor,
     });
 
@@ -230,6 +237,7 @@ const OP_EXECUTORS = {
         ...payload,
         patientId: resolvedPatientId,
         familyId: resolvedFamilyId,
+        createdAt: payload.createdAt || op.createdAt,
       },
       doctor,
     });
@@ -272,7 +280,11 @@ const OP_EXECUTORS = {
     }
     const { statusCode, data } = await invokeController(updateVisit, {
       params: { id: targetId },
-      body: payload,
+      body: {
+        ...payload,
+        editedAt: payload.editedAt || op.createdAt,
+        updatedAt: payload.updatedAt || payload.editedAt || op.createdAt,
+      },
       doctor,
     });
     return { ok: Boolean(data?.success) || statusCode === 404, statusCode, data, idMapping: {} };
@@ -303,7 +315,10 @@ const OP_EXECUTORS = {
       payload.familyId = await resolveEntityRef(payload.familyId, 'OFF-FAM-', 'families', 'familyId', idMap);
     }
     const { statusCode, data } = await invokeController(collectDue, {
-      body: payload,
+      body: {
+        ...payload,
+        createdAt: payload.createdAt || op.createdAt,
+      },
       doctor,
     });
     return { ok: Boolean(data?.success), statusCode, data, idMapping: {} };
@@ -311,7 +326,13 @@ const OP_EXECUTORS = {
 
   CREATE_CUT: async (op, idMap, doctor) => {
     const { payload = {}, clientCutId } = op;
-    const { statusCode, data } = await invokeController(createCut, { body: payload, doctor });
+    const { statusCode, data } = await invokeController(createCut, {
+      body: {
+        ...payload,
+        createdAt: payload.createdAt || op.createdAt,
+      },
+      doctor,
+    });
     const idMapping = emptyIdMapping();
     if (data?.success && data.cut) {
       if (clientCutId) {
@@ -346,7 +367,13 @@ const OP_EXECUTORS = {
 
   CREATE_EXPENSE: async (op, idMap, doctor) => {
     const { payload = {}, clientExpenseId } = op;
-    const { statusCode, data } = await invokeController(createExpense, { body: payload, doctor });
+    const { statusCode, data } = await invokeController(createExpense, {
+      body: {
+        ...payload,
+        createdAt: payload.createdAt || op.createdAt,
+      },
+      doctor,
+    });
     const idMapping = emptyIdMapping();
     if (data?.success && data.expense) {
       if (clientExpenseId) {
@@ -381,7 +408,13 @@ const OP_EXECUTORS = {
 
   CREATE_MASTER_DATA: async (op, _idMap, doctor) => {
     const { payload = {}, clientMasterId } = op;
-    const { statusCode, data } = await invokeController(addMasterItem, { body: payload, doctor });
+    const { statusCode, data } = await invokeController(addMasterItem, {
+      body: {
+        ...payload,
+        createdAt: payload.createdAt || op.createdAt,
+      },
+      doctor,
+    });
     const idMapping = emptyIdMapping();
     const item = data?.data || data?.item;
     if ((data?.success || (statusCode === 400 && item)) && item) {

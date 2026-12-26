@@ -4,7 +4,7 @@ import Expense from '../models/Expense.js';
 import Patient from '../models/Patient.js';
 import Family from '../models/Family.js';
 import Visit from '../models/Visit.js';
-import { toUpperTrim } from '../utils/textUtils.js';
+import { toUpperTrim, parseClientTimestamp } from '../utils/textUtils.js';
 
 // Escape regex special characters
 const escapeRegex = (str) => {
@@ -491,11 +491,13 @@ export const addMasterItem = async (req, res) => {
       });
     }
 
+    const offlineCreatedAt = parseClientTimestamp(req.body.createdAt);
     const newItem = await Model.create({
       type,
       value: trimmedValue,
       shortcut: trimmedShortcut,
       category: trimmedCategory,
+      ...(offlineCreatedAt ? { createdAt: offlineCreatedAt, updatedAt: offlineCreatedAt } : {}),
     });
 
     return res.status(201).json({

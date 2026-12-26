@@ -1,5 +1,6 @@
 import Cut from '../models/Cut.js';
 import { autoSaveMasterItem } from './masterDataController.js';
+import { parseClientTimestamp } from '../utils/textUtils.js';
 
 // Helper: Resolve date range from period or custom date
 const resolveDateRange = (period, customDate) => {
@@ -153,6 +154,7 @@ export const createCut = async (req, res) => {
     const cleanStatus = status === 'Unpaid' ? 'Unpaid' : 'Paid';
     const todayStr = new Date().toISOString().split('T')[0];
 
+    const offlineCreatedAt = parseClientTimestamp(req.body.createdAt);
     const cut = await Cut.create({
       date: date || todayStr,
       centerName: cleanCenter,
@@ -160,6 +162,7 @@ export const createCut = async (req, res) => {
       amount: numAmount,
       status: cleanStatus,
       reference: reference.trim(),
+      ...(offlineCreatedAt ? { createdAt: offlineCreatedAt, updatedAt: offlineCreatedAt } : {}),
     });
 
     // Auto-save cut company name in Master Data

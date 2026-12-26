@@ -5,7 +5,7 @@ import Visit from '../models/Visit.js';
 import LabReport from '../models/LabReport.js';
 import Certificate from '../models/Certificate.js';
 import { autoSaveMasterItem } from './masterDataController.js';
-import { toUpperTrim, toUpperArray } from '../utils/textUtils.js';
+import { toUpperTrim, toUpperArray, parseClientTimestamp } from '../utils/textUtils.js';
 import {
   escapeRegex,
   buildFamilyIdCandidates,
@@ -122,6 +122,11 @@ export const registerFamilyHead = async (req, res) => {
     const normalizedArea = toUpperTrim(area);
     const normalizedHouseNo = toUpperTrim(houseNo);
 
+    const offlineCreatedAt = parseClientTimestamp(req.body.createdAt);
+    const createdTimestampFields = offlineCreatedAt
+      ? { createdAt: offlineCreatedAt, updatedAt: offlineCreatedAt }
+      : {};
+
     const patient = await Patient.create({
       patientId,
       familyId,
@@ -138,6 +143,7 @@ export const registerFamilyHead = async (req, res) => {
       relation: 'Self',
       isHead: true,
       registrationDoneBy: registrationDoneBy || 'Self (Head of Family)',
+      ...createdTimestampFields,
     });
 
     // 2. Create the Family record linking to the Patient
@@ -150,9 +156,10 @@ export const registerFamilyHead = async (req, res) => {
       phone: phone ? phone.trim() : '',
       registrationDoneBy: registrationDoneBy || 'Self (Head of Family)',
       membersCount: 1,
+      ...createdTimestampFields,
     });
     patient.familyRef = family._id;
-    await patient.save();
+    await patient.save(offlineCreatedAt ? { timestamps: false } : undefined);
 
     // 3. Auto-save location & allergy entries into Master Data for future autocomplete
     if (normalizedArea) {

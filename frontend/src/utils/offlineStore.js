@@ -799,6 +799,7 @@ export const offlineAddMasterItem = async (payload = {}) => {
       value: trimmedValue,
       shortcut: trimmedShortcut,
       category: trimmedCategory,
+      createdAt: newItem.createdAt,
     },
   });
 
@@ -982,7 +983,10 @@ export const offlineRegisterFamilyHead = async (payload, enqueue = true) => {
       opType: 'CREATE_FAMILY',
       clientFamilyId: tempFamilyId,
       clientHeadPatientId: tempPatientId,
-      payload,
+      payload: {
+        ...payload,
+        createdAt: nowIso,
+      },
     });
   }
 
@@ -1188,7 +1192,10 @@ export const offlineAddPatientMember = async (payload, enqueue = true) => {
     await enqueueSyncOperation({
       opType: 'CREATE_PATIENT',
       clientPatientId: tempPatientId,
-      payload,
+      payload: {
+        ...payload,
+        createdAt: nowIso,
+      },
     });
   }
 
@@ -1550,6 +1557,8 @@ export const offlineCreateVisit = async (payload) => {
       ...payload,
       patientId: finalPatientId,
       familyId: finalFamilyId || '',
+      visitDate: visit.visitDate,
+      createdAt: nowIso,
     },
   });
 
@@ -1577,6 +1586,7 @@ export const offlineUpdateVisit = async (id, payload) => {
     : existing.complaintList;
   const invList = payload.investigationList !== undefined ? payload.investigationList : existing.investigationList;
 
+  const editedIso = new Date().toISOString();
   const updated = {
     ...existing,
     ...payload,
@@ -1591,8 +1601,8 @@ export const offlineUpdateVisit = async (id, payload) => {
     received: numReceived,
     due: Math.max(0, numCharge - numReceived),
     isEdited: true,
-    editedAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
+    editedAt: editedIso,
+    updatedAt: editedIso,
   };
 
   visitsCache[idx] = updated;
@@ -1602,7 +1612,11 @@ export const offlineUpdateVisit = async (id, payload) => {
   await enqueueSyncOperation({
     opType: 'UPDATE_VISIT',
     targetId: String(existing._id),
-    payload,
+    payload: {
+      ...payload,
+      editedAt: editedIso,
+      updatedAt: editedIso,
+    },
   });
 
   return {
@@ -1791,7 +1805,15 @@ export const offlineCreateCut = async (payload) => {
   cutsCache.unshift(cut);
   await idbPutMany('cuts', [cut]);
   await addLocalMasterItem('cut_company', cleanCenter);
-  await enqueueSyncOperation({ opType: 'CREATE_CUT', clientCutId: cut._id, payload });
+  await enqueueSyncOperation({
+    opType: 'CREATE_CUT',
+    clientCutId: cut._id,
+    payload: {
+      ...payload,
+      date: cut.date,
+      createdAt: nowIso,
+    },
+  });
 
   return { success: true, offline: true, message: 'Cut income recorded offline.', cut };
 };
@@ -1888,7 +1910,15 @@ export const offlineCreateExpense = async (payload) => {
   if (cleanCompany) {
     await addLocalMasterItem('expense_company', cleanCompany, cleanCategory);
   }
-  await enqueueSyncOperation({ opType: 'CREATE_EXPENSE', clientExpenseId: expense._id, payload });
+  await enqueueSyncOperation({
+    opType: 'CREATE_EXPENSE',
+    clientExpenseId: expense._id,
+    payload: {
+      ...payload,
+      date: expense.date,
+      createdAt: nowIso,
+    },
+  });
 
   return { success: true, offline: true, message: 'Expense recorded offline.', expense };
 };
