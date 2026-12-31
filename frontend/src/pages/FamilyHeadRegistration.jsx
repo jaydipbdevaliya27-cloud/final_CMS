@@ -13,13 +13,9 @@ import {
   CheckCircle,
   AlertCircle,
   Users,
-  Phone,
-  MapPin,
-  UserCheck,
   SquarePen,
   Trash2,
   RotateCcw,
-  Sparkles,
   GripVertical,
 } from 'lucide-react';
 

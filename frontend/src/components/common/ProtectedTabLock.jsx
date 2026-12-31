@@ -10,7 +10,6 @@ import {
   EyeOff,
   AlertTriangle,
   AlertCircle,
-  X,
   ArrowLeft,
   ShieldCheck,
 } from 'lucide-react';

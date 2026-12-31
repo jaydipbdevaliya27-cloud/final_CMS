@@ -10,9 +10,6 @@ import {
   Search,
   CheckCircle,
   AlertCircle,
-  Phone,
-  MapPin,
-  ArrowRight,
   X,
   RotateCcw,
 } from 'lucide-react';
@@ -30,19 +27,6 @@ const BLOOD_GROUPS = [
 ];
 
 const GENDER_OPTIONS = ['Male', 'Female', 'Other'];
-
-const COMMON_RELATIONS = [
-  'Spouse',
-  'Wife',
-  'Husband',
-  'Son',
-  'Daughter',
-  'Father',
-  'Mother',
-  'Brother',
-  'Sister',
-  'Other',
-];
 
 export const AddMember = ({ initialFamilyId, onProceedToCaseEntry, onNavigateToFamilyHead }) => {
   const [families, setFamilies] = useState([]);

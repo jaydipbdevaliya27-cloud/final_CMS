@@ -208,31 +208,6 @@ export const InvestigationReportModal = ({
     };
   };
 
-  const renderStatusTag = (status) => {
-    if (status === 'danger') {
-      return (
-        <span style={styles.dangerTag} title="Manually flagged borderline/danger (*)">
-          * HIGHLIGHT
-        </span>
-      );
-    }
-    if (status === 'high') {
-      return (
-        <span style={styles.dangerTag} title="Above normal range">
-          HIGH
-        </span>
-      );
-    }
-    if (status === 'low') {
-      return (
-        <span style={styles.dangerTag} title="Below normal range">
-          LOW
-        </span>
-      );
-    }
-    return null;
-  };
-
   return (
     <div style={styles.overlay} className="lab-modal-overlay" onClick={onClose}>
       <div

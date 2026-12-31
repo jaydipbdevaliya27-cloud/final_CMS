@@ -5,23 +5,17 @@ import { useDebounce } from '../hooks/useDebounce';
 import { useRealtimeRefresh } from '../hooks/useRealtimeRefresh';
 import {
   X,
-  Plus,
   Save,
   Search,
-  RotateCcw,
   Trash2,
-  Calendar,
   Building2,
-  Tag,
   AlertTriangle,
   CheckCircle2,
   FileText,
   DollarSign,
-  Layers,
-  Lock,
 } from 'lucide-react';
 
-export const ExpenseMaster = ({ onNavigateToDashboard, onLock }) => {
+export const ExpenseMaster = ({ onNavigateToDashboard }) => {
   // Expenses data & summary
   const [expenses, setExpenses] = useState([]);
   const [loading, setLoading] = useState(false);

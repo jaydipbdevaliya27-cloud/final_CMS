@@ -1,4 +1,4 @@
-import MasterData, { getMasterModel, getAllMasterModels, MASTER_COLLECTION_MAP } from '../models/MasterData.js';
+import { getMasterModel, getAllMasterModels, MASTER_COLLECTION_MAP } from '../models/MasterData.js';
 import Cut from '../models/Cut.js';
 import Expense from '../models/Expense.js';
 import Patient from '../models/Patient.js';
@@ -178,10 +178,8 @@ export const autoSaveMasterItem = async (type, value, shortcut = '', category = 
 
   try {
     const Model = getMasterModel(type);
-    const isDedicated = Boolean(MASTER_COLLECTION_MAP[String(type || '').trim().toLowerCase()]);
-    const findQuery = isDedicated
-      ? { value: { $regex: new RegExp(`^${escapeRegex(trimmed)}$`, 'i') } }
-      : { type, value: { $regex: new RegExp(`^${escapeRegex(trimmed)}$`, 'i') } };
+    if (!Model) return;
+    const findQuery = { value: { $regex: new RegExp(`^${escapeRegex(trimmed)}$`, 'i') } };
 
     const existing = await Model.findOne(findQuery);
     if (!existing) {
@@ -202,24 +200,9 @@ export const autoSaveMasterItem = async (type, value, shortcut = '', category = 
   }
 };
 
-// Clean up any legacy composite entries with commas in Master Data
+// Seed default clinical dietary suggestions and navigation shortcuts on startup
 export const cleanupCompositeMasterData = async () => {
   try {
-    const compositeItems = await MasterData.find({
-      type: { $in: ['complaint', 'investigation'] },
-      value: { $regex: /,/ },
-    });
-    for (const item of compositeItems) {
-      const parts = item.value.split(',').map((p) => p.trim()).filter(Boolean);
-      for (const part of parts) {
-        await autoSaveMasterItem(item.type, part);
-      }
-      await MasterData.findByIdAndDelete(item._id);
-    }
-    if (compositeItems.length > 0) {
-      console.log(`[Master Data] Cleaned up ${compositeItems.length} composite items.`);
-    }
-
     // Seed default clinical dietary suggestions if none exist
     const DietaryModel = getMasterModel('dietary');
     const dietaryCount = await DietaryModel.countDocuments({});
@@ -298,21 +281,6 @@ export const cleanupCompositeMasterData = async () => {
       console.log('[Master Data] Synchronized sidebar navigation shortcuts (F1-F11) without collisions.');
     }
 
-    // Migrate legacy 'center' and 'company' MasterData entries to dedicated collections
-    const legacyCenters = await MasterData.find({ type: 'center' });
-    for (const c of legacyCenters) {
-      await autoSaveMasterItem('cut_company', c.value, c.shortcut);
-      await MasterData.findByIdAndDelete(c._id);
-    }
-    const legacyCompanies = await MasterData.find({ type: 'company' });
-    for (const comp of legacyCompanies) {
-      await autoSaveMasterItem('expense_company', comp.value, comp.shortcut);
-      await MasterData.findByIdAndDelete(comp._id);
-    }
-
-    // Remove deprecated cut_category master records from legacy collection if present
-    await MasterData.deleteMany({ type: 'cut_category' });
-
     // Sync existing Cut & Expense records into Master Data if their collections are empty
     const CutCompanyModel = getMasterModel('cut_company');
     if ((await CutCompanyModel.countDocuments({})) === 0) {
@@ -368,11 +336,15 @@ export const getMasterItems = async (req, res) => {
     const skip = (page - 1) * limit;
 
     const query = {};
-    const Model = type ? getMasterModel(type) : MasterData;
-    const isDedicated = Boolean(type && MASTER_COLLECTION_MAP[String(type).trim().toLowerCase()]);
+    const Model = type ? getMasterModel(type) : null;
+    if (!Model) {
+      return res.status(400).json({
+        success: false,
+        message: 'Valid master data type is required',
+      });
+    }
 
     if (type) {
-      if (!isDedicated) query.type = type;
       if (type === 'navigation') {
         const navCount = await Model.countDocuments(query);
         if (navCount === 0) {
@@ -478,11 +450,14 @@ export const addMasterItem = async (req, res) => {
     const trimmedShortcut = toUpperTrim(shortcut);
     const trimmedCategory = toUpperTrim(category);
     const Model = getMasterModel(type);
-    const isDedicated = Boolean(MASTER_COLLECTION_MAP[String(type || '').trim().toLowerCase()]);
+    if (!Model) {
+      return res.status(400).json({
+        success: false,
+        message: `Unknown master data category type: ${type}`,
+      });
+    }
 
-    const findQuery = isDedicated
-      ? { value: { $regex: new RegExp(`^${escapeRegex(trimmedValue)}$`, 'i') } }
-      : { type, value: { $regex: new RegExp(`^${escapeRegex(trimmedValue)}$`, 'i') } };
+    const findQuery = { value: { $regex: new RegExp(`^${escapeRegex(trimmedValue)}$`, 'i') } };
 
     const existing = await Model.findOne(findQuery);
 
@@ -537,11 +512,6 @@ export const updateMasterItem = async (req, res) => {
         }
       }
     }
-    if (!item) {
-      item = await MasterData.findById(req.params.id);
-      if (item && item.type) resolvedType = String(item.type).trim().toLowerCase();
-    }
-
     if (!item) {
       return res.status(404).json({
         success: false,
@@ -611,11 +581,6 @@ export const deleteMasterItem = async (req, res) => {
         }
       }
     }
-    if (!item) {
-      item = await MasterData.findByIdAndDelete(req.params.id);
-      if (item && item.type) resolvedType = String(item.type).trim().toLowerCase();
-    }
-
     if (!item) {
       return res.status(404).json({
         success: false,

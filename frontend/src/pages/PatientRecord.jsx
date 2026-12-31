@@ -2010,10 +2010,6 @@ export const PatientRecord = ({
       } else {
         advice = code;
       }
-    } else if (code && !advice) {
-      const list = masterDataCache['dietary'] || dietaryMasterList || [];
-      const match = list.find((i) => i.shortcut && i.shortcut.trim().toUpperCase() === code);
-      if (match) advice = match.value;
     }
 
     if (!advice) return;
@@ -2058,47 +2054,7 @@ export const PatientRecord = ({
     });
   };
 
-  // --- Treatment Row Handlers (with Auto-Add on typing) ---
-  const handleAddTreatment = () => {
-    setVisitForm((prev) => {
-      const current = prev || visitFormRef.current || visitForm;
-      const updated = {
-        ...current,
-        treatments: [
-          ...(current.treatments || []),
-          { id: Date.now() + '-' + Math.random(), item: '', qty: '1' },
-        ],
-      };
-      visitFormRef.current = updated;
-      return updated;
-    });
-  };
-
-  const handleUpdateTreatment = (id, field, value) => {
-    setVisitForm((prev) => {
-      const current = prev || visitFormRef.current || visitForm;
-      const treatments = current.treatments || [];
-      const idx = treatments.findIndex((t) => t.id === id);
-      const isLast = idx === treatments.length - 1;
-      const updated = treatments.map((t) =>
-        t.id === id ? { ...t, [field]: value } : t
-      );
-
-      // Auto add new row when writing in the item field of the last row
-      if (isLast && field === 'item' && value && String(value).trim().length > 0) {
-        updated.push({
-          id: Date.now() + '-' + Math.random(),
-          item: '',
-          qty: '1',
-        });
-      }
-
-      const res = { ...current, treatments: updated };
-      visitFormRef.current = res;
-      return res;
-    });
-  };
-
+  // --- Treatment Row Handler ---
   const handleRemoveTreatment = (id, index) => {
     setVisitForm((prev) => {
       const current = prev || visitFormRef.current || visitForm;
@@ -2117,61 +2073,7 @@ export const PatientRecord = ({
     });
   };
 
-  // --- Prescription Row Handlers (with Auto-Add on typing) ---
-  const handleAddPrescription = () => {
-    setVisitForm((prev) => {
-      const current = prev || visitFormRef.current || visitForm;
-      const updated = {
-        ...current,
-        prescriptions: [
-          ...(current.prescriptions || []),
-          {
-            id: Date.now() + '-' + Math.random(),
-            medicine: '',
-            qty: '',
-            morning: '1',
-            noon: '0',
-            evening: '1',
-            night: '0',
-            timing: 'AF',
-          },
-        ],
-      };
-      visitFormRef.current = updated;
-      return updated;
-    });
-  };
-
-  const handleUpdatePrescription = (id, field, value) => {
-    setVisitForm((prev) => {
-      const current = prev || visitFormRef.current || visitForm;
-      const prescriptions = current.prescriptions || [];
-      const idx = prescriptions.findIndex((p) => p.id === id);
-      const isLast = idx === prescriptions.length - 1;
-      const updated = prescriptions.map((p) =>
-        p.id === id ? { ...p, [field]: value } : p
-      );
-
-      // Auto add new row when writing in the medicine field of the last row
-      if (isLast && field === 'medicine' && value && String(value).trim().length > 0) {
-        updated.push({
-          id: Date.now() + '-' + Math.random(),
-          medicine: '',
-          qty: '',
-          morning: '1',
-          noon: '0',
-          evening: '1',
-          night: '0',
-          timing: 'AF',
-        });
-      }
-
-      const res = { ...current, prescriptions: updated };
-      visitFormRef.current = res;
-      return res;
-    });
-  };
-
+  // --- Prescription Row Handler ---
   const handleRemovePrescription = (id, index) => {
     setVisitForm((prev) => {
       const current = prev || visitFormRef.current || visitForm;
@@ -2233,11 +2135,6 @@ export const PatientRecord = ({
     setVisitForm(freshForm);
     setShowNewCaseForm(true);
     showNewCaseFormRef.current = true;
-  };
-
-  // --- Start New Case (Alias for handleOpenNewCase) ---
-  const handleStartNewCase = (targetPatient = null) => {
-    handleOpenNewCase(targetPatient);
   };
 
   // --- Start Edit on an Existing Past Visit ---

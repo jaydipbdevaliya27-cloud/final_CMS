@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { reportAPI, visitAPI } from '../services/api';
 import { useRealtimeRefresh } from '../hooks/useRealtimeRefresh';
@@ -7,13 +7,10 @@ import {
   Printer,
   Download,
   RefreshCw,
-  MapPin,
-  UserCheck,
   History,
   IndianRupee,
   Calendar,
   AlertCircle,
-  Search,
   ArrowUpRight,
   Filter,
   CheckCircle2,

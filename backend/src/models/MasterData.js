@@ -1,39 +1,5 @@
 import mongoose from 'mongoose';
 
-const masterDataSchema = new mongoose.Schema(
-  {
-    type: {
-      type: String,
-      required: true,
-      index: true,
-      trim: true,
-    },
-    value: {
-      type: String,
-      required: true,
-      trim: true,
-    },
-    shortcut: {
-      type: String,
-      trim: true,
-      default: '',
-    },
-    category: {
-      type: String,
-      trim: true,
-      default: '',
-    },
-  },
-  {
-    timestamps: true,
-  }
-);
-
-// Prevent exact duplicate entries under same category type
-masterDataSchema.index({ type: 1, value: 1 }, { unique: true });
-
-const MasterData = mongoose.model('MasterData', masterDataSchema);
-
 export const MASTER_COLLECTION_MAP = {
   medicine: 'master_medicines',
   complaint: 'master_complaints',
@@ -84,7 +50,7 @@ const modelCache = {};
 export const getMasterModel = (type) => {
   const cleanType = String(type || '').trim().toLowerCase();
   const collectionName = MASTER_COLLECTION_MAP[cleanType];
-  if (!collectionName) return MasterData;
+  if (!collectionName) return null;
 
   if (!modelCache[collectionName]) {
     const modelName = `Master_${cleanType}`;
@@ -101,5 +67,3 @@ export const getAllMasterModels = () => {
     model: getMasterModel(t),
   }));
 };
-
-export default MasterData;

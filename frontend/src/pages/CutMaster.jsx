@@ -4,18 +4,14 @@ import { MasterDataInput, invalidateMasterCache } from '../components/common/Mas
 import { useDebounce } from '../hooks/useDebounce';
 import { useRealtimeRefresh } from '../hooks/useRealtimeRefresh';
 import {
-  Scissors,
-  X,
   Save,
   Search,
   Trash2,
   FileText,
   Banknote,
-  Lock,
-  Plus,
 } from 'lucide-react';
 
-export const CutMaster = ({ onNavigateToDashboard, onLock }) => {
+export const CutMaster = ({ onNavigateToDashboard }) => {
   const [cuts, setCuts] = useState([]);
   const [loading, setLoading] = useState(false);
   const [summary, setSummary] = useState({
@@ -36,8 +32,6 @@ export const CutMaster = ({ onNavigateToDashboard, onLock }) => {
   const [filterTo, setFilterTo] = useState('');
 
   // Company autocomplete suggestions
-  const [companySuggestions, setCompanySuggestions] = useState([]);
-
   // Toast feedback
   const [toast, setToast] = useState({ show: false, text: '', type: 'success' });
   const companyInputRef = useRef(null);
@@ -46,16 +40,6 @@ export const CutMaster = ({ onNavigateToDashboard, onLock }) => {
   const showToast = (text, type = 'success') => {
     setToast({ show: true, text, type });
     setTimeout(() => setToast({ show: false, text: '', type: 'success' }), 3500);
-  };
-
-  const loadSuggestions = async () => {
-    try {
-      const res = await masterDataAPI.getItems('cut_company', '', 1, 5000);
-      if (res?.success && Array.isArray(res.data)) {
-        const list = res.data.map((c) => c.value?.toUpperCase()).filter(Boolean);
-        setCompanySuggestions([...new Set(list)]);
-      }
-    } catch (e) { }
   };
 
   const fetchCuts = async (override = null) => {
@@ -79,12 +63,6 @@ export const CutMaster = ({ onNavigateToDashboard, onLock }) => {
           totalEntries: res.totalEntries ?? list.length,
           totalAmount: res.totalAmount ?? totalAmt,
         });
-
-        // Merge any company names from cuts into autocomplete suggestions
-        const namesFromCuts = list.map((c) => c.centerName?.toUpperCase()).filter(Boolean);
-        if (namesFromCuts.length > 0) {
-          setCompanySuggestions((prev) => [...new Set([...prev, ...namesFromCuts])]);
-        }
       }
     } catch (err) {
       console.error('Error fetching cuts:', err);
@@ -93,10 +71,6 @@ export const CutMaster = ({ onNavigateToDashboard, onLock }) => {
       setLoading(false);
     }
   };
-
-  useEffect(() => {
-    loadSuggestions();
-  }, []);
 
   useEffect(() => {
     fetchCuts({ company: debouncedFilterCompany, from: filterFrom, to: filterTo });
