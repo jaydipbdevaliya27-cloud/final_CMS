@@ -10,8 +10,10 @@ A modern, high-performance, full-stack **MERN** (MongoDB, Express, React, Node.j
 - **⚡ Rapid Keyboard Shortcut Engine**: Complete OPD consultation typing with configurable shorthand tokens (e.g., typing `PCM` automatically expands to `Paracetamol 500mg - 1 Tab TDS after meals`).
 - **👨‍👩‍👧‍👦 Family-Centric Patient Records**: Group family members under a single family head with auto-generated sequential IDs (`F-XXXX`, `P-XXXX`), unified billing, and medical history.
 - **🖨️ Clinical Documentation & Certificates**: One-click generation of formatted Medical Certificates, fitness assessments, and lab reports with customizable clinic header branding.
-- **📱 PWA & Offline Support**: Progressive Web App enabled with Service Worker caching for seamless desktop app installation and offline resilience.
-- **🔒 Enterprise Security**: Secure JWT authentication, HTTP-only cookie support, bcrypt password hashing, and MongoDB compound indexing for high query throughput.
+- **📱 PWA, Offline-First & Real-Time Sync**: Progressive Web App with IndexedDB offline storage (`offlineStore.js`), WebSocket live multi-tab/device sync (`wsHub.js`), and idempotent offline sync (`SyncRecord` with 7-day MongoDB TTL auto-cleanup).
+- **🔀 Patient Merge & Safe Family Unlinking**: Merge duplicate patient records from **Edit Patient** (transfers visits, lab reports, certificates, and dues), and safely delete a Family without deleting its linked patients (converts them to Individual patients).
+- **💾 Portable `.db` Backup & Automated MongoDB Snapshots**: Export/import single-doctor SQLite `.db` snapshots from **Doctor Profile**, plus support for scheduled GitHub Actions (`mongodump` + `bsondump` JSON export) in a private backup repo.
+- **🔒 Enterprise Security & Tab Lock**: Secure JWT authentication, HTTP-only cookie support, bcrypt password hashing, MongoDB compound indexing, and PIN/lock protection (`ProtectedTabLock`) for sensitive financial tabs (**Dashboard**, **Ex. Income**, **Expense Master**).
 
 ---
 
@@ -21,7 +23,7 @@ A modern, high-performance, full-stack **MERN** (MongoDB, Express, React, Node.j
 | :--- | :--- | :--- |
 | **Frontend** | React 19, Vite | Lightning-fast component rendering and hot module replacement |
 | **Styling & UI** | Tailwind CSS & Lucide Icons | Clean, responsive clinical interface optimized for desktop and tablets |
-| **State & Cache** | Custom RAM Cache + React Context | Synchronous zero-latency lookup with automated server synchronization |
+| **State & Cache** | Custom RAM Cache, IndexedDB & WebSockets | Sub-millisecond lookup with offline queueing and real-time multi-tab sync |
 | **Backend** | Node.js, Express 5 | Scalable RESTful API architecture with centralized error handling |
 | **Database** | MongoDB Atlas, Mongoose 9 | Cloud document database with optimized compound indexes on search fields |
 | **Authentication**| JWT (JSON Web Tokens) & Cookies | Secure session management with role-based route protection |
@@ -36,12 +38,12 @@ Final_CMS/
 ├── backend/
 │   ├── src/
 │   │   ├── config/             # Database connection & Atlas configuration
-│   │   ├── controllers/        # Route logic (Auth, Patient, Visit, Search, MasterData)
+│   │   ├── controllers/        # Route logic (Auth, Patient, Family, Visit, Cut, Expense, Sync, Migration)
 │   │   ├── middleware/         # Auth verification & route guards
-│   │   ├── models/             # Mongoose schemas (Doctor, Family, Patient, Visit, etc.)
+│   │   ├── models/             # Mongoose schemas (Doctor, Family, Patient, Visit, SyncRecord, etc.)
 │   │   ├── routes/             # RESTful API endpoints
-│   │   ├── utils/              # Token generation and helper functions
-│   │   └── server.js           # Server bootstrap & static asset serving
+│   │   ├── utils/              # Token generation, wsHub (WebSocket), and helper functions
+│   │   └── server.js           # Server bootstrap, WebSocket hub & static asset serving
 │   ├── .env.example            # Backend environment template
 │   └── nodemon.json            # Nodemon live reload configuration
 ├── frontend/
@@ -54,16 +56,19 @@ Final_CMS/
 │   │   ├── context/            # AuthContext & global session state
 │   │   ├── hooks/              # Custom React hooks (useDebounce, etc.)
 │   │   ├── pages/              # Core application views
-│   │   │   ├── Dashboard.jsx   # Clinical overview, universal search & KPI metrics
-│   │   │   ├── PatientRecord.jsx # Comprehensive patient registry & history
+│   │   │   ├── Dashboard.jsx   # Clinical overview, OPD pagination & collection KPIs
+│   │   │   ├── FamilyHeadRegistration.jsx # Register/edit/delete families (unlink-safe)
+│   │   │   ├── AddMember.jsx   # Register family members & view linked family members
+│   │   │   ├── PatientRecord.jsx # Comprehensive patient registry, OPD entry, edit & merge
+│   │   │   ├── RecentHistory.jsx # Recent OPD visits grouped & searchable by date/patient
+│   │   │   ├── Reports.jsx     # Financial, due & visit analytics
 │   │   │   ├── MasterDataManagement.jsx # Shortcuts, medicines & categories
-│   │   │   ├── FamilyHeadRegistration.jsx
-│   │   │   ├── AddMember.jsx
-│   │   │   ├── Reports.jsx     # Financial & visit analytics
+│   │   │   ├── CutMaster.jsx   # Ex. Income commission tracker
+│   │   │   ├── ExpenseTracker.jsx # Clinic expense & payment tracker
 │   │   │   ├── MedicalCertificate.jsx # Certificate generation
-│   │   │   └── DoctorProfile.jsx # Clinic letterhead & doctor settings
+│   │   │   └── DoctorProfile.jsx # Clinic branding, credentials & SQLite .db export/import
 │   │   ├── services/           # Axios API service client
-│   │   └── utils/              # Client-side cache (patientCache.js)
+│   │   └── utils/              # patientCache.js, offlineStore.js, syncManager.js, realtimeSync.js
 │   ├── .env.example            # Frontend environment template
 │   └── vite.config.js          # Vite build & bundler configuration
 ├── .gitignore                  # Git exclusion rules
@@ -93,10 +98,16 @@ Final_CMS/
   - **Dietary & Lifestyle Advice**
   - **Navigation Shortcuts** (Configurable `Alt + 1` through `Alt + 8` keybindings)
 
-### 4. Billing, Analytics & Reports
-- **Daily OPD Register**: View today's patient queue, consultation status, and prescription details.
+### 4. Billing, Analytics, Ex. Income & Expense Tracking
+- **Daily OPD Register & Dashboard**: Paginated today's OPD consultations, due collections, and breakdown of OPD + **Ex. Income** collection.
+- **Ex. Income & Expense Master**: Track diagnostic center commissions (**Ex. Income**) and clinic expenses (**Expense Master**) with company/category autocomplete and tab lock protection.
 - **Financial Analytics**: Real-time revenue tracking, fee collection summary, and exportable financial reports.
 - **Investigation Tracking**: Dedicated modal for tracking diagnostic lab tests and status.
+
+### 5. Data Management & Backups
+- **Patient Merge**: Combine duplicate patient profiles inside **Edit Patient** (`PatientRecord`), moving all visits, lab reports, certificates, and dues into the target patient.
+- **SQLite `.db` Export / Import**: Export or import a portable single-doctor `.db` file from **Doctor Profile**.
+- **Automated MongoDB Backups**: Recommended setup uses a separate **private** GitHub repository with GitHub Actions running `mongodump` + `bsondump` nightly for full MongoDB + JSON snapshots.
 
 ---
 
@@ -104,14 +115,17 @@ Final_CMS/
 
 | Shortcut | Destination / Action | Description |
 | :--- | :--- | :--- |
-| `Alt + 1` | **Dashboard** | Overview, KPI counters, and quick actions |
-| `Alt + 2` | **Family Head Registration** | Create new family account and register head |
-| `Alt + 3` | **Add Member** | Register member under an existing family ID |
-| `Alt + 4` | **Patient Record** | Search patients and start OPD consultation |
-| `Alt + 5` | **Reports** | OPD register, revenue summary, and exports |
-| `Alt + 6` | **Medical Certificate** | Issue and print patient medical certificates |
-| `Alt + 7` | **Master Data** | Configure medicines, shortcuts, and categories |
-| `Alt + 8` | **Doctor Profile** | Manage clinic branding and credentials |
+| `F1` | **Dashboard** | Overview, OPD pagination, and collection KPIs |
+| `F2` | **Family Head Reg.** | Create/edit families and safely unlink patients on delete |
+| `F3` | **Add Member** | Register member under an existing family & view linked members |
+| `F4` | **Patient Record** | Search patients, OPD consultation, edit & merge patients |
+| `F5` | **Recent History** | View & search recent OPD visits |
+| `F6` | **Reports & Due** | OPD register, due collection, and revenue exports |
+| `F7` | **Master Data** | Configure medicines, shortcuts, and categories |
+| `F8` | **Ex. Income** | Commission tracker |
+| `F9` | **Expense Master** | Clinic expense tracker |
+| `F10` | **Medical Certificate** | Issue and print patient medical certificates |
+| `F11` | **Doctor Profile** | Manage clinic branding, credentials & `.db` backup |
 
 *(All shortcuts can be dynamically mapped inside **Master Data Management** > **Navigation Shortcuts**).*
 
